@@ -1,6 +1,9 @@
 pruebas/
 AGENTS.md
 diagrama.jpeg
+.env
+__pycache__/
+*.pyc
 *.png
 *.jpg
 *.jpeg
