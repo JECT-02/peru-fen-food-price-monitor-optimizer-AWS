@@ -2,6 +2,14 @@
 
 Registro de corridas y decisiones de la rama `ingesta-local`.
 
+## 2026-12-20. Backfill de 6 meses completado
+
+- `python -m src.sisap backfill 183` ejecutado en tandas (el shell corta a los 10 minutos; el modo idempotente permite relanzar sin repetir llamadas).
+- Resultado: **0 fechas pendientes**. Serie completa del mercado 15011501 (Gran Mercado Mayorista de Lima) del 20/06/2026 al 19/12/2026.
+- **7,503 registros mayoristas en 183 días consecutivos** (41 por día, fines de semana incluidos), 20 productos SISAP con sus variedades, con precio mín/prom/máx.
+- 186 consultas MIDAGRI acumuladas en Bronze, todas con metadatos y respuesta cruda.
+- La regla de saltos >300% entre corridas ya puede evaluarse con data real, y el EDA de series temporales está desbloqueado.
+
 ## Decisión: histórico mayorista de 6 meses, carga única
 
 Se decidió obtener de SISAP (endpoint `resumenes/filtrar`, modo diario) el histórico de los últimos 6 meses para los productos de la canasta, como **carga inicial única** (backfill). Después de esa carga, las corridas diarias solo ingieren el día en curso.
