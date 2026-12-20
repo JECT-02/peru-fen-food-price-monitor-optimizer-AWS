@@ -223,16 +223,75 @@ def consultar(cliente, mercado, fecha) -> dict:
     return {"respuesta": respuesta, "error": error}
 
 
+def fechas_consultadas(cn, mercado) -> set:
+    cursor = cn.cursor()
+    cursor.execute(
+        "SELECT termino_busqueda FROM dbo.consulta_bronze "
+        "WHERE fuente='MIDAGRI' AND cadena=? AND codigo_http=200 "
+        "AND mensaje_error IS NULL",
+        f"sisap-{mercado}",
+    )
+    fechas = set()
+    for fila in cursor.fetchall():
+        coincidencia = re.fullmatch(r"mayorista-dia-(\d{2}/\d{2}/\d{4})", fila[0] or "")
+        if coincidencia:
+            dia, mes, anio = coincidencia.group(1).split("/")
+            fechas.add(date(int(anio), int(mes), int(dia)))
+    return fechas
+
+
+def rango_backfill(dias: int) -> list:
+    hoy = datetime.now(LIMA).date()
+    inicio = hoy - timedelta(days=dias)
+    return [inicio + timedelta(offset) for offset in range(dias)]
+
+
+def backfill(cn, dias: int) -> None:
+    mercados = [m.strip() for m in os.getenv("SISAP_MERCADOS", "15011501").split(",")]
+    with httpx.Client(follow_redirects=True) as cliente:
+        for mercado in mercados:
+            consultadas = fechas_consultadas(cn, mercado)
+            pendientes = [f for f in rango_backfill(dias) if f not in consultadas]
+            print(f"mercado {mercado}: {len(pendientes)} fechas pendientes de backfill")
+            for fecha in pendientes:
+                fecha_texto = fecha.strftime("%d/%m/%Y")
+                resultado = consultar(cliente, mercado, fecha_texto)
+                respuesta = resultado["respuesta"]
+                consulta_id = registrar_bronze(
+                    cn, mercado, fecha_texto, respuesta, 1, resultado["error"]
+                )
+                if respuesta is None or respuesta.status_code != 200:
+                    print(f"  {fecha_texto}: fallo ({resultado['error']})")
+                    cn.commit()
+                    continue
+                registros = parsear_tabla(respuesta.text)
+                n = registrar_precios(cn, consulta_id, mercado, fecha, registros)
+                print(f"  {fecha_texto}: {n} registros")
+                cn.commit()
+                time.sleep(2)
+                time.sleep(2)
+
+
 def main() -> None:
+    cn = conectar()
+    if len(sys.argv) > 1 and sys.argv[1] == "backfill":
+        dias = int(sys.argv[2]) if len(sys.argv) > 2 else 183
+        print(f"backfill: ultimos {dias} dias (solo fechas sin data previa)")
+        backfill(cn, dias)
+        cn.close()
+        return
     fecha_texto = sys.argv[1] if len(sys.argv) > 1 else (
         datetime.now(LIMA).date() - timedelta(days=1)
     ).strftime("%d/%m/%Y")
     dia, mes, anio = fecha_texto.split("/")
     fecha = date(int(anio), int(mes), int(dia))
     mercados = [m.strip() for m in os.getenv("SISAP_MERCADOS", "15011501").split(",")]
-    cn = conectar()
     with httpx.Client(follow_redirects=True) as cliente:
         for mercado in mercados:
+            consultadas = fechas_consultadas(cn, mercado)
+            if fecha in consultadas:
+                print(f"mercado {mercado} fecha {fecha_texto}: ya ingerida, se omite")
+                continue
             resultado = consultar(cliente, mercado, fecha_texto)
             respuesta = resultado["respuesta"]
             consulta_id = registrar_bronze(
