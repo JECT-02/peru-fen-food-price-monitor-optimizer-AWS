@@ -1,0 +1,65 @@
+import unittest
+
+from src.presentaciones import clasificar
+
+
+class PruebasPresentaciones(unittest.TestCase):
+    def test_saco_kilogramos(self):
+        resultado = clasificar("Arroz Extra Añejo BELL'S Saco 10Kg", "")
+        self.assertEqual(resultado["tipo"], "peso_fijo")
+        self.assertEqual(resultado["peso"], 10.0)
+
+    def test_granel_kilogramo(self):
+        resultado = clasificar("Papa Blanca x kg", "")
+        self.assertEqual(resultado["tipo"], "a_granel")
+        self.assertEqual(resultado["peso"], 1.0)
+
+    def test_paquete_multilata(self):
+        resultado = clasificar(
+            "Leche Evaporada Entera GLORIA Lata 390g", "Paquete 6un"
+        )
+        self.assertEqual(resultado["tipo"], "paquete")
+        self.assertAlmostEqual(resultado["peso"], 2.34, places=3)
+
+    def test_paquete_unidades(self):
+        resultado = clasificar("Huevos Pardos Metro 30un", "")
+        self.assertEqual(resultado["tipo"], "paquete_unidades")
+        self.assertEqual(resultado["numero_unidades"], 30)
+
+    def test_docena(self):
+        resultado = clasificar("Huevos Rojos docena", "")
+        self.assertEqual(resultado["tipo"], "docena")
+        self.assertEqual(resultado["numero_unidades"], 12)
+
+    def test_atado(self):
+        resultado = clasificar("Beterraga en Atado x 4 und.", "")
+        self.assertEqual(resultado["tipo"], "atado")
+        self.assertIsNone(resultado["peso"])
+
+    def test_bolsa_gramos(self):
+        resultado = clasificar("Olluco Pack x 250g aprox.", "")
+        self.assertEqual(resultado["tipo"], "peso_fijo")
+        self.assertAlmostEqual(resultado["peso"], 0.25, places=3)
+
+    def test_litros(self):
+        resultado = clasificar("Aceite Vegetal Metro 5L", "")
+        self.assertEqual(resultado["tipo"], "peso_fijo")
+        self.assertEqual(resultado["peso"], 5.0)
+        self.assertEqual(resultado["unidad_peso"], "L")
+
+    def test_militros(self):
+        resultado = clasificar("Aceite de Ajonjolí Bércidda 270ml", "")
+        self.assertAlmostEqual(resultado["peso"], 0.27, places=3)
+
+    def test_unidades_pegadas(self):
+        resultado = clasificar("Pan Francés Especial5un", "")
+        self.assertEqual(resultado["tipo"], "paquete_unidades")
+        self.assertEqual(resultado["numero_unidades"], 5)
+
+    def test_indefinido(self):
+        resultado = clasificar("Lechuga La Caserita", "")
+        self.assertEqual(resultado["tipo"], "indefinido")
+
+
+if __name__ == "__main__":
+    unittest.main()
