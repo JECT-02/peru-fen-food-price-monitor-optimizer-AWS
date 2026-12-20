@@ -1,6 +1,6 @@
 # Hallazgos del EDA: serie mayorista de 6 meses y minorista de 4 tiendas
 
-Analisis ejecutado con `src/eda.py` sobre la serie mayorista SISAP (Gran Mercado Mayorista de Lima, 20/06/2026 - 19/12/2026, 7,503 registros, 183 dias, 41 series producto x variedad) y el corte minorista de 4 tiendas (Plaza Vea, Wong, Metro, Vivanda). Branch `eda`. Nada de esto es suposicion: cada conclusion esta respaldada por un numero de la corrida.
+Analisis ejecutado con `src/eda.py` sobre la serie mayorista SISAP (Gran Mercado Mayorista de Lima, 20/06/2026 - 19/12/2026, 7,503 registros, 183 dias, 41 series producto x variedad) y el corte minorista de 4 tiendas (Plaza Vea, Wong, Metro, Vivanda). Branch `eda`.
 
 ## 1. Integridad: la limpieza no fue necesaria
 
@@ -26,7 +26,7 @@ El z-score clasico detecta 7 veces menos que los metodos robustos. Motivo tecnic
 
 La media diverge de la mediana cuando la asimetria supera ~0.5 y hay eventos de precio:
 
-| Serie | media | mediana | asimetria | veredicto |
+| Serie | media | mediana | asimetria | criterio |
 |---|---|---|---|---|
 | Papa Blanca | 1.35 | 1.05 | +1.37 | la media infla +29%; usar mediana |
 | Haba Verde Serrana | 1.68 | 1.30 | +1.52 | usar mediana |
@@ -38,7 +38,7 @@ La media diverge de la mediana cuando la asimetria supera ~0.5 y hay eventos de 
 
 ## 4. Outliers: no se descartan, son la senal
 
-El hallazgo central del EDA. Los valores extremos de la serie son los aumentos drasticos que el proyecto existe para detectar, no errores:
+Los valores extremos de la serie son los aumentos drasticos que el proyecto existe para detectar, no errores:
 
 | Serie | Jun 2026 (mediana) | Nov/Dic 2026 (mediana) | Variacion |
 |---|---|---|---|
@@ -47,7 +47,7 @@ El hallazgo central del EDA. Los valores extremos de la serie son los aumentos d
 | Papa Color | S/ 1.60 | S/ 5.18 (dic) | **+224%** |
 | Papa Blanca | S/ 1.08 | S/ 2.70 (dic) | +150% |
 
-Un pipeline que eliminara outliers con -3std destruiria exactamente la informacion valiosa. Corrobora ademas lo reportado por el INEI en noviembre (zanahoria +65% mensual).
+Un pipeline que eliminara outliers con -3std destruiria la senal que el monitoreo debe captar. Corrobora ademas lo reportado por el INEI en noviembre (zanahoria +65% mensual).
 
 **Regla de descarte adoptada (jerarquia):**
 1. Descartar SIEMPRE por integridad: nulos, precios <= 0, min > max, prom fuera de [min, max], duplicados exactos. (En esta data: ninguno).
@@ -83,7 +83,7 @@ Con Vivanda incluida (n=4), los productos con dispersion alta se explican por ma
 Observaciones operativas:
 - La mediana entre tiendas como precio de referencia; el **minimo entre tiendas como precio accionable para el optimizador** (un hogar compra en la tienda mas barata).
 - n_tiendas < 2 (ajo, pescado, aji en algunos cortes) debe marcarse en Gold como "sin comparacion posible".
-- Vivanda trae packs sin peso en el nombre ("Papa Blanca Yungay" sin "x kg") que quedan incompletos: refuerza la necesidad del catalogo de factores de conversion.
+- Vivanda trae packs sin peso en el nombre ("Papa Blanca Yungay" sin "x kg") que quedan incompletos: requieren el catalogo de factores de conversion.
 
 ## 8. Decisiones que este EDA fija para el pipeline final
 
