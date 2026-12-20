@@ -2,6 +2,13 @@
 
 Registro de corridas y decisiones de la rama `ingesta-local`.
 
+## Decisión: histórico mayorista de 6 meses, carga única
+
+Se decidió obtener de SISAP (endpoint `resumenes/filtrar`, modo diario) el histórico de los últimos 6 meses para los productos de la canasta, como **carga inicial única** (backfill). Después de esa carga, las corridas diarias solo ingieren el día en curso.
+
+Motivo: el endpoint permite consultar cualquier fecha pasada, pero cada corrida diaria debe ser ligera (una consulta por producto × mercado, sin ventanas de fechas amplias). Un backfill de 6 meses consultado repetidamente golpearía la fuente sin necesidad. La verificación de saltos >300% del plan de datos requiere ese histórico para calibrar los umbrales desde el primer día.
+
+
 ## Formato
 
 Cada entrada: fecha, qué se ejecutó, resultados y decisiones. Los commits son atómicos y la bitácora se actualiza en cada corrida relevante.
