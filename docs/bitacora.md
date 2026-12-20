@@ -38,6 +38,24 @@ Ingeniería inversa del portal SISAP v2.0 (`sistemas.midagri.gob.pe/sisap/portal
 
 Conclusión: el histórico de precios mayoristas de la canasta completa (43 productos) está disponible en el mismo endpoint, tanto diario como mensual. El aumento drástico de precios (papa) es observado por la serie diaria de MIDAGRI.
 
+## 2026-12-19. Ingesta con script refactorizado (`src/ingesta.py`, variables de entorno)
+
+- 129 consultas nuevas (43 productos × 3 tiendas): 128 exitosas, 1 sin datos (ajo en Plaza Vea; el producto tiene data en Wong y Metro).
+- Verificación de llegada: 420 consultas acumuladas en Bronze (405 exitosas) y 254 precios en `producto_precio`.
+- Matches mejorados respecto a la corrida anterior: pollo entero correcto en las 3 tiendas, mango disponible en Plaza Vea, arroz de mayor presentación en Wong ("Arroz Extra Costeño 5kg").
+- Transform re-ejecutado: 135 registros vigentes, 119 duplicados históricos descartados por la regla "última corrida gana", 4 incompletos, 0 vacíos y 0 nulos.
+- Observación del dedupe: cuando una tienda cambia la presentación entre corridas (por ejemplo, arroz de 750 g a 5 kg), quedan dos registros vigentes de la misma tienda. Es comportamiento correcto: son presentaciones distintas vendidas a la vez; el alertado de cambio de presentación previsto en el plan usará esta señal.
+
+## 2026-12-19. Primera auditoría de calidad (corrida única)
+
+La auditoría funciona y ya señala hallazgos accionables:
+
+- 16 registros fuera de rango (>2x o <0.5x del promedio del producto). Revisión manual indica que la mayoría proviene de presentaciones distintas capturadas bajo el mismo producto canónico: cebolla picada en bandeja 200 g vs cebolla a granel (S/ 25.57/kg vs S/ 6.19/kg), palitos de harina 200 g capturados como "harina de trigo" (S/ 52.50/kg), fideos de arroz 250 g, avena saborizada, mango en trozos, tomate cherry. No son errores de precio sino diferencias de presentación.
+- Caso real de ajuste requerido: "Palitos de Harina de Trigo BELL'S 200g" (snack) capturado como harina de trigo en Plaza Vea — match falso que la auditoría detecta por outlier. Corresponde a la cola de resolución de entidades prevista en el plan (alias → fuzzy → revisión manual).
+- Saltos >300% entre corridas: sin datos aún (una sola fecha); se activará al acumular la segunda corrida diaria.
+
+Conclusión de la rama hasta ahora: ingesta estable (128/129), transform reproducible y auditado, auditoría operativa y capaz de detectar matches falsos. Pendientes para próximas corridas: parser SISAP para el backfill único de 6 meses, refinamiento de los 4 incompletos y los outliers de presentación vía catálogo de factores.
+
 ## Alternativa para histórico minorista
 
 VTEX expone solo el precio vigente por consulta; no hay serie histórica pública. El histórico minorista se construirá con las corridas diarias propias. Para histórico mensual de referencia existe el boletín de precios del INEI (canasta del IPC de Lima).
