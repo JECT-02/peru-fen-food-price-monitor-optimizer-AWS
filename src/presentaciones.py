@@ -1,0 +1,79 @@
+import re
+
+PATRON_GRANEL = re.compile(r"\bx\s*kg\b", re.IGNORECASE)
+PATRON_KG = re.compile(r"(\d+(?:[.,]\d+)?)\s*kg\b", re.IGNORECASE)
+PATRON_G = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:gr|g)\b", re.IGNORECASE)
+PATRON_L = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:lt|lts|litros?|l)\b", re.IGNORECASE)
+PATRON_ML = re.compile(r"(\d+(?:[.,]\d+)?)\s*ml\b", re.IGNORECASE)
+PATRON_PAQUETE = re.compile(r"(?:paquete|pack)\s*(?:x\s*)?(\d+)\s*un", re.IGNORECASE)
+PATRON_DOCENA = re.compile(r"\bdocena\b", re.IGNORECASE)
+PATRON_CUENTA = re.compile(r"(?:x\s*)?(\d+)\s*un(?:d|id)?\b", re.IGNORECASE)
+PATRON_UNIDAD = re.compile(r"\bx\s*un(?:d|id|idad)?\b", re.IGNORECASE)
+PATRON_ATADO = re.compile(r"\batado\b", re.IGNORECASE)
+
+
+def extraer_peso(texto: str) -> tuple:
+    if PATRON_GRANEL.search(texto):
+        return 1.0, "kg"
+    encontrado = PATRON_KG.search(texto)
+    if encontrado:
+        return float(encontrado.group(1).replace(",", ".")), "kg"
+    encontrado = PATRON_G.search(texto)
+    if encontrado:
+        return float(encontrado.group(1).replace(",", ".")) / 1000.0, "kg"
+    encontrado = PATRON_L.search(texto)
+    if encontrado:
+        return float(encontrado.group(1).replace(",", ".")), "L"
+    encontrado = PATRON_ML.search(texto)
+    if encontrado:
+        return float(encontrado.group(1).replace(",", ".")) / 1000.0, "L"
+    return None, None
+
+
+def extraer_paquete(texto: str) -> int | None:
+    encontrado = PATRON_PAQUETE.search(texto)
+    return int(encontrado.group(1)) if encontrado else None
+
+
+def extraer_unidades(texto: str) -> tuple:
+    if PATRON_DOCENA.search(texto):
+        return 12, "docena"
+    encontrado = PATRON_CUENTA.search(texto)
+    if encontrado:
+        return int(encontrado.group(1)), "unidad"
+    if PATRON_UNIDAD.search(texto):
+        return 1, "unidad"
+    return None, None
+
+
+def clasificar(nombre: str, presentacion: str) -> dict:
+    texto = f"{nombre} {presentacion or ''}"
+    peso, unidad = extraer_peso(texto)
+    paquete = extraer_paquete(texto)
+    numero, clase_unidad = extraer_unidades(texto)
+    es_atado = bool(PATRON_ATADO.search(texto))
+    if peso is not None and numero is not None:
+        tipo = "paquete"
+        numero = numero if paquete else None
+    elif peso is not None:
+        tipo = "a_granel" if PATRON_GRANEL.search(texto) else "peso_fijo"
+    elif es_atado:
+        tipo = "atado"
+        numero, clase_unidad = None, None
+    elif numero is not None:
+        tipo = "docena" if clase_unidad == "docena" else "paquete_unidades"
+    elif paquete is not None:
+        tipo = "paquete_unidades"
+        numero = paquete
+    else:
+        tipo = "indefinido"
+    if peso is not None and paquete is not None and tipo in ("peso_fijo", "paquete"):
+        peso = round(peso * paquete, 3)
+        tipo = "paquete"
+    return {
+        "tipo": tipo,
+        "peso": peso,
+        "unidad_peso": unidad,
+        "numero_unidades": numero,
+        "paquete": paquete,
+    }
