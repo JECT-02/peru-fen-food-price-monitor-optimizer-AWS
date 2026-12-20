@@ -2,6 +2,7 @@ TIENDAS_URL = {
     "plazavea": "https://www.plazavea.com.pe",
     "wong": "https://www.wong.pe",
     "metro": "https://www.metro.pe",
+    "vivanda": "https://vivanda.myvtex.com",
 }
 
 TERMINOS = {
