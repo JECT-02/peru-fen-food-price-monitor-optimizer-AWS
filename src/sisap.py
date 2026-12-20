@@ -1,7 +1,7 @@
-import os
 import re
 import sys
 import hashlib
+import random
 import time
 from datetime import datetime, timedelta, timezone, date
 from html import unescape
@@ -12,17 +12,23 @@ from pathlib import Path
 import httpx
 from dotenv import load_dotenv
 
-from src.db import conectar
+from src.db import conectar, requerir
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 LIMA = ZoneInfo("America/Lima")
-PORTAL = os.getenv(
-    "SISAP_URL",
-    "http://sistemas.midagri.gob.pe/sisap/portal2/mayorista/resumenes/filtrar",
-)
 VARIABLES = ["precio_max", "precio_prom", "precio_min"]
 CLAVES_PRECIO = {"precio_max": "max", "precio_prom": "prom", "precio_min": "min"}
+
+
+def mercados_configurados() -> list:
+    return [m.strip() for m in requerir("SISAP_MERCADOS").split(",")]
+
+
+def pausa() -> None:
+    minimo = float(requerir("INGESTA_JITTER_MIN"))
+    maximo = float(requerir("INGESTA_JITTER_MAX"))
+    time.sleep(random.uniform(minimo, maximo))
 
 CODIGOS = {
     "Aceite": "1001",
@@ -156,7 +162,7 @@ def registrar_bronze(cn, mercado, fecha, respuesta, intento, error) -> int:
         "fecha_hora_utc, duracion_ms, codigo_http, intento, hash_sha256, tamano_bytes, "
         "mensaje_error, respuesta_cruda, archivo_binario) "
         "OUTPUT INSERTED.consulta_id VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        "MIDAGRI", f"sisap-{mercado}", PORTAL, f"mayorista-dia-{fecha}",
+        "MIDAGRI", f"sisap-{mercado}", requerir("SISAP_URL"), f"mayorista-dia-{fecha}",
         ahora_lima.replace(tzinfo=None), datetime.now(timezone.utc).replace(tzinfo=None),
         0, codigo, intento, hashlib.sha256(contenido).hexdigest(),
         len(contenido), error, crudo, None,
@@ -200,18 +206,21 @@ def consultar(cliente, mercado, fecha) -> dict:
     for nombre, codigo in CODIGOS.items():
         datos.append(("productos[]", codigo))
     cuerpo = "&".join(f"{quote(str(k), safe='[]')}={quote(str(v), safe=' ')}" for k, v in datos)
+    reintentos = int(requerir("INGESTA_REINTENTOS"))
+    tiempo = float(requerir("INGESTA_TIMEOUT"))
     respuesta = None
     error = None
-    for intento in range(1, 4):
+    for intento in range(1, reintentos + 1):
         try:
             respuesta = cliente.post(
-                PORTAL,
+                requerir("SISAP_URL"),
                 content=cuerpo,
                 headers={
                     "Content-Type": "application/x-www-form-urlencoded",
+                    "User-Agent": requerir("INGESTA_USER_AGENT"),
                     "Referer": "http://sistemas.midagri.gob.pe/sisap/portal2/mayorista/",
                 },
-                timeout=60.0,
+                timeout=tiempo,
             )
             if respuesta.status_code == 200:
                 error = None
@@ -247,9 +256,8 @@ def rango_backfill(dias: int) -> list:
 
 
 def backfill(cn, dias: int) -> None:
-    mercados = [m.strip() for m in os.getenv("SISAP_MERCADOS", "15011501").split(",")]
     with httpx.Client(follow_redirects=True) as cliente:
-        for mercado in mercados:
+        for mercado in mercados_configurados():
             consultadas = fechas_consultadas(cn, mercado)
             pendientes = [f for f in rango_backfill(dias) if f not in consultadas]
             print(f"mercado {mercado}: {len(pendientes)} fechas pendientes de backfill")
@@ -268,8 +276,7 @@ def backfill(cn, dias: int) -> None:
                 n = registrar_precios(cn, consulta_id, mercado, fecha, registros)
                 print(f"  {fecha_texto}: {n} registros")
                 cn.commit()
-                time.sleep(2)
-                time.sleep(2)
+                pausa()
 
 
 def main() -> None:
@@ -285,9 +292,8 @@ def main() -> None:
     ).strftime("%d/%m/%Y")
     dia, mes, anio = fecha_texto.split("/")
     fecha = date(int(anio), int(mes), int(dia))
-    mercados = [m.strip() for m in os.getenv("SISAP_MERCADOS", "15011501").split(",")]
     with httpx.Client(follow_redirects=True) as cliente:
-        for mercado in mercados:
+        for mercado in mercados_configurados():
             consultadas = fechas_consultadas(cn, mercado)
             if fecha in consultadas:
                 print(f"mercado {mercado} fecha {fecha_texto}: ya ingerida, se omite")
@@ -305,7 +311,7 @@ def main() -> None:
             n = registrar_precios(cn, consulta_id, mercado, fecha, registros)
             print(f"mercado {mercado} fecha {fecha_texto}: {n} registros mayoristas")
             cn.commit()
-            time.sleep(2)
+            pausa()
     cn.close()
 
 

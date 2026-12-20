@@ -1,9 +1,12 @@
-TIENDAS_URL = {
-    "plazavea": "https://www.plazavea.com.pe",
-    "wong": "https://www.wong.pe",
-    "metro": "https://www.metro.pe",
-    "vivanda": "https://vivanda.myvtex.com",
-}
+NOMBRES_TIENDAS = ("plazavea", "wong", "metro", "vivanda")
+
+
+def tiendas_url() -> dict:
+    from src.db import requerir
+    return {
+        nombre: requerir(f"INGESTA_URL_{nombre.upper()}")
+        for nombre in NOMBRES_TIENDAS
+    }
 
 TERMINOS = {
     "Arroz grano blanco": "arroz",

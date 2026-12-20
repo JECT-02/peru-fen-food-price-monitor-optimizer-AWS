@@ -1,7 +1,6 @@
 import base64
 import hashlib
 import json
-import os
 import random
 import time
 from datetime import datetime, timezone
@@ -12,8 +11,8 @@ import httpx
 from dotenv import load_dotenv
 from pathlib import Path
 
-from src.catalogo import FALLBACKS, PRODUCTO_CLASE, TERMINOS, TIENDAS_URL
-from src.db import conectar
+from src.catalogo import FALLBACKS, PRODUCTO_CLASE, TERMINOS, tiendas_url
+from src.db import conectar, requerir
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
@@ -23,23 +22,31 @@ LIMA = ZoneInfo("America/Lima")
 def cabeceras() -> dict:
     return {
         "Accept": "application/json",
-        "User-Agent": os.getenv(
-            "INGESTA_USER_AGENT",
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-            "(KHTML, like Gecko) Chrome/126.0 Safari/537.36",
-        ),
+        "User-Agent": requerir("INGESTA_USER_AGENT"),
     }
+
+
+def entero(nombre: str) -> int:
+    return int(requerir(nombre))
+
+
+def decimal(nombre: str) -> float:
+    return float(requerir(nombre))
+
+
+def booleano(nombre: str) -> bool:
+    return requerir(nombre).lower() == "yes"
 
 
 def parametros() -> dict:
     return {
-        "tiendas": [t.strip() for t in os.getenv("INGESTA_TIENDAS", "plazavea,wong,metro").split(",")],
-        "resultados": int(os.getenv("INGESTA_RESULTADOS", "19")),
-        "jitter_min": float(os.getenv("INGESTA_JITTER_MIN", "2")),
-        "jitter_max": float(os.getenv("INGESTA_JITTER_MAX", "3")),
-        "reintentos": int(os.getenv("INGESTA_REINTENTOS", "3")),
-        "timeout": float(os.getenv("INGESTA_TIMEOUT", "20")),
-        "solo_faltantes": os.getenv("INGESTA_SOLO_FALTANTES", "no").lower() == "yes",
+        "tiendas": [t.strip() for t in requerir("INGESTA_TIENDAS").split(",")],
+        "resultados": entero("INGESTA_RESULTADOS"),
+        "jitter_min": decimal("INGESTA_JITTER_MIN"),
+        "jitter_max": decimal("INGESTA_JITTER_MAX"),
+        "reintentos": entero("INGESTA_REINTENTOS"),
+        "timeout": decimal("INGESTA_TIMEOUT"),
+        "solo_faltantes": booleano("INGESTA_SOLO_FALTANTES"),
     }
 
 
@@ -206,10 +213,13 @@ def main() -> None:
         seleccionados = [(pid, nombre) for pid, nombre in seleccionados if pid not in con_precio]
     print(f"productos a procesar: {len(seleccionados)} | tiendas: {config['tiendas']}")
     total = {"ok": 0, "sin datos": 0}
+    urls = tiendas_url()
     with httpx.Client(follow_redirects=True) as cliente:
         for producto_id, nombre in seleccionados:
             for cadena in config["tiendas"]:
-                base = TIENDAS_URL[cadena]
+                if cadena not in urls:
+                    raise RuntimeError(f"Tienda sin URL configurada: {cadena}")
+                base = urls[cadena]
                 resultado = obtener_datos(cn, producto_id, nombre, cliente, cadena, base, config)
                 total[resultado["estado"]] = total.get(resultado["estado"], 0) + 1
                 print(f"  {cadena}: {nombre} -> {resultado['estado']} {resultado['producto'] or ''}")
