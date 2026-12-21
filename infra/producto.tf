@@ -1,7 +1,7 @@
 resource "aws_lambda_function" "planes" {
-  function_name = "${var.project}-${var.environment}-planes"
-  role          = aws_iam_role.planes.arn
-  filename      = "${path.module}/../dist/planes.zip"
+  function_name    = "${var.project}-${var.environment}-planes"
+  role             = aws_iam_role.planes.arn
+  filename         = "${path.module}/../dist/planes.zip"
   source_code_hash = filebase64sha256("${path.module}/../dist/planes.zip")
 
   handler       = "api_planes.handler"
@@ -12,8 +12,8 @@ resource "aws_lambda_function" "planes" {
 
   environment {
     variables = {
-      PARAM_ROOT     = "/${var.project}/${var.environment}"
-      DYNAMODB_TABLE = aws_dynamodb_table.precios.name
+      PARAM_ROOT       = "/${var.project}/${var.environment}"
+      DYNAMODB_TABLE   = aws_dynamodb_table.precios.name
       BEDROCK_MODEL_ID = "anthropic.claude-3-5-haiku-20241022-v1:0"
     }
   }
@@ -73,9 +73,9 @@ resource "aws_apigatewayv2_api" "planes" {
 }
 
 resource "aws_apigatewayv2_integration" "planes" {
-  api_id           = aws_apigatewayv2_api.planes.id
-  integration_type = "AWS_PROXY"
-  integration_uri  = aws_lambda_function.planes.invoke_arn
+  api_id                 = aws_apigatewayv2_api.planes.id
+  integration_type       = "AWS_PROXY"
+  integration_uri        = aws_lambda_function.planes.invoke_arn
   payload_format_version = "2.0"
 }
 

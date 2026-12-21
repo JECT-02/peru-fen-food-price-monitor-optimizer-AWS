@@ -2,7 +2,6 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-import pyodbc
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
@@ -15,6 +14,8 @@ def requerir(nombre: str) -> str:
 
 
 def cadena_conexion() -> str:
+    import pyodbc
+
     partes = [
         f"DRIVER={{{requerir('DB_DRIVER')}}}",
         f"SERVER={requerir('DB_SERVER')}",
@@ -30,5 +31,7 @@ def cadena_conexion() -> str:
     return ";".join(partes)
 
 
-def conectar() -> pyodbc.Connection:
+def conectar():
+    import pyodbc
+
     return pyodbc.connect(cadena_conexion())
