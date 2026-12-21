@@ -92,6 +92,59 @@ def main() -> None:
             inserciones += 1
     cn.commit()
 
+    FUENTE_ENERGIA = ("Informe Tecnico Requerimiento de energia y nutrientes "
+                      "para la poblacion peruana, CENAN-INS 2013/2015")
+    REQUERIMIENTOS = {
+        "adulto_varon_30_59": {
+            "kcal": 2416.0, "proteina": 49.55, "grasa": 67.11,
+            "carbohidrato": 332.20, "hierro": 13.7, "calcio": 1000.0,
+            "vitamina_a": 900.0, "vitamina_c": 90.0,
+        },
+        "adulto_mujer_30_49": {
+            "kcal": 1950.0, "proteina": 42.16, "grasa": 54.17,
+            "carbohidrato": 268.13, "hierro": 19.6, "calcio": 1000.0,
+            "vitamina_a": 700.0, "vitamina_c": 75.0,
+        },
+        "nino_varon_7": {
+            "kcal": 1518.0, "proteina": 22.99, "grasa": 42.17,
+            "carbohidrato": 208.73, "hierro": 8.9, "calcio": 800.0,
+            "vitamina_a": 400.0, "vitamina_c": 25.0,
+        },
+        "nina_mujer_5": {
+            "kcal": 1262.0, "proteina": 18.15, "grasa": 35.06,
+            "carbohidrato": 173.53, "hierro": 6.3, "calcio": 800.0,
+            "vitamina_a": 400.0, "vitamina_c": 25.0,
+        },
+    }
+    FUENTES_POR_NUTRIENTE = {
+        "kcal": FUENTE_ENERGIA + ", urbano, actividad fisica ligera",
+        "proteina": ("FAO/WHO/UNU 2007 nivel seguro: 0.83 g/kg/d adultos "
+                     "(pesos de referencia 59.7/50.8 kg) y 0.95 g/kg/d ninos "
+                     "(24.2/19.1 kg)"),
+        "grasa": ("25% de la energia total (rango Minsa 20-35%); "
+                  "estado propuesto, pendiente de validacion nutricional"),
+        "carbohidrato": ("55% de la energia total (rango Minsa 45-65%); "
+                         "estado propuesto, pendiente de validacion nutricional"),
+        "hierro": FUENTE_ENERGIA + ", biodisponibilidad dietetica moderada 10%",
+        "calcio": FUENTE_ENERGIA + ", mg/dia",
+        "vitamina_a": FUENTE_ENERGIA + ", ug/dia",
+        "vitamina_c": FUENTE_ENERGIA + ", mg/dia",
+    }
+    cursor.execute("DELETE FROM dbo.requerimiento_diario")
+    for grupo, valores in REQUERIMIENTOS.items():
+        for nutriente in NUTRIENTES:
+            cursor.execute(
+                "INSERT INTO dbo.requerimiento_diario "
+                "(grupo_etario, nutriente, cantidad_diaria, unidad, fuente) "
+                "VALUES (?, ?, ?, ?, ?)",
+                grupo, nutriente, valores[nutriente],
+                "g/dia" if nutriente != "kcal" else "kcal/dia",
+                FUENTES_POR_NUTRIENTE[nutriente],
+            )
+    cn.commit()
+    cursor.execute("SELECT COUNT(*) FROM dbo.requerimiento_diario")
+    print(f"requerimientos insertados: {cursor.fetchone()[0]}")
+
     cursor.execute("SELECT COUNT(*), COUNT(DISTINCT producto_id) FROM dbo.nutriente_alimento")
     total, alimentos = cursor.fetchone()
     print(f"insertados: {inserciones} filas | productos: {alimentos} | nulos: {len(nulos)}")

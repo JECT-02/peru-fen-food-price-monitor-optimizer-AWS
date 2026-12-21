@@ -2,6 +2,15 @@
 
 Registro de corridas y decisiones de la rama `ingesta-local`.
 
+## 2026-12-21. Fase 3: requerimientos reales del INS cargados y canasta real del hogar
+
+- Fuente oficial de requerimientos identificada y descargada: Informe Técnico "Requerimiento de energía para la población peruana" (CENAN-INS 2013/2015), vía las páginas oficiales `alimentacionsaludable.ins.gob.pe` (niños y adultos).
+- `dbo.requerimiento_diario` cargado (32 filas: 4 grupos etarios × 8 nutrientes): adulto varón 30-59 (2416 kcal/d urbano ligera), adulta mujer 30-49 (1950), niño varón 7 años (1518), niña 5 años (1262); hierro con biodisponibilidad moderada 10%; proteína por FAO/WHO/UNU 2007 (0.83/0.95 g/kg/d sobre pesos de referencia del informe: 59.7, 50.8, 24.2, 19.1 kg); grasa y carbohidrato derivados de la distribución energética Minsa (25% y 55%, puntos medios de los rangos 20-35% / 45-65%), marcados propuestos.
+- `scripts/prueba_solver_real.py` ahora calcula los requerimientos semanales del hogar real (varón 30-59 + mujer 30-49 + niño 7 + niña 5) desde la DB y corre el solver con ellos.
+- **Canasta semanal óptima del hogar real: S/ 139.15 de alimentos + S/ 10 de abarrote = S/ 149.15**, con los 8 nutrientes dentro de 90–110% (kcal/hierro/calcio/vitA/vitC en el piso 90% por minimización de costo; proteína y grasa al tope 110%).
+- Observación analítica para la revisión nutricional: el tope de calcio (25,200 mg/semana para el hogar) fuerza queso fresco (2550 g/semana, S/ 84.68 = 61% del costo de alimentos), que arrastra proteína y grasa al tope superior. Si la revisión ajusta la fuente de calcio o los límites de queso, la canasta cambia materialmente.
+- Pendientes F1: factores TAFERA 2016 (fuente descargada, extracción pendiente por columnas desalineadas), límites de porción propuestos, revisión nutricional (gate), ADRs.
+
 ## 2026-12-20. Fase 3: solver corre con datos reales CENAN/INS (rama f1/nutricion)
 
 - Tablas CENAN/INS 10ma edición 2017 descargadas del repositorio del INS (PDF 3.6 MB), texto extraído y parser de tablas escrito (`scripts/extraer_cenan.py`): 928 alimentos, 519 con los 8 nutrientes completos. Errores del parser corregidos durante el desarrollo: secciones hasta T+ (no solo A–G), umbral de tokens, y límites de longitud que descartaban filas válidas.

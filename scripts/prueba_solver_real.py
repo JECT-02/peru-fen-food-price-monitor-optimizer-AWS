@@ -18,12 +18,20 @@ GRUPOS = {
 }
 GRUPOS_PROTEINA = ("Carnes y pescados", "Lacteos y huevos", "Legumbres")
 GRUPOS_VERDURA = ("Hortalizas",)
-M_POR_DEFECTO = 50.0
-M_POR_DEFECTO = 3500.0
-REQUERIMIENTOS_TEMPORALES = {
-    "kcal": 14000, "proteina": 350, "grasa": 490, "carbohidrato": 2044,
-    "hierro": 84, "calcio": 7000, "vitamina_a": 4200, "vitamina_c": 630,
-}
+HOGAR = ("adulto_varon_30_59", "adulto_mujer_30_49", "nino_varon_7", "nina_mujer_5")
+DIAS_SEMANA = 7
+
+
+def requerimientos_hogar(cn) -> dict:
+    cursor = cn.cursor()
+    marcadores = ",".join("?" for _ in HOGAR)
+    cursor.execute(
+        f"SELECT nutriente, SUM(cantidad_diaria) FROM dbo.requerimiento_diario "
+        f"WHERE grupo_etario IN ({marcadores}) GROUP BY nutriente",
+        HOGAR,
+    )
+    diarios = dict(cursor.fetchall())
+    return {n: round(float(diarios[n]) * DIAS_SEMANA, 2) for n in NUTRIENTES}
 
 
 def cargar_alimentos(cn) -> list:
@@ -69,10 +77,12 @@ def cargar_alimentos(cn) -> list:
 def main() -> None:
     cn = conectar()
     alimentos, excluidos = cargar_alimentos(cn)
+    requerimientos = requerimientos_hogar(cn)
     cn.close()
     print(f"alimentos con data completa: {len(alimentos)} | excluidos: {excluidos}")
+    print(f"requerimientos semanales del hogar: {requerimientos}")
     solucion = resolver(
-        alimentos, REQUERIMIENTOS_TEMPORALES, "balanceado",
+        alimentos, requerimientos, "balanceado",
         margen_abarrote=10.0, escala_hogar=4.0,
         grupos_proteina=GRUPOS_PROTEINA, grupos_verdura=GRUPOS_VERDURA,
     )
@@ -84,7 +94,7 @@ def main() -> None:
             print(f"  {alimento['nombre']}: {alimento['gramos']} g | "
                   f"S/ {alimento['costo']}")
         for nutriente, valor in solucion["nutrientes"].items():
-            requerido = REQUERIMIENTOS_TEMPORALES[nutriente]
+            requerido = requerimientos[nutriente]
             pct = round(100 * valor / requerido, 1)
             print(f"  {nutriente}: {valor} ({pct}% del requerimiento)")
 
