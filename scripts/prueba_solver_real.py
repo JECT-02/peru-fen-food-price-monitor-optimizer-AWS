@@ -49,10 +49,16 @@ def cargar_alimentos(cn) -> list:
         if valor is not None:
             entrada["nutrientes"][nutriente] = float(valor)
     cursor.execute(
-        "SELECT producto_id, MIN(COALESCE(precio_por_kg, precio_por_l)) "
-        "FROM dbo.producto_precio_neto "
-        "WHERE precio_por_kg IS NOT NULL OR precio_por_l IS NOT NULL "
-        "GROUP BY producto_id"
+        "WITH recientes AS ("
+        "  SELECT producto_id, cadena, MAX(fecha_hora_consulta) AS ultima "
+        "  FROM dbo.producto_precio_neto GROUP BY producto_id, cadena"
+        ") "
+        "SELECT n.producto_id, MIN(COALESCE(n.precio_por_kg, n.precio_por_l)) "
+        "FROM dbo.producto_precio_neto n "
+        "JOIN recientes r ON r.producto_id = n.producto_id "
+        "  AND r.cadena = n.cadena AND r.ultima = n.fecha_hora_consulta "
+        "WHERE n.precio_por_kg IS NOT NULL OR n.precio_por_l IS NOT NULL "
+        "GROUP BY n.producto_id"
     )
     precios = dict(cursor.fetchall())
     alimentos = []
