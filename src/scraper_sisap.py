@@ -93,7 +93,20 @@ def procesar(config: dict) -> dict:
             print(json.dumps({"evento": "bronze_escrito", "clave": clave}))
             time.sleep(random.uniform(float(config["INGESTA_JITTER_MIN"]),
                                       float(config["INGESTA_JITTER_MAX"])))
+    if resumen["fallos"]:
+        publicar_alerta("sisap", resumen, config)
     return resumen
+
+
+def publicar_alerta(fuente: str, resumen: dict, config: dict) -> None:
+    tema_arn = config.get("ALERTS_TOPIC_ARN")
+    if not tema_arn:
+        return
+    boto3.client("sns").publish(
+        TopicArn=tema_arn,
+        Subject=f"[{fuente}] fallo de ingesta",
+        Message=json.dumps(resumen, ensure_ascii=False),
+    )
 
 
 def handler(evento, contexto) -> dict:

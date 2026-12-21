@@ -12,8 +12,9 @@ resource "aws_lambda_function" "scraper_vtex" {
 
   environment {
     variables = {
-      PARAM_ROOT    = "/${var.project}/${var.environment}"
-      BRONZE_BUCKET = aws_s3_bucket.bronze.bucket
+      PARAM_ROOT       = "/${var.project}/${var.environment}"
+      BRONZE_BUCKET    = aws_s3_bucket.bronze.bucket
+      ALERTS_TOPIC_ARN = aws_sns_topic.alertas.arn
     }
   }
 
@@ -34,8 +35,9 @@ resource "aws_lambda_function" "scraper_sisap" {
 
   environment {
     variables = {
-      PARAM_ROOT    = "/${var.project}/${var.environment}"
-      BRONZE_BUCKET = aws_s3_bucket.bronze.bucket
+      PARAM_ROOT       = "/${var.project}/${var.environment}"
+      BRONZE_BUCKET    = aws_s3_bucket.bronze.bucket
+      ALERTS_TOPIC_ARN = aws_sns_topic.alertas.arn
     }
   }
 
