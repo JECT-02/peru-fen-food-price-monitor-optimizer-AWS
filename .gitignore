@@ -4,6 +4,11 @@ diagrama.jpeg
 .env
 __pycache__/
 *.pyc
+dist/
+infra/.terraform/
+infra/*.tfstate
+infra/*.tfstate.*
+infra/terraform.tfvars
 *.png
 *.jpg
 *.jpeg
