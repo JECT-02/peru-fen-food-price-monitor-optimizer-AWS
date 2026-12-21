@@ -52,6 +52,17 @@ def poner_en_bronze(s3, bucket, cadena, termino, respuesta) -> str:
     return clave
 
 
+def publicar_alerta(fuente: str, resumen: dict, config: dict) -> None:
+    tema_arn = config.get("ALERTS_TOPIC_ARN")
+    if not tema_arn:
+        return
+    boto3.client("sns").publish(
+        TopicArn=tema_arn,
+        Subject=f"[{fuente}] fallo de ingesta",
+        Message=json.dumps(resumen, ensure_ascii=False),
+    )
+
+
 def procesar(config: dict) -> dict:
     bucket = config["BRONZE_BUCKET"]
     tiendas = [t.strip() for t in config["INGESTA_TIENDAS"].split(",")]
@@ -82,6 +93,8 @@ def procesar(config: dict) -> dict:
                 print(json.dumps({"evento": "bronze_escrito", "clave": clave}))
                 time.sleep(random.uniform(float(config["INGESTA_JITTER_MIN"]),
                                           float(config["INGESTA_JITTER_MAX"])))
+    if resumen["fallos"]:
+        publicar_alerta("vtex", resumen, config)
     return resumen
 
 

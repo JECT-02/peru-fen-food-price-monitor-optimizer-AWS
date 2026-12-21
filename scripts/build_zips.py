@@ -8,7 +8,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 DIST = RAIZ / "dist"
 PAQUETE = RAIZ / "build_pkg"
 LIMITE_MB = 250
-DEPENDENCIA = "httpx"
+DEPENDENCIA = "httpx==0.29.0"
 
 MODULOS = {
     "scraper_vtex": ["catalogo.py", "vtex_core.py"],
