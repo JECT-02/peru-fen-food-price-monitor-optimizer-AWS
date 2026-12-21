@@ -1,0 +1,240 @@
+resource "aws_glue_catalog_database" "lakehouse" {
+  name = "${var.project}_${var.environment}_lakehouse"
+}
+
+resource "aws_athena_workgroup" "principal" {
+  name        = "${var.project}-${var.environment}"
+  description = "Workgroup con limite de escaneo por query"
+
+  configuration {
+    result_configuration {
+      output_location = "s3://${aws_s3_bucket.lakehouse_results.bucket}/resultados/"
+    }
+  }
+}
+
+resource "aws_s3_bucket" "lakehouse_results" {
+  bucket = "${var.project}-${var.environment}-athena-resultados"
+}
+
+resource "aws_s3_bucket_public_access_block" "lakehouse_results" {
+  bucket                  = aws_s3_bucket.lakehouse_results.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_dynamodb_table" "precios" {
+  name         = "${var.project}-${var.environment}-serving"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "pk"
+  range_key    = "fecha"
+
+  attribute {
+    name = "pk"
+    type = "S"
+  }
+
+  attribute {
+    name = "fecha"
+    type = "S"
+  }
+
+  ttl {
+    attribute_name = "expira_en"
+    enabled        = true
+  }
+}
+
+resource "aws_sfn_state_machine" "pipeline" {
+  name     = "${var.project}-${var.environment}-pipeline"
+  role_arn = aws_iam_role.stepfunctions.arn
+  definition = templatefile("${path.module}/stepfunctions.asl.json", {
+    lambda_vtex   = aws_lambda_function.scraper_vtex.arn
+    lambda_sisap  = aws_lambda_function.scraper_sisap.arn
+    lambda_silver = aws_lambda_function.silver.arn
+    lambda_carga  = aws_lambda_function.dynamodb_loader.arn
+    topico        = aws_sns_topic.alertas.arn
+    workgroup     = aws_athena_workgroup.principal.id
+    tabla_serving = aws_dynamodb_table.precios.name
+  })
+}
+
+resource "aws_iam_role" "stepfunctions" {
+  name = "${var.project}-${var.environment}-stepfunctions"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "states.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "stepfunctions" {
+  name = "${var.project}-${var.environment}-stepfunctions"
+  role = aws_iam_role.stepfunctions.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["lambda:InvokeFunction"]
+        Resource = ["arn:aws:lambda:${var.region}:${data.aws_caller_identity.current.account_id}:function:${var.project}-${var.environment}-*"]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["sns:Publish"]
+        Resource = [aws_sns_topic.alertas.arn]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "athena:StartQueryExecution",
+          "athena:GetQueryResults",
+          "athena:StopQueryExecution"
+        ]
+        Resource = ["*"]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["dynamodb:PutItem"]
+        Resource = [aws_dynamodb_table.precios.arn]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "logs:CreateLogStream",
+          "logs:PutLogEvents"
+        ]
+        Resource = ["arn:aws:logs:*:*:*"]
+      }
+    ]
+  })
+}
+
+resource "aws_eventbridge_rule" "fallos_pipeline" {
+  name        = "${var.project}-${var.environment}-fallos-pipeline"
+  description = "Fallo de ejecucion del pipeline hacia SNS"
+
+  event_pattern = jsonencode({
+    "source"      = ["aws.states"]
+    "detail-type" = ["Step Functions Execution Status Change"]
+    "detail" = {
+      "status"          = ["FAILED", "TIMED_OUT"]
+      "stateMachineArn" = [aws_sfn_state_machine.pipeline.arn]
+    }
+  })
+}
+
+resource "aws_cloudwatch_event_target" "fallos_pipeline" {
+  rule      = aws_eventbridge_rule.fallos_pipeline.name
+  target_id = "alertas-fallos"
+  arn       = aws_sns_topic.alertas.arn
+}
+
+resource "aws_lambda_function" "silver" {
+  function_name    = "${var.project}-${var.environment}-silver"
+  role             = aws_iam_role.scrapers.arn
+  filename         = "${path.module}/../dist/silver.zip"
+  source_code_hash = filebase64sha256("${path.module}/../dist/silver.zip")
+
+  handler       = "silver_lambda.handler"
+  runtime       = "python3.12"
+  architectures = [var.lambda_architecture]
+  memory_size   = 1024
+  timeout       = 300
+
+  environment {
+    variables = {
+      PARAM_ROOT     = "/${var.project}/${var.environment}"
+      BRONZE_BUCKET  = aws_s3_bucket.bronze.bucket
+      STAGING_BUCKET = aws_s3_bucket.staging.bucket
+    }
+  }
+
+  depends_on = [aws_iam_role_policy.scrapers]
+}
+
+resource "aws_lambda_function" "dynamodb_loader" {
+  function_name    = "${var.project}-${var.environment}-dynamodb-loader"
+  role             = aws_iam_role.scrapers.arn
+  filename         = "${path.module}/../dist/dynamodb_loader.zip"
+  source_code_hash = filebase64sha256("${path.module}/../dist/dynamodb_loader.zip")
+
+  handler       = "dynamodb_loader.handler"
+  runtime       = "python3.12"
+  architectures = [var.lambda_architecture]
+  memory_size   = 256
+  timeout       = 120
+
+  depends_on = [aws_iam_role_policy.scrapers]
+}
+
+resource "aws_s3_bucket" "staging" {
+  bucket = "${var.project}-${var.environment}-staging"
+}
+
+resource "aws_s3_bucket_public_access_block" "staging" {
+  bucket                  = aws_s3_bucket.staging.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_scheduler_schedule" "pipeline_0500" {
+  name                = "${var.project}-${var.environment}-pipeline-0500"
+  schedule_expression = "cron(0 10 * * ? *)"
+
+  flexible_time_window {
+    mode = "OFF"
+  }
+
+  target {
+    arn      = aws_sfn_state_machine.pipeline.arn
+    role_arn = aws_iam_role.stepfunctions.arn
+    input = jsonencode({
+      fuentes = [
+        { fuente = "vtex", funcion = aws_lambda_function.scraper_vtex.function_name },
+        { fuente = "sisap", funcion = aws_lambda_function.scraper_sisap.function_name }
+      ]
+      topicos = { alertas = aws_sns_topic.alertas.arn }
+      athena  = { workgroup = aws_athena_workgroup.principal.id }
+      funciones = {
+        silver   = aws_lambda_function.silver.function_name
+        cargador = aws_lambda_function.dynamodb_loader.function_name
+      }
+      dynamodb = { tabla = aws_dynamodb_table.precios.name }
+    })
+  }
+}
+
+resource "aws_scheduler_schedule" "pipeline_2100" {
+  name                = "${var.project}-${var.environment}-pipeline-2100"
+  schedule_expression = "cron(0 2 * * ? *)"
+
+  flexible_time_window {
+    mode = "OFF"
+  }
+
+  target {
+    arn      = aws_sfn_state_machine.pipeline.arn
+    role_arn = aws_iam_role.stepfunctions.arn
+    input = jsonencode({
+      fuentes = [
+        { fuente = "vtex", funcion = aws_lambda_function.scraper_vtex.function_name },
+        { fuente = "sisap", funcion = aws_lambda_function.scraper_sisap.function_name }
+      ]
+      topicos = { alertas = aws_sns_topic.alertas.arn }
+      athena  = { workgroup = aws_athena_workgroup.principal.id }
+      funciones = {
+        silver   = aws_lambda_function.silver.function_name
+        cargador = aws_lambda_function.dynamodb_loader.function_name
+      }
+      dynamodb = { tabla = aws_dynamodb_table.precios.name }
+    })
+  }
+}

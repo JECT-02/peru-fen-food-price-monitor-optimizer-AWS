@@ -1,0 +1,80 @@
+{
+  "Comment": "Pipeline F2: ingesta por fuente, Silver via Athena MERGE, Gold y carga a DynamoDB",
+  "StartAt": "Fuentes",
+  "States": {
+    "Fuentes": {
+      "Type": "Map",
+      "ItemsPath": "$.fuentes",
+      "MaxConcurrency": 2,
+      "ResultPath": "$.resultados",
+      "Iterator": {
+        "StartAt": "InvocarScraper",
+        "States": {
+          "InvocarScraper": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+              "FunctionName.$": "$.funcion"
+            },
+            "Retry": [
+              {
+                "ErrorEquals": ["Lambda.TemporaryFailure", "States.Timeout"],
+                "IntervalSeconds": 60,
+                "MaxAttempts": 3,
+                "BackoffRate": 2.0
+              }
+            ],
+            "Catch": [
+              {
+                "ErrorEquals": ["States.ALL"],
+                "ResultPath": "$.error",
+                "Next": "PublicarFallo"
+              }
+            ],
+            "End": true
+          },
+          "PublicarFallo": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::sns:publish",
+            "Parameters": {
+              "TopicArn.$": "$.topicos.alertas",
+              "Message.$": "$.error"
+            },
+            "End": true
+          }
+        }
+      },
+      "Next": "EjecutarMergeSilver"
+    },
+    "EjecutarMergeSilver": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString.$": "$.consultas.silver_merge",
+        "WorkGroup.$": "$.athena.workgroup"
+      },
+      "Next": "ConstruirGold"
+    },
+    "ConstruirGold": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString.$": "$.consultas.gold",
+        "WorkGroup.$": "$.athena.workgroup"
+      },
+      "Next": "CargarDynamoDB"
+    },
+    "CargarDynamoDB": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName.$": "$.funciones.cargador",
+        "Payload": {
+          "tabla.$": "$.dynamodb.tabla",
+          "query_execution_id.$": "$.queryExecutionId"
+        }
+      },
+      "End": true
+    }
+  }
+}
