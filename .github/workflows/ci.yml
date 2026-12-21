@@ -14,7 +14,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Instalar dependencias de pruebas
-        run: pip install pulp==3.3.2 highspy==1.11.0 polars==1.36.0
+        run: pip install pulp==3.3.2 highspy==1.11.0 polars==1.44.2 pandas httpx pypdf
       - name: Tests
         run: python -m unittest discover tests -v
 
