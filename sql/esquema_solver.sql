@@ -9,7 +9,7 @@ BEGIN
             CONSTRAINT ck_nutriente_nombre CHECK (nutriente IN
                 ('kcal', 'proteina', 'grasa', 'carbohidrato', 'hierro',
                  'calcio', 'vitamina_a', 'vitamina_c')),
-        valor_por_100g DECIMAL(10,3) NOT NULL,
+        valor_por_100g DECIMAL(10,3) NULL,
         fuente VARCHAR(200) NOT NULL,
         CONSTRAINT pk_nutriente_alimento PRIMARY KEY (producto_id, nutriente)
     );
@@ -47,8 +47,8 @@ BEGIN
     CREATE TABLE dbo.limite_porcion (
         producto_id INT NOT NULL
             REFERENCES dbo.producto (producto_id),
-        m_gramos DECIMAL(8,2) NOT NULL,
-        M_gramos DECIMAL(8,2) NOT NULL,
+        porcion_minima_g DECIMAL(8,2) NOT NULL,
+        porcion_maxima_g DECIMAL(8,2) NOT NULL,
         estado VARCHAR(20) NOT NULL
             CONSTRAINT ck_limite_estado CHECK (estado IN
                 ('propuesto', 'validado_nutricion')),

@@ -2,6 +2,16 @@
 
 Registro de corridas y decisiones de la rama `ingesta-local`.
 
+## 2026-12-20. Fase 3: solver corre con datos reales CENAN/INS (rama f1/nutricion)
+
+- Tablas CENAN/INS 10ma edición 2017 descargadas del repositorio del INS (PDF 3.6 MB), texto extraído y parser de tablas escrito (`scripts/extraer_cenan.py`): 928 alimentos, 519 con los 8 nutrientes completos. Errores del parser corregidos durante el desarrollo: secciones hasta T+ (no solo A–G), umbral de tokens, y límites de longitud que descartaban filas válidas.
+- Mapeo documentado de los 43 alimentos canónicos a entradas CENAN (`scripts/cargar_datos_nutricionales.py`), incluyendo equivalencias: pollo eviscerado = "Pollo, carne pulpa" (por 100 g comestible), café = infusión, arroz/fideos/pan/harina = versiones fortificadas con hierro, frejol canario = "Frejol canario", limón = jugo (forma de consumo).
+- 344 filas cargadas en `dbo.nutriente_alimento` (43 × 8) con fuente citada por fila; 7 valores ausentes en la fuente guardados como NULL (columna nullable).
+- **Primera corrida real del solver** (`scripts/prueba_solver_real.py`): 34 alimentos con data completa, 9 excluidos con motivo (5 sin precio por kg vigente — items por unidad/atado, 4 con valores ausentes en CENAN). Canasta semanal óptima para hogar de 4: **S/ 40.52 alimentos + S/ 10 abarrote = S/ 50.52**, con los 8 nutrientes dentro de la tolerancia 90–110% (varios en el piso de 90% = minimización de costo funcionando).
+- Requerimientos usados en el smoke test: sintéticos y temporales (`REQUERIMIENTOS_TEMPORALES`), pendiente tarea 2 (Minsa/INS). Factores de desperdicio 0 y límites por defecto, pendientes tareas 3–4.
+- Corrección de esquema: `m_gramos`/`M_gramos` colisionaban en SQL Server (case-insensitive) → columnas `porcion_minima_g`/`porcion_maxima_g`; `valor_por_100g` ahora nullable (los ausentes de la fuente son un hecho).
+- Pendientes F1: requerimientos Minsa/INS (tarea 2), factores (3), límites validados (4), revisión nutricional (22).
+
 ## 2026-12-20. Fase 3: solver MILP implementado (rama f1/solver, sin pushear)
 
 - Solver completo en `src/solver.py`: PuLP 3.3.2 + highspy 1.11.0 con HiGHS explícito, un objetivo por corrida, tolerancias 90–110%, diversidad por grupo, límites m_i/M_i con escala por hogar, alergias duras, abarrote como margen fijo fuera del objetivo, perfiles cambiando pisos, cortes de variedad sobre y_i (K=3) y caso infactible con segunda corrida sin presupuesto (estado `optimo_sin_presupuesto`).

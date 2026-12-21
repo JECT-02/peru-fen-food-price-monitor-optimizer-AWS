@@ -10,11 +10,11 @@ Reglas fijas que aplican (de `AGENTS.md` y `Architecture.md`): solver PuLP con H
 
 ## A. Datos de referencia (sin inventar: solo tablas reales)
 
-- [ ] 1. Adquirir las Tablas Peruanas de Composicion de Alimentos (CENAN/INS): composicion por 100 g de los 43 alimentos canonicos para los 8 nutrientes MVP. Origen documentado en `docs/`. Item abierto vigente: verificacion formal de la licencia de uso.
-- [ ] 2. Requerimientos nutricionales por edad/sexo (Minsa/INS, con FAO/WHO/EFSA de respaldo): tablas de referencia para ninos y adultos, documentando la fuente exacta de cada valor.
-- [ ] 3. Factores de desperdicio y rendimiento de coccion por alimento (catalogo del plan): convierte gramos comprados en gramos comestibles y cocidos. Fuente: tablas CENAN/INS o literatura nutricional citada; ningun factor inventado.
-- [ ] 4. Limites de porcion por alimento (m_i porcion practica minima, M_i tope de palatabilidad semanal) y por grupo: valores propuestos y validados en la revision nutricional (item 12).
-- [ ] 5. Cargar todo en tablas locales (`dbo.nutriente_alimento`, `dbo.requerimiento_diario`, `dbo.factor_conversion`, `dbo.limite_porcion`) con su fuente citada por fila. DDL listo en `sql/esquema_solver.sql`.
+- [x] 1. Adquirir las Tablas Peruanas de Composicion de Alimentos (CENAN/INS): PDF 10ma edicion 2017 descargado del repositorio del INS (`docs/fuente_cenan_2017.pdf`, 3.6 MB), texto extraido (`docs/cenan_2017_texto.txt`) y parser de tablas (`scripts/extraer_cenan.py`): 928 alimentos parseados, 519 con los 8 nutrientes completos. Verificacion de licencia en `docs/fuentes_legal.md` (uso con citacion; redistribucion formal pendiente, no bloquea).
+- [ ] 2. Requerimientos nutricionales por edad/sexo (Minsa/INS, con FAO/WHO/EFSA de respaldo): PENDIENTE. El smoke test usa requerimientos sinteticos documentados como temporales (`REQUERIMIENTOS_TEMPORALES`).
+- [ ] 3. Factores de desperdicio y rendimiento de coccion por alimento: PENDIENTE (el smoke test usa desperdicio 0).
+- [ ] 4. Limites de porcion por alimento: PENDIENTE (el smoke test usa m=50 g y M=3500 g por defecto con escala de hogar; la tabla `dbo.limite_porcion` espera los valores validados).
+- [x] 5. Datos cargados en la DB: 344 filas en `dbo.nutriente_alimento` (43 alimentos x 8 nutrientes), fuente CENAN-INS 2017 citada por fila, 7 valores ausentes en la fuente guardados como NULL (Espinaca calcio/vitC, Bonito carb/vitA, Huevos vitC, Leche evaporada hierro). Cargador: `scripts/cargar_datos_nutricionales.py` con mapeo documentado (incluye equivalencias: pollo eviscerado = carne pulpa, cafe = infusion, arroz/fideos/pan/harina = versiones fortificadas con hierro).
 
 ## B. Solver MILP (local, sin AWS)
 

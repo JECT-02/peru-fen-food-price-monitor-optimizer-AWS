@@ -2,6 +2,8 @@
 
 Rama de trabajo: `f0/dev-deployment` (creada desde `main`). Corresponde al **cierre de F0** del roadmap de `Architecture.md`: despliegue controlado del entorno `dev`, corrida real de 7 dias y entregables pendientes de F0.
 
+**Decision operativa del usuario (2026-12-20):** el despliegue en AWS se difiere hasta que TODAS las fases esten implementadas al 100% en teorico. No habra bloqueantes de despliegue intermedios: primero el proyecto completo funcionando localmente, despues una unica ventana de despliegue (aplicar, capturar logs, mitigar). Las tareas de esta fase (plan, apply, corrida de 7 dias) se ejecutaran en esa ventana final y sus credenciales viviran en `.env` cuando toque.
+
 Regla de la fase (acordada con el usuario): nada se ejecuta contra AWS sin aprobacion explicita del usuario para ese paso. `plan` se revisa punto por punto antes de `apply`; `apply` solo con visto bueno.
 
 Criterio de avance de F0: tasa de exito >= 90% sostenida 7 dias, o Plan B definido. **F1 (solver MILP) no arranca hasta cumplir este criterio** (phase gating de `AGENTS.md`).
