@@ -1,0 +1,108 @@
+resource "aws_lambda_function" "planes" {
+  function_name = "${var.project}-${var.environment}-planes"
+  role          = aws_iam_role.planes.arn
+  filename      = "${path.module}/../dist/planes.zip"
+  source_code_hash = filebase64sha256("${path.module}/../dist/planes.zip")
+
+  handler       = "api_planes.handler"
+  runtime       = "python3.12"
+  architectures = [var.lambda_architecture]
+  memory_size   = 512
+  timeout       = 120
+
+  environment {
+    variables = {
+      PARAM_ROOT     = "/${var.project}/${var.environment}"
+      DYNAMODB_TABLE = aws_dynamodb_table.precios.name
+      BEDROCK_MODEL_ID = "anthropic.claude-3-5-haiku-20241022-v1:0"
+    }
+  }
+
+  depends_on = [aws_iam_role_policy.planes]
+}
+
+resource "aws_iam_role" "planes" {
+  name = "${var.project}-${var.environment}-planes"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "lambda.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "planes" {
+  name = "${var.project}-${var.environment}-planes"
+  role = aws_iam_role.planes.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"]
+        Resource = [aws_dynamodb_table.precios.arn]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["bedrock:InvokeModel"]
+        Resource = ["*"]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "logs:CreateLogStream",
+          "logs:PutLogEvents"
+        ]
+        Resource = ["arn:aws:logs:*:*:*"]
+      }
+    ]
+  })
+}
+
+resource "aws_apigatewayv2_api" "planes" {
+  name          = "${var.project}-${var.environment}-api"
+  protocol_type = "HTTP"
+  cors_configuration {
+    allow_origins = ["https://main.${var.project}.amplifyapp.com"]
+    allow_methods = ["POST", "GET", "OPTIONS"]
+    allow_headers = ["content-type"]
+    max_age       = 300
+  }
+}
+
+resource "aws_apigatewayv2_integration" "planes" {
+  api_id           = aws_apigatewayv2_api.planes.id
+  integration_type = "AWS_PROXY"
+  integration_uri  = aws_lambda_function.planes.invoke_arn
+  payload_format_version = "2.0"
+}
+
+resource "aws_apigatewayv2_route" "planes" {
+  api_id    = aws_apigatewayv2_api.planes.id
+  route_key = "POST /planes"
+  target    = "integrations/${aws_apigatewayv2_integration.planes.id}"
+}
+
+resource "aws_apigatewayv2_stage" "principal" {
+  api_id      = aws_apigatewayv2_api.planes.id
+  name        = "$default"
+  auto_deploy = true
+
+  default_route_settings {
+    throttling_burst_limit = 20
+    throttling_rate_limit  = 50
+  }
+}
+
+resource "aws_lambda_permission" "apigw_planes" {
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.planes.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.planes.execution_arn}/*/*"
+}
+
+output "api_endpoint" {
+  value = aws_apigatewayv2_stage.principal.invoke_url
+}

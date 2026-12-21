@@ -34,6 +34,12 @@ MODULOS = {
                         "modulos": [],
                         "dependencias": [],
                         "plataforma": None},
+    "planes": {"handler": "api_planes.py",
+               "modulos": ["solver.py", "retrieval.py", "validador_menu.py",
+                           "cache_planes.py"],
+               "datos": [("data/recetario.json", "data/recetario.json")],
+               "dependencias": DEPENDENCIA_SOLVER,
+               "plataforma": PLATAFORMA_SOLVER},
 }
 
 
@@ -48,13 +54,18 @@ def construir(nombre: str, definicion: dict) -> None:
                    "--target", str(PAQUETE)] + definicion["dependencias"]
     if definicion["plataforma"]:
         instalacion += definicion["plataforma"]
-    subprocess.run(instalacion, check=True)
+    if len(definicion["dependencias"]):
+        subprocess.run(instalacion, check=True)
 
     destino_src = PAQUETE / "src"
-    destino_src.mkdir(exist_ok=True)
+    destino_src.mkdir(parents=True, exist_ok=True)
     (destino_src / "__init__.py").write_text("", encoding="utf-8")
     for modulo in definicion["modulos"]:
         shutil.copy2(RAIZ / "src" / modulo, destino_src / modulo)
+    for origen, destino in definicion.get("datos", []):
+        destino_data = PAQUETE / Path(destino).parent
+        destino_data.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(RAIZ / origen, PAQUETE / destino)
     shutil.copy2(RAIZ / "src" / definicion["handler"], PAQUETE / definicion["handler"])
 
     tamaño_sin_comprimir = tamaño_directorio(PAQUETE)
