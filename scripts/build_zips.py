@@ -28,7 +28,7 @@ MODULOS = {
                     "plataforma": PLATAFORMA_SOLVER},
     "silver": {"handler": "silver_lambda.py",
                "modulos": [],
-               "dependencias": ["polars==1.36.0"],
+               "dependencias": ["polars==1.44.2"],
                "plataforma": PLATAFORMA_SOLVER},
     "dynamodb_loader": {"handler": "dynamodb_loader.py",
                         "modulos": [],
