@@ -33,31 +33,64 @@ MAPEO = {
     "Lechuga": None,
     "Zapallo macre": ("zapallo macre", "sancochado"),
     "Vainita": ("vainitas", "sancochado"),
-    "Aji fresco": ("ají verde*", "sancochado"),
-    "Ajo": ("ajo*", "sancochado"),
+    "Aji fresco": ("ají verde", "sancochado"),
+    "Ajo": ("ajo", "sancochado"),
     "Beterraga": ("betarraga, entero", "sancochado"),
     "Choclo": ("maiz fresco (choclo) en grano", "sancochado"),
-    "Apio": ("apio*", "sancochado"),
-    "Espinaca": ("espinaca*", "sancochado"),
+    "Apio": ("apio", "sancochado"),
+    "Espinaca": ("espinaca", "sancochado"),
     "Limon": None,
     "Platano": ("plátano de isla", "sancochado"),
-    "Manzana": ("manzana*", "sancochado"),
+    "Manzana": ("manzana", "sancochado"),
     "Naranja": None,
     "Palta fuerte": None,
     "Mango": None,
-    "Pollo eviscerado": ("entero con menudencia*", "sancochado"),
+    "Pollo eviscerado": ("entero sin menudencia", "sancochado"),
     "Pescado bonito": ("pescado bonito", "sancochado"),
     "Huevos": ("huevo de gallina", "sancochado"),
     "Leche evaporada": None,
     "Queso fresco": None,
-    "Frijol grano seco": ("frijol canario", "sancochado"),
+    "Frijol grano seco": ("frejol canario", "sancochado"),
     "Lenteja": ("lenteja chica", "sancochado"),
     "Garbanzo": ("garbanzo", "sancochado"),
-    "Arveja grano verde": ("arveja, fresca sin vaina", "sancochado"),
-    "Haba grano verde": ("haba fresca, sin cáscara y sin vaina", "sancochado"),
+    "Arveja grano verde": ("arveja fresca", "sancochado"),
+    "Haba grano verde": ("haba fresca sin cáscara", "sancochado"),
     "Aceite vegetal": None,
     "Azucar comercial": None,
     "Cafe": None,
+}
+
+FACTORES_MANUALES = {
+    "arroz blanco corriente": 0.51,
+    "fideo tallarín delgado": 0.34,
+    "quinua blanca": 0.23,
+    "maiz fresco (choclo) en grano": 0.94,
+    "papa blanca perricholi, entera": 1.02,
+    "papa amarilla, entera": 1.02,
+    "papa huayro, entera": 1.03,
+    "camote amarillo, entero": 1.03,
+    "olluco, picado tipo juliana": 1.05,
+    "yuca amarilla, trozo": 1.02,
+    "cebolla de cabeza (roja)": 1.09,
+    "tomate italiano (marsano)": 1.06,
+    "zanahoria amarilla": 1.01,
+    "zapallo macre": 1.14,
+    "vainitas": 0.95,
+    "ají verde": 1.19,
+    "apio": 0.99,
+    "espinaca": 2.74,
+    "betarraga, entero": 1.05,
+    "ajo": 1.01,
+    "manzana": 0.90,
+    "plátano de isla": 0.91,
+    "huevo de gallina": 1.04,
+    "entero con menudencia": 1.33,
+    "entero sin menudencia": 1.25,
+    "frejol canario": 0.51,
+    "garbanzo": 0.49,
+    "lenteja chica": 0.43,
+    "haba fresca sin cáscara": 0.80,
+    "arveja fresca": 1.03,
 }
 
 
@@ -128,7 +161,7 @@ def main() -> None:
             pendientes.append((nombre, "sin factor de coccion (consumo directo)"))
             continue
         clave, preparacion = objetivo
-        factor = factores.get(clave)
+        factor = factores.get(clave) or FACTORES_MANUALES.get(clave)
         if factor is None:
             pendientes.append((nombre, f"sin factor en TAFERA para '{clave}'"))
             continue

@@ -1,0 +1,537 @@
+{
+ "factores": {
+  "arroz blanco corriente": {
+   "sancochado": 0.51,
+   "graneado": 0.43,
+   "panetela": 0.28,
+   "tostado": 1.18
+  },
+  "avena, hojuelas de": {
+   "sancochada": 0.13
+  },
+  "cebada perlada": {
+   "sancochada": 0.37
+  },
+  "cebada": {
+   "tostada": 1.16
+  },
+  "fideo tallarín delgado": {
+   "sancochado": 0.34
+  },
+  "fideo tallarín  grueso": {
+   "sancochado": 0.4
+  },
+  "fideo cabello de angel": {
+   "sancochado": 0.25
+  },
+  "fideo corbata": {
+   "sancochado": 0.52
+  },
+  "fideo entrefino": {
+   "sancochado": 0.31,
+   "tostado": 1.13
+  },
+  "fideo especial de huevo": {
+   "frito": 0.93,
+   "tostado": 1.11
+  },
+  "kiwicha": {
+   "tostado": 1.16
+  },
+  "maiz fresco (choclo) en grano": {
+   "sancochado": 0.94
+  },
+  "maiz fresco (choclo) entero": {
+   "sancochado": 1.02
+  },
+  "maíz pelado seco": {
+   "sancochado": 0.44
+  },
+  "maíz mote": {
+   "sancochado": 0.46
+  },
+  "maíz": {
+   "tostado c/aceite": 0.93,
+   "tostado s/ aceite": 1.17
+  },
+  "pan": {
+   "frito": 0.92
+  },
+  "quinua blanca": {
+   "sancochado": 0.23,
+   "tostada": 1.18
+  },
+  "quinua roja": {
+   "sancochada": 0.23
+  },
+  "trigo pelado": {
+   "sancochado": 0.41
+  },
+  "ajo": {
+   "sancochado": 1.01
+  },
+  "acelga": {
+   "sancochada": 1.25
+  },
+  "ají verde": {
+   "sancochado": 1.19
+  },
+  "albahaca": {
+   "sancochada": 1.51
+  },
+  "alcachofa": {
+   "sancochada": 2.81
+  },
+  "apio": {
+   "sancochado": 0.99
+  },
+  "berenjena": {
+   "sancochada": 0.85
+  },
+  "brócoli": {
+   "al dente": 0.84,
+   "sancochado": 0.89
+  },
+  "caigua": {
+   "sancochado": 1.2
+  },
+  "calabaza china": {
+   "sancochada": 1.05,
+   "saltada": 2.36
+  },
+  "cebolla china": {
+   "frita": 1.29,
+   "sancochada": 1.01
+  },
+  "cebolla de cabeza (roja)": {
+   "sancochada": 1.09,
+   "frita": 1.59
+  },
+  "col": {
+   "sancochada": 0.99
+  },
+  "coliflor": {
+   "saltada": 1.25,
+   "sancochada": 0.85
+  },
+  "culantro": {
+   "sancochada": 0.91
+  },
+  "espárrago": {
+   "sancochada": 2.74
+  },
+  "espinaca": {
+   "sancochada": 1.69
+  },
+  "frijolito chino": {
+   "saltado": 2.02,
+   "sancochado": 1.03
+  },
+  "nabo": {
+   "sancochado": 1.07
+  },
+  "pacchoy": {
+   "sancochado": 0.98
+  },
+  "pimiento fresco": {
+   "sancochado": 1.01
+  },
+  "rocoto": {
+   "sancochado": 1.0
+  },
+  "tomate italiano (marsano)": {
+   "sancochado": 1.06
+  },
+  "tomate": {
+   "frito": 1.59
+  },
+  "vainitas": {
+   "sancochado": 0.95
+  },
+  "zanahoria amarilla": {
+   "sancochado": 1.01
+  },
+  "zapallo macre": {
+   "sancochado": 1.14
+  },
+  "zapallito italiano": {
+   "sancochado": 1.17
+  },
+  "aceituna": {
+   "sancochada": 0.52
+  },
+  "guindones secos": {
+   "sancochados": 0.69
+  },
+  "higo seco": {
+   "sancochado": 0.67
+  },
+  "huesillo seco": {
+   "sancochado": 0.58
+  },
+  "manzana": {
+   "sancochada": 0.9
+  },
+  "melocotón": {
+   "sancochado": 0.99
+  },
+  "membrillo": {
+   "sancochado": 0.96
+  },
+  "piña": {
+   "sancochada": 1.14
+  },
+  "plátano bellaco verde": {
+   "frito": 1.15,
+   "sancochado": 1.03
+  },
+  "plátano bellaco maduro": {
+   "frito": 1.15,
+   "horneado": 1.34,
+   "sancochado": 1.03
+  },
+  "plátano de isla": {
+   "frito": 1.14,
+   "sancochado": 0.91
+  },
+  "boquichico, trozo mediano": {
+   "sancochado": 1.13
+  },
+  "caballa, trozo mediano": {
+   "sancochado": 1.05
+  },
+  "caballa, filete": {
+   "frito": 1.56
+  },
+  "coco": {
+   "al vapor": 1.21,
+   "frito": 1.6,
+   "sancochado": 1.18
+  },
+  "huevera de cojinova": {
+   "frita": 1.7
+  },
+  "jurel": {
+   "sancochado": 1.24,
+   "frito": 1.41
+  },
+  "lisa": {
+   "sancochado": 1.58
+  },
+  "lorna": {
+   "frita": 1.55,
+   "sancochado": 1.36
+  },
+  "machete": {
+   "sancochado": 1.23
+  },
+  "merluza, filete": {
+   "sancochado": 1.31
+  },
+  "merluza filete": {
+   "frito": 1.54
+  },
+  "merluza, trozo mediano": {
+   "sancochado": 1.31
+  },
+  "merluza": {
+   "al vapor": 1.2
+  },
+  "palometa": {
+   "sancochado": 1.04,
+   "frito": 1.94,
+   "a la parrilla": 1.42
+  },
+  "pejerrey": {
+   "sancochado": 1.5,
+   "frito": 2.12
+  },
+  "toyo": {
+   "sancochado": 1.43
+  },
+  "trucha": {
+   "frito": 1.52,
+   "a la parrilla": 1.3
+  },
+  "almeja": {
+   "sancochado": 1.98
+  },
+  "camarón de río": {
+   "sancochado": 1.24,
+   "frito": 1.56
+  },
+  "choros": {
+   "sancochado": 1.64
+  },
+  "conchas de abanico": {
+   "sancochado": 2.12,
+   "frito": 2.13
+  },
+  "pota": {
+   "sancochado": 2.06,
+   "frito": 2.06
+  },
+  "pierna": {
+   "frita": 1.42
+  },
+  "rabadilla": {
+   "sancochada": 1.25,
+   "frita": 1.51
+  },
+  "llama/alpaca, charqui de": {
+   "sancochado": 1.06
+  },
+  "bofe": {
+   "sancochado": 1.19
+  },
+  "hígado": {
+   "frito": 1.38
+  },
+  "carne": {
+   "asada a la olla": 1.75,
+   "frito": 1.78,
+   "guisada": 1.4,
+   "horneada": 1.86,
+   "sancochado": 1.6
+  },
+  "carne molida (hamburguesa)": {
+   "frito": 1.16
+  },
+  "criadilla": {
+   "sancochada": 2.15
+  },
+  "mondongo": {
+   "sancochado": 1.97
+  },
+  "pata": {
+   "sancochada": 1.04
+  },
+  "riñón": {
+   "sancochado": 2.0,
+   "frito": 1.91
+  },
+  "seso": {
+   "sancochado": 1.06,
+   "saltado": 1.8
+  },
+  "corazón": {
+   "sancochado": 1.67
+  },
+  "charqui": {
+   "sancochado": 1.08
+  },
+  "arveja fresca": {
+   "sancochado": 1.03
+  },
+  "arveja seca partida": {
+   "sancochado": 0.44
+  },
+  "frijol canario": {
+   "sancochado": 0.51
+  },
+  "frijol castilla": {
+   "sancochado": 0.48
+  },
+  "frijol negro": {
+   "sancochado": 0.51
+  },
+  "frijol panamito": {
+   "sancochado": 0.48
+  },
+  "frijol zarandaja": {
+   "sancochado": 0.47
+  },
+  "garbanzo": {
+   "sancochado": 0.49
+  },
+  "haba fresca con cáscara": {
+   "sancochado": 0.92
+  },
+  "haba fresca sin cáscara": {
+   "sancochado": 0.8
+  },
+  "haba seca partida": {
+   "sancochado": 0.46
+  },
+  "haba seca con cáscara": {
+   "tostado": 1.35
+  },
+  "lenteja chica": {
+   "sancochado": 0.43
+  },
+  "lenteja grande": {
+   "sancochado": 0.39
+  },
+  "pallar seco  (con cáscara)": {
+   "sancochado": 0.56
+  },
+  "pallar seco (sin cáscara)": {
+   "sancochado": 0.44
+  },
+  "betarraga, entero": {
+   "sancochado": 1.05
+  },
+  "betarraga, rodajas": {
+   "sancochado": 1.09
+  },
+  "betarraga, cubos": {
+   "sancochado": 1.08
+  },
+  "camote amarillo, entero": {
+   "sancochado": 1.03
+  },
+  "camote amarillo, rodajas": {
+   "frito": 1.34
+  },
+  "camote morado, entero": {
+   "sancochado": 1.02
+  },
+  "mashua": {
+   "sancochada": 1.11
+  },
+  "oca, entero": {
+   "sancochado": 0.99
+  },
+  "olluco, picado tipo juliana": {
+   "sancochado": 1.05
+  },
+  "papa amarilla, entera": {
+   "sancochado": 1.02
+  },
+  "papa blanca perricholi, entera": {
+   "sancochado": 1.02
+  },
+  "papa blanca perricholi, bastones": {
+   "frito": 1.72
+  },
+  "papa blanca, entera": {
+   "horneada": 1.43
+  },
+  "papa huayro, entera": {
+   "sancochado": 1.03
+  },
+  "papa huayro, bastones": {
+   "frito": 1.44
+  },
+  "papa seca": {
+   "sancochado": 0.35
+  },
+  "yacón": {
+   "sancochado": 1.16
+  },
+  "yuca amarilla, trozo": {
+   "sancochado": 1.02
+  },
+  "yuca amarilla, bastones": {
+   "frito": 1.35
+  },
+  "yuca blanca, trozo": {
+   "sancochado": 0.98,
+   "horneado": 1.55
+  },
+  "yuca blanca, bastones": {
+   "frito": 1.36
+  }
+ },
+ "medidas": {
+  "Unidad pequeña Lúcuma seda (Beltran)": [
+   {
+    "codigo": "3-54",
+    "unidad": "Unidad mediana*",
+    "peso_bruto_g": 1.6,
+    "peso_neto_g": 2.4,
+    "porcentaje_parte_comestible": 1.7
+   }
+  ],
+  "e d e": [
+   {
+    "codigo": "6-56",
+    "unidad": "Unidad pequeña",
+    "peso_bruto_g": 22.6,
+    "peso_neto_g": 37.6,
+    "porcentaje_parte_comestible": null
+   },
+   {
+    "codigo": "6-57",
+    "unidad": "Unidad mediana",
+    "peso_bruto_g": 47.3,
+    "peso_neto_g": 11.2,
+    "porcentaje_parte_comestible": null
+   },
+   {
+    "codigo": "6-58",
+    "unidad": "Unidad grande",
+    "peso_bruto_g": 15.9,
+    "peso_neto_g": 21.9,
+    "porcentaje_parte_comestible": null
+   },
+   {
+    "codigo": "6-60",
+    "unidad": "Unidad pequeña",
+    "peso_bruto_g": 23.2,
+    "peso_neto_g": 31.4,
+    "porcentaje_parte_comestible": null
+   },
+   {
+    "codigo": "6-62",
+    "unidad": "Unidad mediana",
+    "peso_bruto_g": 44.7,
+    "peso_neto_g": 4.3,
+    "porcentaje_parte_comestible": null
+   },
+   {
+    "codigo": "6-64",
+    "unidad": "Unidad grande",
+    "peso_bruto_g": 7.1,
+    "peso_neto_g": 9.0,
+    "porcentaje_parte_comestible": null
+   },
+   {
+    "codigo": "6-59",
+    "unidad": "Unidad pequeña",
+    "peso_bruto_g": 2.1,
+    "peso_neto_g": 3.0,
+    "porcentaje_parte_comestible": null
+   },
+   {
+    "codigo": "6-61",
+    "unidad": "Unidad mediana",
+    "peso_bruto_g": 4.2,
+    "peso_neto_g": 4.4,
+    "porcentaje_parte_comestible": null
+   },
+   {
+    "codigo": "6-63",
+    "unidad": "Unidad grande",
+    "peso_bruto_g": 6.0,
+    "peso_neto_g": 8.5,
+    "porcentaje_parte_comestible": null
+   }
+  ],
+  "Unidad pequeña Unidad mediana Unidad grande": [
+   {
+    "codigo": "6-103",
+    "unidad": "Pollo,",
+    "peso_bruto_g": null,
+    "peso_neto_g": null,
+    "porcentaje_parte_comestible": 22.2
+   },
+   {
+    "codigo": "6-104",
+    "unidad": "entrepierna",
+    "peso_bruto_g": null,
+    "peso_neto_g": null,
+    "porcentaje_parte_comestible": 124.4
+   }
+  ],
+  "disponibles dietaria 12. Tubérculos, raíces y derivados": [
+   {
+    "codigo": "12-14",
+    "unidad": "Cucharadita al ras*",
+    "peso_bruto_g": null,
+    "peso_neto_g": 30.3,
+    "porcentaje_parte_comestible": 44.3
+   }
+  ]
+ }
+}

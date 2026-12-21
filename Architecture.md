@@ -215,3 +215,8 @@ F5: Later
 | Bucketed cache, hash, and TTL | Saves Bedrock calls without storing personal data. Privacy comes from bucketing |
 | Allergies aggregated in the cache key | Health data, but unlinked from any person. Revisit if login is introduced |
 | Lima first | Statistical consistency of prices |
+| Household scale on portion caps | The per-person palatability caps m_i and M_i scale with household size; without it, a household of 4 was infeasible in tests |
+| highspy 1.11.0 pinned | Only HiGHS wheel published for arm64 Lambda packages; local tests run the same version |
+| Profiles change protein floors | Savings/Balanced/High protein set the protein floor at 90/100/110 percent and 2-3 protein sources, one objective per run |
+| Waste factors at 0 temporarily | The TAFERA edible-portion extraction is pending reliable per-row alignment; the solver underestimates purchased grams for peel foods until then |
+| Portion limits proposed at 50/3500 g | Practical minimum and palatability cap per person per week, proposed state pending nutritionist validation (F1 gate) |
