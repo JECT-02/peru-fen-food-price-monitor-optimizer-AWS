@@ -11,7 +11,7 @@ Estado heredado de fase 1: Terraform escrito en `infra/` (sin init/plan/apply), 
 ## A. Despliegue controlado (solo con aprobacion del usuario)
 
 - [ ] 1. `terraform init` en `infra/` (descarga el proveedor AWS; no crea recursos).
-- [ ] 2. `terraform plan` y revision punto por punto con el usuario: nombre del bucket, IAM (acciones y recursos), retencion de logs, SNS, Budgets a 10 USD, 2 Lambdas con arquitectura arm64, 4 schedules cron 10:00/02:00 UTC.
+- [ ] 2. `terraform plan` y revision punto por punto con el usuario: nombre del bucket, IAM (acciones y recursos), retencion de logs, SNS, Budgets a 10 USD, 2 Lambdas con arquitectura arm64, 4 schedules cron 10:00/02:00 UTC. Las credenciales se cargan de `.env` (llaves `AWS_*`, vacias hasta que el usuario las llene) con `. .\scripts\cargar_env.ps1`; el loader rechaza ejecutar con llaves vacias y no usa nunca el archivo `~/.aws` placeholder.
 - [ ] 3. `apply` con visto bueno explicito del usuario.
 - [ ] 4. Verificacion de outputs: bucket Bronze, ARN de SNS, nombres de las funciones, raiz de Parameter Store.
 - [ ] 5. Confirmacion de la suscripcion SNS desde jhon.cruz.t@uni.pe (email de AWS que llega al aplicar). Solo el usuario.
