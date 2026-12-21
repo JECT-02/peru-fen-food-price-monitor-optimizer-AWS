@@ -15,23 +15,22 @@ LIMA = ZoneInfo("America/Lima")
 
 
 def cargar_configuracion() -> dict:
+    configuracion = dict(os.environ)
     raiz = os.environ.get("PARAM_ROOT")
     if os.environ.get("AWS_LAMBDA_FUNCTION_NAME") and raiz:
         cliente = boto3.client("ssm")
-        valores = {}
         paginador = cliente.get_paginator("get_parameters_by_path")
         for pagina in paginador.paginate(Path=raiz, Recursive=True):
             for parametro in pagina["Parameters"]:
-                valores[parametro["Name"].split("/")[-1]] = parametro["Value"]
-        return valores
-    return dict(os.environ)
+                configuracion[parametro["Name"].split("/")[-1]] = parametro["Value"]
+    return configuracion
 
 
 def poner_en_bronze(s3, bucket, mercado, fecha_texto, respuesta) -> str:
     ahora = datetime.now(LIMA)
     contenido = respuesta.content
     clave = (
-        f"bronze/sisap/{mercado}/year={ahora.year}/month={ahora.month:02d}/"
+        f"bronze/sisap-{mercado}/year={ahora.year}/month={ahora.month:02d}/"
         f"day={ahora.day:02d}/hour={ahora.hour:02d}/"
         f"mayorista-{fecha_texto.replace('/', '-')}-{ahora.strftime('%H%M%S')}.html"
     )

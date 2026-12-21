@@ -14,3 +14,4 @@ infra/terraform.tfvars
 *.jpeg
 *.webp
 *.pdf
+build_pkg/

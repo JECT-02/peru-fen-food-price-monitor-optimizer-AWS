@@ -1,11 +1,11 @@
 NOMBRES_TIENDAS = ("plazavea", "wong", "metro", "vivanda")
 
 
-def tiendas_url() -> dict:
+def tiendas_url(nombres: list) -> dict:
     from src.db import requerir
     return {
         nombre: requerir(f"INGESTA_URL_{nombre.upper()}")
-        for nombre in NOMBRES_TIENDAS
+        for nombre in nombres
     }
 
 TERMINOS = {

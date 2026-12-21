@@ -1,7 +1,7 @@
 resource "aws_lambda_function" "scraper_vtex" {
-  function_name = "${var.project}-${var.environment}-scraper-vtex"
-  role          = aws_iam_role.scrapers.arn
-  filename      = "${path.module}/../dist/scraper_vtex.zip"
+  function_name    = "${var.project}-${var.environment}-scraper-vtex"
+  role             = aws_iam_role.scrapers.arn
+  filename         = "${path.module}/../dist/scraper_vtex.zip"
   source_code_hash = filebase64sha256("${path.module}/../dist/scraper_vtex.zip")
 
   handler       = "scraper_vtex.handler"
@@ -21,9 +21,9 @@ resource "aws_lambda_function" "scraper_vtex" {
 }
 
 resource "aws_lambda_function" "scraper_sisap" {
-  function_name = "${var.project}-${var.environment}-scraper-sisap"
-  role          = aws_iam_role.scrapers.arn
-  filename      = "${path.module}/../dist/scraper_sisap.zip"
+  function_name    = "${var.project}-${var.environment}-scraper-sisap"
+  role             = aws_iam_role.scrapers.arn
+  filename         = "${path.module}/../dist/scraper_sisap.zip"
   source_code_hash = filebase64sha256("${path.module}/../dist/scraper_sisap.zip")
 
   handler       = "scraper_sisap.handler"

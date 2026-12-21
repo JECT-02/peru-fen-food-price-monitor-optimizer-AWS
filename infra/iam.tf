@@ -4,7 +4,7 @@ data "aws_iam_policy_document" "lambda_assume" {
 
     principals {
       type        = "Service"
-      identifiers = ["lambda.amazonaws.com"]
+      identifiers = ["lambda.amazonaws.com", "scheduler.amazonaws.com"]
     }
   }
 }
@@ -28,6 +28,15 @@ data "aws_iam_policy_document" "scrapers" {
     resources = [
       "${aws_cloudwatch_log_group.scraper_vtex.arn}:*",
       "${aws_cloudwatch_log_group.scraper_sisap.arn}:*",
+    ]
+  }
+
+  statement {
+    actions = [
+      "lambda:InvokeFunction",
+    ]
+    resources = [
+      "arn:aws:lambda:${var.region}:${data.aws_caller_identity.current.account_id}:function:${var.project}-${var.environment}-scraper-*",
     ]
   }
 
