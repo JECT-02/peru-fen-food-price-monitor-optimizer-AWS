@@ -1,0 +1,64 @@
+# Runbook de despliegue F0 (`dev`)
+
+Comandos exactos en orden de ejecucion para las tareas de `tasks_fase2.md`. Cada paso que toca AWS requiere aprobacion previa del usuario. Estado actual: credenciales vacias en `.env`; pasos 2 en adelante bloqueados hasta llenarlas.
+
+## Paso 0. Credenciales (solo usuario)
+
+1. Consola AWS → IAM → usuario de Terraform → Security credentials → Create access key.
+2. Llenar en `.env`: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (y `AWS_SESSION_TOKEN` solo si son llaves temporales).
+3. Verificacion: `. .\scripts\cargar_env.ps1` (debe decir "Credenciales de .env cargadas") y `aws sts get-caller-identity` (debe devolver el ARN del usuario).
+
+## Paso 1. Plan (tarea 2)
+
+```
+. .\scripts\cargar_env.ps1
+terraform -chdir=infra plan
+```
+
+Revision punto por punto del plan antes de aprobar: 1 bucket S3, 1 rol IAM + 1 politica, 2 log groups (retencion 14), 1 topico SNS + 1 suscripcion email, 1 Budget (10 USD), 2 Lambdas (arm64, python3.12), 4 schedules, 12 parametros SSM. Cero recursos que se deban reemplazar o destruir.
+
+## Paso 2. Apply (tarea 3, con visto bueno)
+
+```
+terraform -chdir=infra apply
+```
+
+Verificaciones posteriores: outputs (`bronze_bucket`, `sns_topic_arn`, `lambda_vtex`, `lambda_sisap`, `param_root`); confirmar el email de suscripcion SNS que llega a jhon.cruz.t@uni.pe (tarea 5); Budget visible en consola Billing (tarea 9).
+
+## Paso 3. Lambdas (tareas 6-8)
+
+```
+python scripts\build_zips.py
+terraform -chdir=infra apply
+```
+
+Verificaciones: `aws lambda get-function --function-name fen-monitor-dev-scraper-vtex` (architectures=RPM? arm64, timeout 900, runtime python3.12), igual para scraper-sisap; `aws ssm get-parameters-by-path --path /fen-monitor/dev` (12 llaves).
+
+## Paso 4. Validacion manual (tareas 10-13)
+
+```
+aws lambda invoke --function-name fen-monitor-dev-scraper-vtex out_vtex.json
+aws lambda invoke --function-name fen-monitor-dev-scraper-sisap out_sisap.json
+```
+
+Verificar en `out_*.json` el resumen (escritos vs fallos) y en Bronze: `aws s3 ls s3://fen-monitor-dev-bronze/bronze/ --recursive` (rutas `bronze/vtex-{tienda}/year=/...` y `bronze/sisap-{mercado}/...`). Revisar logs CloudWatch de cada funcion. Verificar consumo registrado en Billing.
+
+## Paso 5. Corrida de 7 dias (tareas 15-18)
+
+Los schedules quedan activos tras el apply. Registro diario en `docs/bitacora.md` con esta plantilla:
+
+```
+## Dia N (fecha). Corrida F0
+
+- VTEX: ejecuciones 2 | objetos escritos | fallos | latencia media | bloqueos (codigos http)
+- SISAP: ejecuciones 2 | objetos escritos | fallos | latencia media
+- Costo acumulado estimado (Billing console): $
+- Incidencias: ninguna / detalle
+- Tasa de exito del dia: %
+```
+
+Metrica de cierre: tasa de exito acumulada >= 90% o activacion de Plan B (tarea 21).
+
+## Rollback
+
+Si algo sale mal: `terraform -chdir=infra destroy` elimina todo lo creado (S3 Bronze incluido: los datos de la corrida se perderian; decidir antes de destruir). Costo de un ambiente detenido sin destruir: ~0.50-1 USD/mes (S3 y logs), alternativa a destroy si se quiere pausar.
