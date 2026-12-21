@@ -28,5 +28,8 @@ Revisión ejecutada antes de ingerir desde IPs de AWS (requisito del plan, Data 
 
 ## Referencias nutricionales (item abierto de F0)
 
-- Fuente obligatoria del plan: Tablas Peruanas de Composición de Alimentos (CENAN/INS). Las tablas se publican en el portal del INS (`ins.gob.pe`) como documento de acceso público; la verificación formal de la licencia de uso y redistribución (si permite el uso en un producto que consulta precios y compone canastas) queda pendiente. Sin esa verificación, F1 no arranca (gate del roadmap).
+- Fuente obligatoria del plan: Tablas Peruanas de Composición de Alimentos (CENAN/INS). Verificado en el repositorio institucional del INS (`repositorio.ins.gob.pe`): ediciones 1996 (624 alimentos), 2009 (8va, 674 alimentos, 20 nutrientes) y 2017 (10ma edición, 142 p.), más una versión actualizada en el mismo repositorio con proceso de actualización bienal. Descarga pública y gratuita desde el repositorio oficial.
+- Derechos: publicación institucional con copyright del Ministerio de Salud / INS (2009: "©Ministerio de Salud, 2009"). No se encontró licencia abierta explícita (tipo Creative Commons) en las páginas del repositorio; el uso estándar es con citación de la fuente, como el propio repositorio especifica en su formato de citación.
+- Item abierto que permanece: confirmación formal de los términos de uso y redistribución con el INS (vía consulta directa) si el producto redistribuyera los datos más allá de citarlos. Para el uso interno del solver (consultar valores, citar fuente por fila) la vía del repositorio oficial es suficiente.
+- Plan de adquisición: descargar la 10ma edición (2017) y la versión actualizada bienal, extraer la composición por 100 g de los 43 alimentos canónicos para los 8 nutrientes MVP, con citación por fila en `dbo.nutriente_alimento`.
 - Respaldo: requerimientos de Minsa/INS, con FAO/WHO/EFSA como alternativa documentada.
