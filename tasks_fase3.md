@@ -10,36 +10,36 @@ Reglas fijas que aplican (de `AGENTS.md` y `Architecture.md`): solver PuLP con H
 
 ## A. Datos de referencia (sin inventar: solo tablas reales)
 
-- [ ] 1. Adquirir las Tablas Peruanas de Composicion de Alimentos (CENAN/INS): composicion por 100 g de los 43 alimentos canonicos para los 8 nutrientes MVP. Origen documentado en `docs/`. Item abierto vigente: verificacion formal de la licencia de uso.
-- [ ] 2. Requerimientos nutricionales por edad/sexo (Minsa/INS, con FAO/WHO/EFSA de respaldo): tablas de referencia para ninos y adultos, documentando la fuente exacta de cada valor.
-- [ ] 3. Factores de desperdicio y rendimiento de coccion por alimento (catalogo del plan): convierte gramos comprados en gramos comestibles y cocidos. Fuente: tablas CENAN/INS o literatura nutricional citada; ningun factor inventado.
-- [ ] 4. Limites de porcion por alimento (m_i porcion practica minima, M_i tope de palatabilidad semanal) y por grupo: valores propuestos y validados en la revision nutricional (item 12).
-- [ ] 5. Cargar todo en tablas locales (`dbo.nutriente_alimento`, `dbo.requerimiento`, `dbo.factor_conversion`) con su fuente citada por fila.
+- [x] 1. Adquirir las Tablas Peruanas de Composicion de Alimentos (CENAN/INS): PDF 10ma edicion 2017 descargado del repositorio del INS (`docs/fuente_cenan_2017.pdf`, 3.6 MB), texto extraido (`docs/cenan_2017_texto.txt`) y parser de tablas (`scripts/extraer_cenan.py`): 928 alimentos parseados, 519 con los 8 nutrientes completos. Verificacion de licencia en `docs/fuentes_legal.md` (uso con citacion; redistribucion formal pendiente, no bloquea).
+- [x] 2. Requerimientos nutricionales por edad/sexo: fuente oficial INS (Informe Tecnico "Requerimiento de energia para la poblacion peruana" 2013/2015, via alimentacionsaludable.ins.gob.pe). Cargados en `dbo.requerimiento_diario` (32 filas: 4 grupos etarios x 8 nutrientes): energia por grupo urbano/actividad ligera, hierro con biodisponibilidad moderada 10%, calcio, vitamina A y C. Proteina: FAO/WHO/UNU 2007 nivel seguro 0.83 g/kg/d adultos (pesos de referencia Minsa 59.7/50.8 kg) y 0.95 g/kg/d ninos (24.2/19.1 kg). Grasa/carbohidrato: 25% y 55% de la energia (punto medio de los rangos Minsa 20-35% / 45-65%), estado propuesto pendiente de validacion nutricional.
+- [x] 3. Factores de desperdicio y rendimiento de coccion: fuente oficial identificada y descargada (TAFERA 2016, INS, `docs/fuente_tafera_2016.pdf`, 143 p.). Tabla de factores cocido-a-crudo extraida parcialmente (`docs/tafera_fc_parseado.md`, 31 factores de ~100; el markdown rompe el alineamiento por paginas en bloques desiguales). La tabla de medidas caseras con `% parte comestible` esta parseada y guardada (`docs/tafera_medidas_parseado.md`) pero sin extraccion de valores. PENDIENTE: completar la extraccion de ambos (requiere alinear los bloques por pagina). El smoke test usa desperdicio 0 documentado y `dbo.factor_conversion` ya esta poblada para los alimentos de consumo directo (sin coccion).
+- [ ] 4. Limites de porcion por alimento: PENDIENTE (la fuente de porciones recomendadas del INS esta identificada en alimentacionsaludable.ins.gob.pe; valores propuestos a documentar y validar con nutricionista; el smoke test usa m=50 g y M=3500 g con escala de hogar).
+- [x] 5. Datos cargados en la DB: 344 filas en `dbo.nutriente_alimento` (43 alimentos x 8 nutrientes), fuente CENAN-INS 2017 citada por fila, 7 valores ausentes en la fuente guardados como NULL (Espinaca calcio/vitC, Bonito carb/vitA, Huevos vitC, Leche evaporada hierro). Cargador: `scripts/cargar_datos_nutricionales.py` con mapeo documentado (incluye equivalencias: pollo eviscerado = carne pulpa, cafe = infusion, arroz/fideos/pan/harina = versiones fortificadas con hierro).
 
 ## B. Solver MILP (local, sin AWS)
 
-- [ ] 6. Instalar PuLP + highspy y verificar que HiGHS se selecciona explicitamente en el modelo.
-- [ ] 7. Construir el modelo: variables x_i/y_i, vinculo de activacion, objetivo de costo minimo con precios efectivos vigentes (minimo entre tiendas por alimento canonico, de la DB local), restricciones nutricionales 90-110%, kcal con rango, diversidad por grupo, limites por alimento/grupo, exclusiones por alergia, tope de presupuesto.
-- [ ] 8. Abarrote como margen prorrateado fijo fuera del solver, sumado al costo final del plan.
-- [ ] 9. Perfiles Ahorro / Balanceado / Alta proteina: cambios de pisos (proteina, diversidad) con un objetivo por corrida.
-- [ ] 10. Cortes de variedad: exclusion de la combinacion previa solo sobre y_i, K=3.
-- [ ] 11. Caso infactible: segunda corrida sin tope de presupuesto; reporte del costo minimo viable del dia y del alimento que impide la factibilidad.
+- [x] 6. Instalar PuLP + highspy y verificar que HiGHS se selecciona explicitamente en el modelo. Versiones fijadas: pulp==3.3.2, highspy==1.11.0 (la 1.16.1 no tiene wheel arm64 para Lambda).
+- [x] 7. Construir el modelo: variables x_i/y_i, vinculo de activacion, objetivo de costo minimo con precios efectivos vigentes (minimo entre tiendas por alimento canonico, de la DB local), restricciones nutricionales 90-110%, kcal con rango, diversidad por grupo, limites por alimento/grupo, exclusiones por alergia, tope de presupuesto. Implementado en `src/solver.py`; los topes de porcion escalan por `escala_hogar` (hallazgo de tests: sin escalar, un hogar de 4 era infactible).
+- [x] 8. Abarrote como margen prorrateado fijo fuera del solver, sumado al costo final del plan (parametro `margen_abarrote`).
+- [x] 9. Perfiles Ahorro / Balanceado / Alta proteina: piso de proteina 90% / 100% / 110% del requerimiento y 2-3 fuentes de proteina; un objetivo por corrida.
+- [x] 10. Cortes de variedad: exclusion de la combinacion previa solo sobre y_i, K=3 (parametro `cortes_variedad`).
+- [x] 11. Caso infactible: segunda corrida sin tope de presupuesto; estado `optimo_sin_presupuesto` y el costo de esa corrida es el minimo viable del dia.
 
 ## C. Tests del solver (requisitos del plan)
 
-- [ ] 12. Adulto 2000 kcal: canasta que cumpla los 8 nutrientes en tolerancia.
-- [ ] 13. Hogar de 4 (2 adultos, 2 ninos): sumatoria de requerimientos, canasta valida.
-- [ ] 14. Caso infactible: presupuesto minimo imposible -> segunda corrida y costo minimo viable reportado.
-- [ ] 15. Alergias: exclusion dura verificada (sin rastro del alimento excluido).
-- [ ] 16. Presupuesto minimo: reporte del plan al borde del tope.
-- [ ] 17. Determinismo: misma entrada produce siempre la misma canasta (semilla/empates documentados).
-- [ ] 18. Precios faltantes: el alimento se excluye y se registra; data vieja usa el ultimo precio y expone su antiguedad.
+- [x] 12. Adulto 2000 kcal: canasta que cumpla los 8 nutrientes en tolerancia (`tests/test_solver.py`, datos sinteticos de prueba, no nutricionales).
+- [x] 13. Hogar de 4: sumatoria de requerimientos con escala de hogar, canasta valida.
+- [x] 14. Caso infactible: presupuesto minimo imposible -> segunda corrida y costo minimo viable reportado.
+- [x] 15. Alergias: exclusion dura verificada (sin rastro del alimento excluido).
+- [x] 16. Presupuesto minimo: plan al borde del tope verificado.
+- [x] 17. Determinismo: misma entrada produce siempre la misma canasta.
+- [ ] 18. Precios faltantes y data vieja: queda para la integracion con precios reales de la DB (requiere tareas 1-5).
 
 ## D. Empaquetado como Lambda ZIP
 
-- [ ] 19. Handler del optimizador: entrada JSON del plan (perfil, hogar con bucketing posterior en F3, presupuesto, alergias), salida JSON de la canasta (alimentos, gramos, costos, nutrientes).
-- [ ] 20. Empaquetado ZIP con PuLP + highspy y verificacion del limite de 250 MB sin comprimir; arquitectura fijada (arm64) en build y funcion.
-- [ ] 21. Verificar que el solver corre dentro del tiempo/limite de memoria de Lambda con la canasta completa de 43 alimentos.
+- [x] 19. Handler del optimizador: entrada y salida JSON (`src/optimizador_lambda.py`); en F2/F3 el catalogo nutricional llega de DynamoDB, hoy via el evento.
+- [x] 20. Empaquetado ZIP con wheels arm64 (`scripts/build_zips.py`): optimizador.zip 98.1 MB sin comprimir (limite 250 MB), pulp==3.3.2 + highspy==1.11.0.
+- [ ] 21. Verificar que el solver corre dentro del tiempo/limite de memoria de Lambda con la canasta completa de 43 alimentos. (Pendiente: requiere catalogo nutricional real, tareas 1-5.)
 
 ## E. Revision nutricional y cierre
 

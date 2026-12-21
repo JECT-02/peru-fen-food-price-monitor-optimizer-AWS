@@ -2,6 +2,34 @@
 
 Registro de corridas y decisiones de la rama `ingesta-local`.
 
+## 2026-12-21. Fase 3: requerimientos reales del INS cargados y canasta real del hogar
+
+- Fuente oficial de requerimientos identificada y descargada: Informe Técnico "Requerimiento de energía para la población peruana" (CENAN-INS 2013/2015), vía las páginas oficiales `alimentacionsaludable.ins.gob.pe` (niños y adultos).
+- `dbo.requerimiento_diario` cargado (32 filas: 4 grupos etarios × 8 nutrientes): adulto varón 30-59 (2416 kcal/d urbano ligera), adulta mujer 30-49 (1950), niño varón 7 años (1518), niña 5 años (1262); hierro con biodisponibilidad moderada 10%; proteína por FAO/WHO/UNU 2007 (0.83/0.95 g/kg/d sobre pesos de referencia del informe: 59.7, 50.8, 24.2, 19.1 kg); grasa y carbohidrato derivados de la distribución energética Minsa (25% y 55%, puntos medios de los rangos 20-35% / 45-65%), marcados propuestos.
+- `scripts/prueba_solver_real.py` ahora calcula los requerimientos semanales del hogar real (varón 30-59 + mujer 30-49 + niño 7 + niña 5) desde la DB y corre el solver con ellos.
+- **Canasta semanal óptima del hogar real: S/ 139.15 de alimentos + S/ 10 de abarrote = S/ 149.15**, con los 8 nutrientes dentro de 90–110% (kcal/hierro/calcio/vitA/vitC en el piso 90% por minimización de costo; proteína y grasa al tope 110%).
+- Observación analítica para la revisión nutricional: el tope de calcio (25,200 mg/semana para el hogar) fuerza queso fresco (2550 g/semana, S/ 84.68 = 61% del costo de alimentos), que arrastra proteína y grasa al tope superior. Si la revisión ajusta la fuente de calcio o los límites de queso, la canasta cambia materialmente.
+- Pendientes F1: factores TAFERA 2016 (fuente descargada, extracción pendiente por columnas desalineadas), límites de porción propuestos, revisión nutricional (gate), ADRs.
+
+## 2026-12-20. Fase 3: solver corre con datos reales CENAN/INS (rama f1/nutricion)
+
+- Tablas CENAN/INS 10ma edición 2017 descargadas del repositorio del INS (PDF 3.6 MB), texto extraído y parser de tablas escrito (`scripts/extraer_cenan.py`): 928 alimentos, 519 con los 8 nutrientes completos. Errores del parser corregidos durante el desarrollo: secciones hasta T+ (no solo A–G), umbral de tokens, y límites de longitud que descartaban filas válidas.
+- Mapeo documentado de los 43 alimentos canónicos a entradas CENAN (`scripts/cargar_datos_nutricionales.py`), incluyendo equivalencias: pollo eviscerado = "Pollo, carne pulpa" (por 100 g comestible), café = infusión, arroz/fideos/pan/harina = versiones fortificadas con hierro, frejol canario = "Frejol canario", limón = jugo (forma de consumo).
+- 344 filas cargadas en `dbo.nutriente_alimento` (43 × 8) con fuente citada por fila; 7 valores ausentes en la fuente guardados como NULL (columna nullable).
+- **Primera corrida real del solver** (`scripts/prueba_solver_real.py`): 34 alimentos con data completa, 9 excluidos con motivo (5 sin precio por kg vigente — items por unidad/atado, 4 con valores ausentes en CENAN). Canasta semanal óptima para hogar de 4: **S/ 40.52 alimentos + S/ 10 abarrote = S/ 50.52**, con los 8 nutrientes dentro de la tolerancia 90–110% (varios en el piso de 90% = minimización de costo funcionando).
+- Requerimientos usados en el smoke test: sintéticos y temporales (`REQUERIMIENTOS_TEMPORALES`), pendiente tarea 2 (Minsa/INS). Factores de desperdicio 0 y límites por defecto, pendientes tareas 3–4.
+- Corrección de esquema: `m_gramos`/`M_gramos` colisionaban en SQL Server (case-insensitive) → columnas `porcion_minima_g`/`porcion_maxima_g`; `valor_por_100g` ahora nullable (los ausentes de la fuente son un hecho).
+- Pendientes F1: requerimientos Minsa/INS (tarea 2), factores (3), límites validados (4), revisión nutricional (22).
+
+## 2026-12-20. Fase 3: solver MILP implementado (rama f1/solver, sin pushear)
+
+- Solver completo en `src/solver.py`: PuLP 3.3.2 + highspy 1.11.0 con HiGHS explícito, un objetivo por corrida, tolerancias 90–110%, diversidad por grupo, límites m_i/M_i con escala por hogar, alergias duras, abarrote como margen fijo fuera del objetivo, perfiles cambiando pisos, cortes de variedad sobre y_i (K=3) y caso infactible con segunda corrida sin presupuesto (estado `optimo_sin_presupuesto`).
+- 9 tests nuevos en verde con datos sintéticos de prueba (no nutricionales; los reales llegan de CENAN/INS): adulto 2000 kcal, hogar de 4 con escala, infactible, alergias, presupuesto al tope, determinismo, cortes y perfil alta proteína.
+- Hallazgos de los tests: (1) los topes de porción M_i son por persona y deben escalar por tamaño de hogar — sin eso, un hogar de 4 era infactible; (2) highspy 1.16.1 no tiene wheel arm64 para Lambda, se fijó 1.11.0 y los tests locales corren con esa misma versión.
+- Handler `src/optimizador_lambda.py` y empaquetado verificado: optimizador.zip 98.1 MB sin comprimir con wheels arm64 (39% del límite de 250 MB). DDL del catálogo nutricional en `sql/esquema_solver.sql` (tablas `nutriente_alimento`, `requerimiento_diario`, `factor_conversion`, `limite_porcion`).
+- Pendiente en la rama (sin pushear): tareas 1–5 (tablas CENAN/INS reales), 18, 21, 22–24.
+- Solver base ya está en `main` (78c3eb8).
+
 ## 2026-12-20. Fase 1: preparación de infraestructura sin despliegue
 
 Rama `fase1`. Nada aplicado a AWS (regla del usuario: sin despliegues sin aprobación).

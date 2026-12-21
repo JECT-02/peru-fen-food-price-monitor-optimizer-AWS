@@ -109,13 +109,13 @@ def resolver_con_presupuesto(alimentos, requerimientos, perfil, presupuesto,
 
     seleccion = []
     for a in alimentos:
-        gramos = x[a["id"]].value() or 0.0
+        gramos = round(x[a["id"]].value() or 0.0, 1)
         if gramos > 0:
             seleccion.append({
                 "id": a["id"],
                 "nombre": a["nombre"],
                 "grupo": a["grupo"],
-                "gramos": round(gramos, 1),
+                "gramos": gramos,
                 "costo": round(gramos * a["precio_por_gramo"], 2),
             })
 
