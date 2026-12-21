@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias de pruebas
+        run: pip install pulp==3.3.2 highspy==1.11.0 polars==1.36.0
+      - name: Tests
+        run: python -m unittest discover tests -v
+
+  formato-terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.7
+      - name: terraform fmt
+        run: terraform -chdir=infra fmt -check -recursive
