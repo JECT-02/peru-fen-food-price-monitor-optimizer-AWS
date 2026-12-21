@@ -14,32 +14,32 @@ Reglas fijas que aplican (de `AGENTS.md` y `Architecture.md`): solver PuLP con H
 - [ ] 2. Requerimientos nutricionales por edad/sexo (Minsa/INS, con FAO/WHO/EFSA de respaldo): tablas de referencia para ninos y adultos, documentando la fuente exacta de cada valor.
 - [ ] 3. Factores de desperdicio y rendimiento de coccion por alimento (catalogo del plan): convierte gramos comprados en gramos comestibles y cocidos. Fuente: tablas CENAN/INS o literatura nutricional citada; ningun factor inventado.
 - [ ] 4. Limites de porcion por alimento (m_i porcion practica minima, M_i tope de palatabilidad semanal) y por grupo: valores propuestos y validados en la revision nutricional (item 12).
-- [ ] 5. Cargar todo en tablas locales (`dbo.nutriente_alimento`, `dbo.requerimiento`, `dbo.factor_conversion`) con su fuente citada por fila.
+- [ ] 5. Cargar todo en tablas locales (`dbo.nutriente_alimento`, `dbo.requerimiento_diario`, `dbo.factor_conversion`, `dbo.limite_porcion`) con su fuente citada por fila. DDL listo en `sql/esquema_solver.sql`.
 
 ## B. Solver MILP (local, sin AWS)
 
-- [ ] 6. Instalar PuLP + highspy y verificar que HiGHS se selecciona explicitamente en el modelo.
-- [ ] 7. Construir el modelo: variables x_i/y_i, vinculo de activacion, objetivo de costo minimo con precios efectivos vigentes (minimo entre tiendas por alimento canonico, de la DB local), restricciones nutricionales 90-110%, kcal con rango, diversidad por grupo, limites por alimento/grupo, exclusiones por alergia, tope de presupuesto.
-- [ ] 8. Abarrote como margen prorrateado fijo fuera del solver, sumado al costo final del plan.
-- [ ] 9. Perfiles Ahorro / Balanceado / Alta proteina: cambios de pisos (proteina, diversidad) con un objetivo por corrida.
-- [ ] 10. Cortes de variedad: exclusion de la combinacion previa solo sobre y_i, K=3.
-- [ ] 11. Caso infactible: segunda corrida sin tope de presupuesto; reporte del costo minimo viable del dia y del alimento que impide la factibilidad.
+- [x] 6. Instalar PuLP + highspy y verificar que HiGHS se selecciona explicitamente en el modelo. Versiones fijadas: pulp==3.3.2, highspy==1.11.0 (la 1.16.1 no tiene wheel arm64 para Lambda).
+- [x] 7. Construir el modelo: variables x_i/y_i, vinculo de activacion, objetivo de costo minimo con precios efectivos vigentes (minimo entre tiendas por alimento canonico, de la DB local), restricciones nutricionales 90-110%, kcal con rango, diversidad por grupo, limites por alimento/grupo, exclusiones por alergia, tope de presupuesto. Implementado en `src/solver.py`; los topes de porcion escalan por `escala_hogar` (hallazgo de tests: sin escalar, un hogar de 4 era infactible).
+- [x] 8. Abarrote como margen prorrateado fijo fuera del solver, sumado al costo final del plan (parametro `margen_abarrote`).
+- [x] 9. Perfiles Ahorro / Balanceado / Alta proteina: piso de proteina 90% / 100% / 110% del requerimiento y 2-3 fuentes de proteina; un objetivo por corrida.
+- [x] 10. Cortes de variedad: exclusion de la combinacion previa solo sobre y_i, K=3 (parametro `cortes_variedad`).
+- [x] 11. Caso infactible: segunda corrida sin tope de presupuesto; estado `optimo_sin_presupuesto` y el costo de esa corrida es el minimo viable del dia.
 
 ## C. Tests del solver (requisitos del plan)
 
-- [ ] 12. Adulto 2000 kcal: canasta que cumpla los 8 nutrientes en tolerancia.
-- [ ] 13. Hogar de 4 (2 adultos, 2 ninos): sumatoria de requerimientos, canasta valida.
-- [ ] 14. Caso infactible: presupuesto minimo imposible -> segunda corrida y costo minimo viable reportado.
-- [ ] 15. Alergias: exclusion dura verificada (sin rastro del alimento excluido).
-- [ ] 16. Presupuesto minimo: reporte del plan al borde del tope.
-- [ ] 17. Determinismo: misma entrada produce siempre la misma canasta (semilla/empates documentados).
-- [ ] 18. Precios faltantes: el alimento se excluye y se registra; data vieja usa el ultimo precio y expone su antiguedad.
+- [x] 12. Adulto 2000 kcal: canasta que cumpla los 8 nutrientes en tolerancia (`tests/test_solver.py`, datos sinteticos de prueba, no nutricionales).
+- [x] 13. Hogar de 4: sumatoria de requerimientos con escala de hogar, canasta valida.
+- [x] 14. Caso infactible: presupuesto minimo imposible -> segunda corrida y costo minimo viable reportado.
+- [x] 15. Alergias: exclusion dura verificada (sin rastro del alimento excluido).
+- [x] 16. Presupuesto minimo: plan al borde del tope verificado.
+- [x] 17. Determinismo: misma entrada produce siempre la misma canasta.
+- [ ] 18. Precios faltantes y data vieja: queda para la integracion con precios reales de la DB (requiere tareas 1-5).
 
 ## D. Empaquetado como Lambda ZIP
 
-- [ ] 19. Handler del optimizador: entrada JSON del plan (perfil, hogar con bucketing posterior en F3, presupuesto, alergias), salida JSON de la canasta (alimentos, gramos, costos, nutrientes).
-- [ ] 20. Empaquetado ZIP con PuLP + highspy y verificacion del limite de 250 MB sin comprimir; arquitectura fijada (arm64) en build y funcion.
-- [ ] 21. Verificar que el solver corre dentro del tiempo/limite de memoria de Lambda con la canasta completa de 43 alimentos.
+- [x] 19. Handler del optimizador: entrada y salida JSON (`src/optimizador_lambda.py`); en F2/F3 el catalogo nutricional llega de DynamoDB, hoy via el evento.
+- [x] 20. Empaquetado ZIP con wheels arm64 (`scripts/build_zips.py`): optimizador.zip 98.1 MB sin comprimir (limite 250 MB), pulp==3.3.2 + highspy==1.11.0.
+- [ ] 21. Verificar que el solver corre dentro del tiempo/limite de memoria de Lambda con la canasta completa de 43 alimentos. (Pendiente: requiere catalogo nutricional real, tareas 1-5.)
 
 ## E. Revision nutricional y cierre
 
