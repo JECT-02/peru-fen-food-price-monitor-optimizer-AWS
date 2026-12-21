@@ -2,6 +2,15 @@
 
 Registro de corridas y decisiones de la rama `ingesta-local`.
 
+## 2026-12-20. Fase 3: solver MILP implementado (rama f1/solver, sin pushear)
+
+- Solver completo en `src/solver.py`: PuLP 3.3.2 + highspy 1.11.0 con HiGHS explícito, un objetivo por corrida, tolerancias 90–110%, diversidad por grupo, límites m_i/M_i con escala por hogar, alergias duras, abarrote como margen fijo fuera del objetivo, perfiles cambiando pisos, cortes de variedad sobre y_i (K=3) y caso infactible con segunda corrida sin presupuesto (estado `optimo_sin_presupuesto`).
+- 9 tests nuevos en verde con datos sintéticos de prueba (no nutricionales; los reales llegan de CENAN/INS): adulto 2000 kcal, hogar de 4 con escala, infactible, alergias, presupuesto al tope, determinismo, cortes y perfil alta proteína.
+- Hallazgos de los tests: (1) los topes de porción M_i son por persona y deben escalar por tamaño de hogar — sin eso, un hogar de 4 era infactible; (2) highspy 1.16.1 no tiene wheel arm64 para Lambda, se fijó 1.11.0 y los tests locales corren con esa misma versión.
+- Handler `src/optimizador_lambda.py` y empaquetado verificado: optimizador.zip 98.1 MB sin comprimir con wheels arm64 (39% del límite de 250 MB). DDL del catálogo nutricional en `sql/esquema_solver.sql` (tablas `nutriente_alimento`, `requerimiento_diario`, `factor_conversion`, `limite_porcion`).
+- Pendiente en la rama (sin pushear): tareas 1–5 (tablas CENAN/INS reales), 18, 21, 22–24.
+- Solver base ya está en `main` (78c3eb8).
+
 ## 2026-12-20. Fase 1: preparación de infraestructura sin despliegue
 
 Rama `fase1`. Nada aplicado a AWS (regla del usuario: sin despliegues sin aprobación).
