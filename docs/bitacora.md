@@ -2,6 +2,18 @@
 
 Registro de corridas y decisiones de la rama `ingesta-local`.
 
+## 2026-12-20. Fase 1: preparación de infraestructura sin despliegue
+
+Rama `fase1`. Nada aplicado a AWS (regla del usuario: sin despliegues sin aprobación).
+
+- Revisión de robots.txt de las 5 fuentes (`docs/fuentes_legal.md`): Plaza Vea, Wong y Metro permiten la ruta del API de catálogo; SISAP no declara restricciones; **Vivanda excluida** porque `vivanda.myvtex.com` declara `Disallow: /`. Configuración por defecto actualizada a `plazavea,wong,metro`.
+- Terraform `dev` escrito en `infra/` (S3 Bronze cifrado, IAM de menor privilegio, Logs 14 días, SNS, Budgets $10, 2 Lambdas ZIP arm64, 4 schedules EventBridge). Sin `init`/`plan`/`apply`.
+- Handlers de Bronze: `src/scraper_vtex.py` y `src/scraper_sisap.py` (configuración desde Parameter Store con raíz `/proyecto/entorno/`, escritura del response crudo con hash y metadatos). Núcleos puros extraídos (`src/vtex_core.py`, `src/sisap_core.py`) reutilizados por la ingesta local y los handlers.
+- Empaquetado verificado con `scripts/build_zips.py`: 3.9 MB sin comprimir por paquete (1.6% del límite de 250 MB).
+- Revisión de errores antes de pushear (sin ejecutar nada en AWS): (1) en Lambda, `BRONZE_BUCKET` llegaba solo por env de la función y el handler devolvía solo parámetros SSM → se fusiona `os.environ` + SSM; (2) el scraper VTEX escribía a Bronze con respuesta final 4xx/5xx → exige 200/206; (3) ruta Bronze ajustada a la plantilla exacta del plan `bronze/{source}/...` (`bronze/vtex-{tienda}/...`, `bronze/sisap-{mercado}/...`); (4) el trust policy del rol no incluía `scheduler.amazonaws.com` y faltaba `lambda:InvokeFunction` para que el Scheduler invoque las funciones; (5) ciclo de dependencia Terraform entre política IAM y Lambdas resuelto con patrón de ARN por prefijo; (6) `tiendas_url()` ya no exige URLs de tiendas fuera de la lista configurada. `terraform fmt` sin diferencias; 17 tests en verde.
+- `infra/terraform.tfvars` llenado en local (gitignored): region us-east-1, proyecto fen-monitor, entorno dev, email de alertas jhon.cruz.t@uni.pe.
+- Pendientes de ejecución posterior: `terraform init`/`plan` con aprobación del usuario, `apply`, verificación de Bronze y corrida de 7 días.
+
 ## 2026-12-20. Backfill de 6 meses completado
 
 - `python -m src.sisap backfill 183` ejecutado en tandas (el shell corta a los 10 minutos; el modo idempotente permite relanzar sin repetir llamadas).

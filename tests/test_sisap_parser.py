@@ -1,6 +1,6 @@
 import unittest
 
-from src.sisap import parsear_tabla
+from src.sisap_core import parsear_tabla
 
 TABLA_PAPA = (
     "<table><tr class=encabezado><td>Producto</td>"

@@ -1,0 +1,20 @@
+region               = "us-east-1"
+project              = "fen-monitor"
+environment          = "dev"
+alert_email          = "TU_CORREO@EJEMPLO.COM"
+lambda_architecture  = "arm64"
+
+config = {
+  INGESTA_TIENDAS     = "plazavea,wong,metro"
+  INGESTA_USER_AGENT  = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+  INGESTA_URL_PLAZAVEA = "https://www.plazavea.com.pe"
+  INGESTA_URL_WONG     = "https://www.wong.pe"
+  INGESTA_URL_METRO    = "https://www.metro.pe"
+  INGESTA_RESULTADOS   = "19"
+  INGESTA_JITTER_MIN   = "2"
+  INGESTA_JITTER_MAX   = "3"
+  INGESTA_REINTENTOS   = "3"
+  INGESTA_TIMEOUT      = "20"
+  SISAP_URL            = "http://sistemas.midagri.gob.pe/sisap/portal2/mayorista/resumenes/filtrar"
+  SISAP_MERCADOS       = "15011501"
+}

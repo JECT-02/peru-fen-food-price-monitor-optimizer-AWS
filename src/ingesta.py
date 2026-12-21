@@ -213,7 +213,7 @@ def main() -> None:
         seleccionados = [(pid, nombre) for pid, nombre in seleccionados if pid not in con_precio]
     print(f"productos a procesar: {len(seleccionados)} | tiendas: {config['tiendas']}")
     total = {"ok": 0, "sin datos": 0}
-    urls = tiendas_url()
+    urls = tiendas_url(config["tiendas"])
     with httpx.Client(follow_redirects=True) as cliente:
         for producto_id, nombre in seleccionados:
             for cadena in config["tiendas"]:

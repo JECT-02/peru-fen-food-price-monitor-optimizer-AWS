@@ -6,32 +6,32 @@ Restricciones permanentes de `AGENTS.md` que aplican a todas las tareas: sin VPC
 
 ## A. Preparacion documental (sin tocar AWS)
 
-- [ ] 1. Revisar `robots.txt` y terminos de uso de Plaza Vea, Wong, Metro, Vivanda y SISAP; registrar evidencia y conclusion por fuente en `docs/fuentes_legal.md`. Requisito del plan antes de ingerir desde IPs de AWS.
-- [ ] 2. Verificar las condiciones vigentes del free tier de Amplify en la cuenta (entregable F0). Lectura en consola de facturacion; sin crear nada.
-- [ ] 3. Identificar las tablas CENAN/INS y el estado de su licencia; dejarlo registrado como item abierto de F0 si la verificacion formal requiere tiempo.
+- [x] 1. Revisar `robots.txt` y terminos de uso de Plaza Vea, Wong, Metro, Vivanda y SISAP; registrar evidencia y conclusion por fuente en `docs/fuentes_legal.md`. Requisito del plan antes de ingerir desde IPs de AWS. Resultado: Vivanda excluida (`Disallow: /` en su host VTEX); Pendiente la lectura completa de terminos de uso de cada cadena.
+- [ ] 2. Verificar las condiciones vigentes del free tier de Amplify en la cuenta (entregable F0). Lectura en consola de facturacion; sin crear nada. (Solo el usuario).
+- [x] 3. Identificar las tablas CENAN/INS y el estado de su licencia; registrado como item abierto de F0 en `docs/fuentes_legal.md` (la verificacion formal faltante bloquea F1, no F0).
 
 ## B. Terraform `dev` (provisionamiento; `plan` revisado antes de cualquier `apply`)
 
-- [ ] 4. Estructura de Terraform: proveedor con region por variable, tags de proyecto/entorno, decision documentada del backend del state (local por defecto para el MVP).
-- [ ] 5. Variables de Terraform: region, proyecto, entorno, email de alertas, arquitectura de Lambda. Valores en `terraform.tfvars` (no versionado).
-- [ ] 6. Bucket S3 Bronze: cifrado, prefijo `bronze/{source}/year=/month=/day=/hour=/`.
-- [ ] 7. IAM de menor privilegio para las 2 funciones: `s3:PutObject` en Bronze, CloudWatch Logs, `sns:Publish`.
-- [ ] 8. Grupo de Logs con retencion de 14 dias.
-- [ ] 9. Topico SNS de alertas + suscripcion por email (requiere confirmacion del usuario desde su correo).
-- [ ] 10. AWS Budgets con alerta a 10 USD desde el dia uno.
-- [ ] 11. `terraform plan` revisado punto por punto antes del primer `apply`.
+- [x] 4. Estructura de Terraform: proveedor con region por variable, tags de proyecto/entorno, backend de state local por defecto (decision documentada en `infra/providers.tf`).
+- [x] 5. Variables de Terraform: region, proyecto, entorno, email de alertas, arquitectura de Lambda, mapa `config` de ingesta. Valores en `terraform.tfvars` (no versionado; ejemplo en `terraform.tfvars.example`).
+- [x] 6. Bucket S3 Bronze: cifrado AES256, bloqueo de acceso publico, prefijo `bronze/{source}/...` aplicado por el scraper.
+- [x] 7. IAM de menor privilegio para las 2 funciones: `s3:PutObject` en Bronze, CloudWatch Logs, `sns:Publish`, `ssm:GetParameter*`.
+- [x] 8. Grupo de Logs con retencion de 14 dias.
+- [x] 9. Topico SNS de alertas + suscripcion por email (requiere confirmacion del usuario desde su correo).
+- [x] 10. AWS Budgets con alerta a 10 USD desde el dia uno.
+- [ ] 11. `terraform plan` revisado punto por punto antes del primer `apply`. (Pendiente: requiere aprobacion del usuario y despues `terraform init`; nada ejecutado aun).
 
 ## C. Lambdas ZIP
 
-- [ ] 12. Handler Lambda del scraper VTEX reutilizando `src/catalogo.py` y la logica de `src/ingesta.py`; escritura del response crudo + metadatos a Bronze con la ruta del plan.
-- [ ] 13. Handler Lambda del scraper SISAP reutilizando `src/sisap.py`; misma escritura a Bronze.
-- [ ] 14. Parametros de configuracion de las funciones en Parameter Store (las variables `INGESTA_*` y `SISAP_*` ya definidas en `.env.example`); sin secretos.
-- [ ] 15. Empaquetado ZIP, verificacion del limite de 250 MB sin comprimir (incluyendo capas), arquitectura fijada en build y funcion.
+- [x] 12. Handler Lambda del scraper VTEX reutilizando `src/catalogo.py` y `src/vtex_core.py`; escritura del response crudo + metadatos a Bronze con la ruta del plan.
+- [x] 13. Handler Lambda del scraper SISAP reutilizando `src/sisap_core.py`; misma escritura a Bronze.
+- [x] 14. Parametros de configuracion de las funciones en Parameter Store (llaves `INGESTA_*` y `SISAP_*` bajo `/proyecto/entorno/`); los handlers los leen en el arranque; sin secretos.
+- [x] 15. Empaquetado ZIP, verificacion del limite de 250 MB sin comprimir (3.9 MB actual), arquitectura fijada en `terraform.tfvars` (arm64) y en la funcion.
 
 ## D. Scheduler y corrida de 7 dias
 
-- [ ] 16. EventBridge Scheduler: 2 reglas cron `10:00` y `02:00` UTC (05:00 y 21:00 Lima) apuntando a las 2 funciones.
-- [ ] 17. Ejecucion manual de cada Lambda y verificacion de objetos en Bronze (hash y metadatos presentes).
+- [ ] 16. EventBridge Scheduler: 2 reglas cron `10:00` y `02:00` UTC (05:00 y 21:00 Lima) apuntando a las 2 funciones. (Terraform escrito en `infra/scheduler.tf`; pendiente de `apply`).
+- [ ] 17. Ejecucion manual de cada Lambda y verificacion de objetos en Bronze (hash y metadatos presentes). (Pendiente de despliegue aprobado).
 - [ ] 18. Corrida real de 7 dias con entrada diaria en `docs/bitacora.md`: consultas, exitos, bloqueos, latencias y objetos escritos.
 - [ ] 19. Al dia 7: evaluacion del criterio de avance (>= 90% o Plan B), decision documentada.
 

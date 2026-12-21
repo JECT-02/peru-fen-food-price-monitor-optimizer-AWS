@@ -1,0 +1,63 @@
+import shutil
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+DIST = RAIZ / "dist"
+PAQUETE = RAIZ / "build_pkg"
+LIMITE_MB = 250
+DEPENDENCIA = "httpx"
+
+MODULOS = {
+    "scraper_vtex": ["catalogo.py", "vtex_core.py"],
+    "scraper_sisap": ["catalogo.py", "sisap_core.py"],
+}
+
+
+def tamaño_directorio(ruta: Path) -> int:
+    return sum(archivo.stat().st_size for archivo in ruta.rglob("*") if archivo.is_file())
+
+
+def construir(nombre: str, modulos: list) -> None:
+    if PAQUETE.exists():
+        shutil.rmtree(PAQUETE)
+    subprocess.run(
+        [sys.executable, "-m", "pip", "install", "--quiet",
+         "--target", str(PAQUETE), DEPENDENCIA],
+        check=True,
+    )
+    destino_src = PAQUETE / "src"
+    destino_src.mkdir(exist_ok=True)
+    (destino_src / "__init__.py").write_text("", encoding="utf-8")
+    for modulo in modulos:
+        shutil.copy2(RAIZ / "src" / modulo, destino_src / modulo)
+    shutil.copy2(RAIZ / "src" / f"{nombre}.py", PAQUETE / f"{nombre}.py")
+
+    tamaño_sin_comprimir = tamaño_directorio(PAQUETE)
+    if tamaño_sin_comprimir > LIMITE_MB * 1024 * 1024:
+        raise SystemExit(
+            f"{nombre}: paquete sin comprimir {tamaño_sin_comprimir / 1024 / 1024:.1f} MB "
+            f"excede el limite de {LIMITE_MB} MB"
+        )
+    DIST.mkdir(exist_ok=True)
+    zip_destino = DIST / f"{nombre}.zip"
+    if zip_destino.exists():
+        zip_destino.unlink()
+    with zipfile.ZipFile(zip_destino, "w", zipfile.ZIP_DEFLATED) as archivo:
+        for archivo_interno in PAQUETE.rglob("*"):
+            if archivo_interno.is_file():
+                archivo.write(archivo_interno, archivo_interno.relative_to(PAQUETE))
+    mb = zip_destino.stat().st_size / 1024 / 1024
+    print(f"{nombre}.zip: {mb:.1f} MB comprimido | "
+          f"{tamaño_sin_comprimir / 1024 / 1024:.1f} MB sin comprimir (limite {LIMITE_MB} MB)")
+
+
+def main() -> None:
+    for nombre, modulos in MODULOS.items():
+        construir(nombre, modulos)
+
+
+if __name__ == "__main__":
+    main()
