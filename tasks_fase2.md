@@ -1,6 +1,6 @@
 # Tasks de la fase 2
 
-Rama de trabajo: `fase2` (a crear desde `main`). Corresponde al **cierre de F0** del roadmap de `Architecture.md`: despliegue controlado del entorno `dev`, corrida real de 7 dias y entregables pendientes de F0.
+Rama de trabajo: `f0/dev-deployment` (creada desde `main`). Corresponde al **cierre de F0** del roadmap de `Architecture.md`: despliegue controlado del entorno `dev`, corrida real de 7 dias y entregables pendientes de F0.
 
 Regla de la fase (acordada con el usuario): nada se ejecuta contra AWS sin aprobacion explicita del usuario para ese paso. `plan` se revisa punto por punto antes de `apply`; `apply` solo con visto bueno.
 
