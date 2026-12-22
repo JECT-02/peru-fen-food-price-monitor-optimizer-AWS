@@ -1,0 +1,1092 @@
+{
+ "fuente_nutricional": "Tablas Peruanas de Composicion de Alimentos, CENAN-INS, 10ma ed. 2017",
+ "fuente_requerimientos": "Informe Tecnico CENAN-INS 2013/2015 y FAO/WHO/UNU 2007; grasa y carbohidrato propuestos (pendiente validacion)",
+ "alimentos": [
+  {
+   "id": 1,
+   "nombre": "Arroz grano blanco",
+   "grupo": "Cereales y derivados",
+   "nutrientes": {
+    "calcio": 6.0,
+    "carbohidrato": 77.6,
+    "grasa": 0.7,
+    "hierro": 1.04,
+    "kcal": 358.0,
+    "proteina": 7.8,
+    "vitamina_a": 0.0,
+    "vitamina_c": 0.9
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 0.51,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 2,
+   "nombre": "Fideos tallarin",
+   "grupo": "Cereales y derivados",
+   "nutrientes": {
+    "calcio": 40.0,
+    "carbohidrato": 69.6,
+    "grasa": 0.1,
+    "hierro": 5.5,
+    "kcal": 305.0,
+    "proteina": 9.5,
+    "vitamina_a": 0.0,
+    "vitamina_c": 0.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 0.34,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 3,
+   "nombre": "Harina de trigo",
+   "grupo": "Cereales y derivados",
+   "nutrientes": {
+    "calcio": 36.0,
+    "carbohidrato": 76.3,
+    "grasa": 2.0,
+    "hierro": 5.5,
+    "kcal": 362.0,
+    "proteina": 10.5,
+    "vitamina_a": 0.0,
+    "vitamina_c": 1.8
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 4,
+   "nombre": "Quinua",
+   "grupo": "Cereales y derivados",
+   "nutrientes": {
+    "calcio": 56.0,
+    "carbohidrato": 66.6,
+    "grasa": 5.8,
+    "hierro": 7.5,
+    "kcal": 351.0,
+    "proteina": 13.6,
+    "vitamina_a": 0.0,
+    "vitamina_c": 0.5
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 0.23,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 5,
+   "nombre": "Avena",
+   "grupo": "Cereales y derivados",
+   "nutrientes": {
+    "calcio": 51.0,
+    "carbohidrato": 71.3,
+    "grasa": 4.7,
+    "hierro": 3.5,
+    "kcal": 380.0,
+    "proteina": 13.7,
+    "vitamina_a": 0.0,
+    "vitamina_c": 0.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 6,
+   "nombre": "Pan frances",
+   "grupo": "Cereales y derivados",
+   "nutrientes": {
+    "calcio": 35.0,
+    "carbohidrato": 62.9,
+    "grasa": 0.2,
+    "hierro": 3.14,
+    "kcal": 277.0,
+    "proteina": 8.4,
+    "vitamina_a": 0.0,
+    "vitamina_c": 1.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 7,
+   "nombre": "Papa blanca",
+   "grupo": "Tuberculos y raices",
+   "nutrientes": {
+    "calcio": 9.0,
+    "carbohidrato": 22.3,
+    "grasa": 0.1,
+    "hierro": 0.5,
+    "kcal": 87.0,
+    "proteina": 2.1,
+    "vitamina_a": 0.0,
+    "vitamina_c": 14.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 1.02,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 8,
+   "nombre": "Papa amarilla",
+   "grupo": "Tuberculos y raices",
+   "nutrientes": {
+    "calcio": 6.0,
+    "carbohidrato": 23.3,
+    "grasa": 0.4,
+    "hierro": 0.4,
+    "kcal": 101.0,
+    "proteina": 2.0,
+    "vitamina_a": 0.0,
+    "vitamina_c": 9.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 1.02,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 9,
+   "nombre": "Papa huayro",
+   "grupo": "Tuberculos y raices",
+   "nutrientes": {
+    "calcio": 10.0,
+    "carbohidrato": 15.9,
+    "grasa": 0.1,
+    "hierro": 0.73,
+    "kcal": 71.0,
+    "proteina": 1.9,
+    "vitamina_a": 0.0,
+    "vitamina_c": 8.6
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 1.03,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 10,
+   "nombre": "Camote",
+   "grupo": "Tuberculos y raices",
+   "nutrientes": {
+    "calcio": 41.0,
+    "carbohidrato": 23.4,
+    "grasa": 0.0,
+    "hierro": 0.43,
+    "kcal": 95.0,
+    "proteina": 2.0,
+    "vitamina_a": 517.0,
+    "vitamina_c": 22.46
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 1.03,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 11,
+   "nombre": "Yuca",
+   "grupo": "Tuberculos y raices",
+   "nutrientes": {
+    "calcio": 25.0,
+    "carbohidrato": 31.8,
+    "grasa": 0.5,
+    "hierro": 0.19,
+    "kcal": 115.0,
+    "proteina": 0.7,
+    "vitamina_a": 0.0,
+    "vitamina_c": 19.08
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 1.02,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 12,
+   "nombre": "Olluco",
+   "grupo": "Tuberculos y raices",
+   "nutrientes": {
+    "calcio": 3.0,
+    "carbohidrato": 14.3,
+    "grasa": 0.1,
+    "hierro": 1.1,
+    "kcal": 59.0,
+    "proteina": 1.1,
+    "vitamina_a": 5.0,
+    "vitamina_c": 11.5
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 1.05,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 13,
+   "nombre": "Cebolla de cabeza",
+   "grupo": "Hortalizas",
+   "nutrientes": {
+    "calcio": 20.0,
+    "carbohidrato": 11.3,
+    "grasa": 0.2,
+    "hierro": 1.2,
+    "kcal": 40.0,
+    "proteina": 1.4,
+    "vitamina_a": 0.0,
+    "vitamina_c": 4.9
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 1.09,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 14,
+   "nombre": "Tomate",
+   "grupo": "Hortalizas",
+   "nutrientes": {
+    "calcio": 7.0,
+    "carbohidrato": 3.6,
+    "grasa": 0.2,
+    "hierro": 0.3,
+    "kcal": 12.0,
+    "proteina": 0.8,
+    "vitamina_a": 42.0,
+    "vitamina_c": 32.5
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 1.06,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 15,
+   "nombre": "Zanahoria",
+   "grupo": "Hortalizas",
+   "nutrientes": {
+    "calcio": 51.0,
+    "carbohidrato": 7.6,
+    "grasa": 0.3,
+    "hierro": 0.3,
+    "kcal": 19.0,
+    "proteina": 1.0,
+    "vitamina_a": 1092.0,
+    "vitamina_c": 3.23
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 1.01,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 16,
+   "nombre": "Lechuga",
+   "grupo": "Hortalizas",
+   "nutrientes": {
+    "calcio": 52.0,
+    "carbohidrato": 2.4,
+    "grasa": 0.1,
+    "hierro": 0.1,
+    "kcal": 7.0,
+    "proteina": 0.6,
+    "vitamina_a": 25.0,
+    "vitamina_c": 1.5
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 17,
+   "nombre": "Zapallo macre",
+   "grupo": "Hortalizas",
+   "nutrientes": {
+    "calcio": 26.0,
+    "carbohidrato": 6.4,
+    "grasa": 0.2,
+    "hierro": 0.6,
+    "kcal": 26.0,
+    "proteina": 0.7,
+    "vitamina_a": 68.0,
+    "vitamina_c": 5.7
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 1.14,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 18,
+   "nombre": "Vainita",
+   "grupo": "Hortalizas",
+   "nutrientes": {
+    "calcio": 88.0,
+    "carbohidrato": 8.1,
+    "grasa": 0.3,
+    "hierro": 1.4,
+    "kcal": 25.0,
+    "proteina": 2.4,
+    "vitamina_a": 35.0,
+    "vitamina_c": 9.6
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 0.95,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 19,
+   "nombre": "Aji fresco",
+   "grupo": "Hortalizas",
+   "nutrientes": {
+    "calcio": 31.0,
+    "carbohidrato": 8.8,
+    "grasa": 0.7,
+    "hierro": 0.9,
+    "kcal": 39.0,
+    "proteina": 0.9,
+    "vitamina_a": 445.0,
+    "vitamina_c": 60.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 1.19,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 20,
+   "nombre": "Ajo",
+   "grupo": "Hortalizas",
+   "nutrientes": {
+    "calcio": 94.0,
+    "carbohidrato": 30.4,
+    "grasa": 0.8,
+    "hierro": 1.7,
+    "kcal": 121.0,
+    "proteina": 5.6,
+    "vitamina_a": 0.0,
+    "vitamina_c": 9.1
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 1.01,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 21,
+   "nombre": "Beterraga",
+   "grupo": "Hortalizas",
+   "nutrientes": {
+    "calcio": 24.0,
+    "carbohidrato": 5.4,
+    "grasa": 0.3,
+    "hierro": 0.31,
+    "kcal": 18.0,
+    "proteina": 2.0,
+    "vitamina_a": 1.0,
+    "vitamina_c": 51.78
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 1.05,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 22,
+   "nombre": "Choclo",
+   "grupo": "Hortalizas",
+   "nutrientes": {
+    "calcio": 8.0,
+    "carbohidrato": 27.8,
+    "grasa": 0.8,
+    "hierro": 0.8,
+    "kcal": 104.0,
+    "proteina": 3.3,
+    "vitamina_a": 0.0,
+    "vitamina_c": 4.8
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 0.94,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 23,
+   "nombre": "Limon",
+   "grupo": "Frutas",
+   "nutrientes": {
+    "calcio": 18.0,
+    "carbohidrato": 9.7,
+    "grasa": 0.2,
+    "hierro": 0.5,
+    "kcal": 28.0,
+    "proteina": 0.5,
+    "vitamina_a": 1.0,
+    "vitamina_c": 44.2
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 24,
+   "nombre": "Apio",
+   "grupo": "Hortalizas",
+   "nutrientes": {
+    "calcio": 91.0,
+    "carbohidrato": 3.8,
+    "grasa": 0.2,
+    "hierro": 1.2,
+    "kcal": 8.0,
+    "proteina": 1.0,
+    "vitamina_a": 22.0,
+    "vitamina_c": 7.99
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 0.99,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 25,
+   "nombre": "Espinaca",
+   "grupo": "Hortalizas",
+   "nutrientes": {
+    "calcio": 80.0,
+    "carbohidrato": 6.3,
+    "grasa": 0.6,
+    "hierro": 4.6,
+    "kcal": 24.0,
+    "proteina": 1.9,
+    "vitamina_a": 469.0,
+    "vitamina_c": 16.4
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 2.74,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 26,
+   "nombre": "Platano",
+   "grupo": "Frutas",
+   "nutrientes": {
+    "calcio": 5.0,
+    "carbohidrato": 21.0,
+    "grasa": 0.3,
+    "hierro": 0.6,
+    "kcal": 74.0,
+    "proteina": 1.5,
+    "vitamina_a": 3.0,
+    "vitamina_c": 4.3
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 0.91,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 27,
+   "nombre": "Manzana",
+   "grupo": "Frutas",
+   "nutrientes": {
+    "calcio": 5.0,
+    "carbohidrato": 14.6,
+    "grasa": 0.1,
+    "hierro": 1.4,
+    "kcal": 50.0,
+    "proteina": 0.3,
+    "vitamina_a": 2.0,
+    "vitamina_c": 1.3
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 0.9,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 28,
+   "nombre": "Naranja",
+   "grupo": "Frutas",
+   "nutrientes": {
+    "calcio": 23.0,
+    "carbohidrato": 10.1,
+    "grasa": 0.2,
+    "hierro": 0.2,
+    "kcal": 31.0,
+    "proteina": 0.6,
+    "vitamina_a": 11.0,
+    "vitamina_c": 92.3
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 29,
+   "nombre": "Palta fuerte",
+   "grupo": "Frutas",
+   "nutrientes": {
+    "calcio": 11.0,
+    "carbohidrato": 17.1,
+    "grasa": 8.9,
+    "hierro": 0.49,
+    "kcal": 104.0,
+    "proteina": 1.9,
+    "vitamina_a": 13.0,
+    "vitamina_c": 3.82
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 30,
+   "nombre": "Mango",
+   "grupo": "Frutas",
+   "nutrientes": {
+    "calcio": 17.0,
+    "carbohidrato": 15.9,
+    "grasa": 0.2,
+    "hierro": 0.4,
+    "kcal": 54.0,
+    "proteina": 0.4,
+    "vitamina_a": 38.0,
+    "vitamina_c": 24.8
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 31,
+   "nombre": "Pollo eviscerado",
+   "grupo": "Carnes y pescados",
+   "nutrientes": {
+    "calcio": 12.0,
+    "carbohidrato": 0.0,
+    "grasa": 3.1,
+    "hierro": 1.5,
+    "kcal": 119.0,
+    "proteina": 21.4,
+    "vitamina_a": 16.0,
+    "vitamina_c": 2.3
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 1.25,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 32,
+   "nombre": "Pescado bonito",
+   "grupo": "Carnes y pescados",
+   "nutrientes": {
+    "calcio": 28.0,
+    "carbohidrato": null,
+    "grasa": 4.2,
+    "hierro": 0.7,
+    "kcal": 138.0,
+    "proteina": 23.4,
+    "vitamina_a": null,
+    "vitamina_c": 1.6
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 33,
+   "nombre": "Huevos",
+   "grupo": "Lacteos y huevos",
+   "nutrientes": {
+    "calcio": 29.0,
+    "carbohidrato": null,
+    "grasa": 11.1,
+    "hierro": 2.6,
+    "kcal": 156.0,
+    "proteina": 12.7,
+    "vitamina_a": 140.0,
+    "vitamina_c": null
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 1.04,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 34,
+   "nombre": "Leche evaporada",
+   "grupo": "Lacteos y huevos",
+   "nutrientes": {
+    "calcio": 231.0,
+    "carbohidrato": 10.9,
+    "grasa": 7.7,
+    "hierro": null,
+    "kcal": 133.0,
+    "proteina": 6.3,
+    "vitamina_a": 65.0,
+    "vitamina_c": 0.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 35,
+   "nombre": "Queso fresco",
+   "grupo": "Lacteos y huevos",
+   "nutrientes": {
+    "calcio": 783.0,
+    "carbohidrato": 3.3,
+    "grasa": 20.1,
+    "hierro": 1.3,
+    "kcal": 264.0,
+    "proteina": 17.5,
+    "vitamina_a": 420.0,
+    "vitamina_c": 0.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 36,
+   "nombre": "Frijol grano seco",
+   "grupo": "Legumbres",
+   "nutrientes": {
+    "calcio": 138.0,
+    "carbohidrato": 60.1,
+    "grasa": 2.1,
+    "hierro": 6.6,
+    "kcal": 236.0,
+    "proteina": 21.9,
+    "vitamina_a": 0.0,
+    "vitamina_c": 6.3
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 0.51,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 37,
+   "nombre": "Lenteja",
+   "grupo": "Legumbres",
+   "nutrientes": {
+    "calcio": 73.0,
+    "carbohidrato": 61.0,
+    "grasa": 1.0,
+    "hierro": 7.6,
+    "kcal": 211.0,
+    "proteina": 22.6,
+    "vitamina_a": 2.0,
+    "vitamina_c": 5.5
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 0.43,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 38,
+   "nombre": "Garbanzo",
+   "grupo": "Legumbres",
+   "nutrientes": {
+    "calcio": 120.0,
+    "carbohidrato": 63.3,
+    "grasa": 5.4,
+    "hierro": 5.95,
+    "kcal": 293.0,
+    "proteina": 17.6,
+    "vitamina_a": 0.0,
+    "vitamina_c": 5.4
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 0.49,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 39,
+   "nombre": "Arveja grano verde",
+   "grupo": "Legumbres",
+   "nutrientes": {
+    "calcio": 27.0,
+    "carbohidrato": 18.8,
+    "grasa": 0.6,
+    "hierro": 1.7,
+    "kcal": 85.0,
+    "proteina": 7.1,
+    "vitamina_a": 38.0,
+    "vitamina_c": 22.3
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 1.03,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 40,
+   "nombre": "Haba grano verde",
+   "grupo": "Legumbres",
+   "nutrientes": {
+    "calcio": 31.0,
+    "carbohidrato": 25.9,
+    "grasa": 0.8,
+    "hierro": 2.0,
+    "kcal": 134.0,
+    "proteina": 11.3,
+    "vitamina_a": 18.0,
+    "vitamina_c": 28.5
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": 0.8,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 41,
+   "nombre": "Aceite vegetal",
+   "grupo": "Aceites y otros",
+   "nutrientes": {
+    "calcio": 0.0,
+    "carbohidrato": 0.0,
+    "grasa": 100.0,
+    "hierro": 0.0,
+    "kcal": 884.0,
+    "proteina": 0.0,
+    "vitamina_a": 0.0,
+    "vitamina_c": 0.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 42,
+   "nombre": "Azucar comercial",
+   "grupo": "Aceites y otros",
+   "nutrientes": {
+    "calcio": 1.0,
+    "carbohidrato": 99.2,
+    "grasa": 0.0,
+    "hierro": 0.1,
+    "kcal": 384.0,
+    "proteina": 0.0,
+    "vitamina_a": 0.0,
+    "vitamina_c": 0.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 43,
+   "nombre": "Cafe",
+   "grupo": "Aceites y otros",
+   "nutrientes": {
+    "calcio": 4.0,
+    "carbohidrato": 0.6,
+    "grasa": 0.0,
+    "hierro": 0.2,
+    "kcal": 2.0,
+    "proteina": 0.1,
+    "vitamina_a": 0.0,
+    "vitamina_c": 0.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  }
+ ],
+ "requerimientos": [
+  {
+   "grupo_etario": "adulto_mujer_30_49",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1000.0,
+   "unidad": "g/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, mg/dia"
+  },
+  {
+   "grupo_etario": "adulto_mujer_30_49",
+   "nutriente": "carbohidrato",
+   "cantidad_diaria": 268.13,
+   "unidad": "g/dia",
+   "fuente": "55% de la energia total (rango Minsa 45-65%); estado propuesto, pendiente de validacion nutricional"
+  },
+  {
+   "grupo_etario": "adulto_mujer_30_49",
+   "nutriente": "grasa",
+   "cantidad_diaria": 54.17,
+   "unidad": "g/dia",
+   "fuente": "25% de la energia total (rango Minsa 20-35%); estado propuesto, pendiente de validacion nutricional"
+  },
+  {
+   "grupo_etario": "adulto_mujer_30_49",
+   "nutriente": "hierro",
+   "cantidad_diaria": 19.6,
+   "unidad": "g/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, biodisponibilidad dietetica moderada 10%"
+  },
+  {
+   "grupo_etario": "adulto_mujer_30_49",
+   "nutriente": "kcal",
+   "cantidad_diaria": 1950.0,
+   "unidad": "kcal/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, urbano, actividad fisica ligera"
+  },
+  {
+   "grupo_etario": "adulto_mujer_30_49",
+   "nutriente": "proteina",
+   "cantidad_diaria": 42.16,
+   "unidad": "g/dia",
+   "fuente": "FAO/WHO/UNU 2007 nivel seguro: 0.83 g/kg/d adultos (pesos de referencia 59.7/50.8 kg) y 0.95 g/kg/d ninos (24.2/19.1 kg)"
+  },
+  {
+   "grupo_etario": "adulto_mujer_30_49",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 700.0,
+   "unidad": "g/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, ug/dia"
+  },
+  {
+   "grupo_etario": "adulto_mujer_30_49",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 75.0,
+   "unidad": "g/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, mg/dia"
+  },
+  {
+   "grupo_etario": "adulto_varon_30_59",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1000.0,
+   "unidad": "g/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, mg/dia"
+  },
+  {
+   "grupo_etario": "adulto_varon_30_59",
+   "nutriente": "carbohidrato",
+   "cantidad_diaria": 332.2,
+   "unidad": "g/dia",
+   "fuente": "55% de la energia total (rango Minsa 45-65%); estado propuesto, pendiente de validacion nutricional"
+  },
+  {
+   "grupo_etario": "adulto_varon_30_59",
+   "nutriente": "grasa",
+   "cantidad_diaria": 67.11,
+   "unidad": "g/dia",
+   "fuente": "25% de la energia total (rango Minsa 20-35%); estado propuesto, pendiente de validacion nutricional"
+  },
+  {
+   "grupo_etario": "adulto_varon_30_59",
+   "nutriente": "hierro",
+   "cantidad_diaria": 13.7,
+   "unidad": "g/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, biodisponibilidad dietetica moderada 10%"
+  },
+  {
+   "grupo_etario": "adulto_varon_30_59",
+   "nutriente": "kcal",
+   "cantidad_diaria": 2416.0,
+   "unidad": "kcal/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, urbano, actividad fisica ligera"
+  },
+  {
+   "grupo_etario": "adulto_varon_30_59",
+   "nutriente": "proteina",
+   "cantidad_diaria": 49.55,
+   "unidad": "g/dia",
+   "fuente": "FAO/WHO/UNU 2007 nivel seguro: 0.83 g/kg/d adultos (pesos de referencia 59.7/50.8 kg) y 0.95 g/kg/d ninos (24.2/19.1 kg)"
+  },
+  {
+   "grupo_etario": "adulto_varon_30_59",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 900.0,
+   "unidad": "g/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, ug/dia"
+  },
+  {
+   "grupo_etario": "adulto_varon_30_59",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 90.0,
+   "unidad": "g/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, mg/dia"
+  },
+  {
+   "grupo_etario": "nina_mujer_5",
+   "nutriente": "calcio",
+   "cantidad_diaria": 800.0,
+   "unidad": "g/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, mg/dia"
+  },
+  {
+   "grupo_etario": "nina_mujer_5",
+   "nutriente": "carbohidrato",
+   "cantidad_diaria": 173.53,
+   "unidad": "g/dia",
+   "fuente": "55% de la energia total (rango Minsa 45-65%); estado propuesto, pendiente de validacion nutricional"
+  },
+  {
+   "grupo_etario": "nina_mujer_5",
+   "nutriente": "grasa",
+   "cantidad_diaria": 35.06,
+   "unidad": "g/dia",
+   "fuente": "25% de la energia total (rango Minsa 20-35%); estado propuesto, pendiente de validacion nutricional"
+  },
+  {
+   "grupo_etario": "nina_mujer_5",
+   "nutriente": "hierro",
+   "cantidad_diaria": 6.3,
+   "unidad": "g/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, biodisponibilidad dietetica moderada 10%"
+  },
+  {
+   "grupo_etario": "nina_mujer_5",
+   "nutriente": "kcal",
+   "cantidad_diaria": 1262.0,
+   "unidad": "kcal/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, urbano, actividad fisica ligera"
+  },
+  {
+   "grupo_etario": "nina_mujer_5",
+   "nutriente": "proteina",
+   "cantidad_diaria": 18.15,
+   "unidad": "g/dia",
+   "fuente": "FAO/WHO/UNU 2007 nivel seguro: 0.83 g/kg/d adultos (pesos de referencia 59.7/50.8 kg) y 0.95 g/kg/d ninos (24.2/19.1 kg)"
+  },
+  {
+   "grupo_etario": "nina_mujer_5",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 400.0,
+   "unidad": "g/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, ug/dia"
+  },
+  {
+   "grupo_etario": "nina_mujer_5",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 25.0,
+   "unidad": "g/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, mg/dia"
+  },
+  {
+   "grupo_etario": "nino_varon_7",
+   "nutriente": "calcio",
+   "cantidad_diaria": 800.0,
+   "unidad": "g/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, mg/dia"
+  },
+  {
+   "grupo_etario": "nino_varon_7",
+   "nutriente": "carbohidrato",
+   "cantidad_diaria": 208.73,
+   "unidad": "g/dia",
+   "fuente": "55% de la energia total (rango Minsa 45-65%); estado propuesto, pendiente de validacion nutricional"
+  },
+  {
+   "grupo_etario": "nino_varon_7",
+   "nutriente": "grasa",
+   "cantidad_diaria": 42.17,
+   "unidad": "g/dia",
+   "fuente": "25% de la energia total (rango Minsa 20-35%); estado propuesto, pendiente de validacion nutricional"
+  },
+  {
+   "grupo_etario": "nino_varon_7",
+   "nutriente": "hierro",
+   "cantidad_diaria": 8.9,
+   "unidad": "g/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, biodisponibilidad dietetica moderada 10%"
+  },
+  {
+   "grupo_etario": "nino_varon_7",
+   "nutriente": "kcal",
+   "cantidad_diaria": 1518.0,
+   "unidad": "kcal/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, urbano, actividad fisica ligera"
+  },
+  {
+   "grupo_etario": "nino_varon_7",
+   "nutriente": "proteina",
+   "cantidad_diaria": 22.99,
+   "unidad": "g/dia",
+   "fuente": "FAO/WHO/UNU 2007 nivel seguro: 0.83 g/kg/d adultos (pesos de referencia 59.7/50.8 kg) y 0.95 g/kg/d ninos (24.2/19.1 kg)"
+  },
+  {
+   "grupo_etario": "nino_varon_7",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 400.0,
+   "unidad": "g/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, ug/dia"
+  },
+  {
+   "grupo_etario": "nino_varon_7",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 25.0,
+   "unidad": "g/dia",
+   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, mg/dia"
+  }
+ ]
+}
