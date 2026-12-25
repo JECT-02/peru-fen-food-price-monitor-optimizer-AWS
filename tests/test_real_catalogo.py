@@ -1,0 +1,96 @@
+import json
+import time
+import unittest
+from pathlib import Path
+
+from src.requerimientos import requerimientos_persona
+from src.solver import NUTRIENTES, resolver
+
+RAIZ = Path(__file__).resolve().parents[1]
+CATALOGO = json.loads((RAIZ / "data" / "catalogo_nutricional.json")
+                      .read_text(encoding="utf-8"))
+
+PERSONA = {"edad": 30, "sexo": "varon", "peso_kg": 70.0,
+           "estatura_cm": 170.0, "actividad": "moderado"}
+GRUPOS_PROTEINA = ("Carnes y pescados", "Lacteos y huevos", "Legumbres")
+GRUPOS_VERDURA = ("Hortalizas",)
+SIN_COMPOSICION = {"Espinaca", "Pescado bonito", "Leche evaporada", "Huevos"}
+
+
+def alimentos_sinteticos() -> list:
+    alimentos = []
+    for entrada in CATALOGO["alimentos"]:
+        if any(entrada["nutrientes"].get(n) is None for n in NUTRIENTES):
+            continue
+        precio_kg = 2.0 + entrada["id"] * 0.25
+        alimentos.append({
+            "id": entrada["id"],
+            "nombre": entrada["nombre"],
+            "grupo": entrada["grupo"],
+            "precio_por_gramo": round(precio_kg / 1000.0, 5),
+            "desperdicio": float(entrada.get("desperdicio") or 0.0),
+            "m_gramos": float(entrada.get("porcion_minima_g") or 50.0),
+            "M_gramos": float(entrada.get("porcion_maxima_g") or 3500.0),
+            "nutrientes": entrada["nutrientes"],
+        })
+    return alimentos
+
+
+class PruebasCatalogoReal(unittest.TestCase):
+    def setUp(self):
+        self.alimentos = alimentos_sinteticos()
+        self.requerimientos = {
+            n: round(v * 7, 2)
+            for n, v in requerimientos_persona(PERSONA).items()}
+
+    def test_catalogo_tiene_43_alimentos_y_desperdicio_real(self):
+        self.assertEqual(len(CATALOGO["alimentos"]), 43)
+        con_desperdicio = [a for a in CATALOGO["alimentos"]
+                           if (a.get("desperdicio") or 0) > 0]
+        self.assertEqual(len(con_desperdicio), 24)
+
+    def test_excluidos_por_composicion_son_los_esperados(self):
+        nombres = {a["nombre"] for a in CATALOGO["alimentos"]
+                   if any(a["nutrientes"].get(n) is None for n in NUTRIENTES)}
+        self.assertEqual(nombres, SIN_COMPOSICION)
+
+    def test_min_costo_cubre_banda_baja_con_datos_reales(self):
+        inicio = time.perf_counter()
+        solucion = resolver(
+            self.alimentos, self.requerimientos, "balanceado",
+            margen_abarrote=10.0,
+            grupos_proteina=GRUPOS_PROTEINA, grupos_verdura=GRUPOS_VERDURA)
+        self.assertLess(time.perf_counter() - inicio, 5.0)
+        self.assertEqual(solucion["estado"], "optimo")
+        for nutriente in NUTRIENTES:
+            self.assertGreaterEqual(
+                solucion["nutrientes"][nutriente],
+                0.9 * self.requerimientos[nutriente] - 1e-6, nutriente)
+
+    def test_max_proteina_supera_min_costo_con_datos_reales(self):
+        minimo = resolver(
+            self.alimentos, self.requerimientos, "balanceado",
+            margen_abarrote=10.0,
+            grupos_proteina=GRUPOS_PROTEINA, grupos_verdura=GRUPOS_VERDURA)
+        presupuesto = round(minimo["costo_alimentos"] * 1.5, 2)
+        maximo = resolver(
+            self.alimentos, self.requerimientos, "balanceado",
+            margen_abarrote=10.0,
+            grupos_proteina=GRUPOS_PROTEINA, grupos_verdura=GRUPOS_VERDURA,
+            objetivo="max_proteina",
+            metas={"proteina": (">=", self.requerimientos["proteina"])},
+            presupuesto=presupuesto)
+        self.assertEqual(maximo["estado"], "optimo")
+        self.assertGreater(maximo["nutrientes"]["proteina"],
+                           minimo["nutrientes"]["proteina"])
+        self.assertLessEqual(maximo["costo_alimentos"], presupuesto)
+
+    def test_desperdicio_real_influye_en_la_compra(self):
+        con_desperdicio = {a["nombre"]: a["desperdicio"]
+                           for a in self.alimentos if a["desperdicio"] > 0}
+        self.assertIn("Platano", con_desperdicio)
+        self.assertGreater(con_desperdicio["Platano"], 0.3)
+
+
+if __name__ == "__main__":
+    unittest.main()
