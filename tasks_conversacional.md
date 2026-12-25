@@ -63,7 +63,7 @@ Todo el trabajo es local/teorico. Nada de despliegue: credenciales, terraform ap
 
 ## J. Datos y pendientes arrastrados (no despliegue)
 
-- [x] 31. Recetario: corregir nombres al canonico del solver (Aj fresco -> Aji fresco, Limn -> Limon, Habanas verdes -> Haba grano verde, Platanos -> Platano, etc.) y expandir de 25 a ~100 recetas; considerar que Leche evaporada, Huevos y Pescado bonito estan excluidos del solver por NULLs de CENAN.
+- [x] 31. Recetario: corregir nombres al canonico del solver (Aj fresco -> Aji fresco, Limn -> Limon, Habanas verdes -> Haba grano verde, Platanos -> Platano, etc.) y expandir de 25 a ~100 recetas; considerar que Leche evaporada, Huevos y Pescado bonito estan excluidos del solver por NULLs de CENAN. COMPLETADA (rama `f1/micronutrientes-edad`): 96 recetas nuevas peruanas compuestas solo con alimentos canonicos utilizables, sin alimentos excluidos (huevos, leche, espinaca, bonito); total 116 recetas, verificado contra el catalogo.
 - [x] 32. Desperdicio TAFERA (% parte comestible) por fila: extraido con pymupdf desde `tafera_medidas.pdf` (914 filas), decisiones verificadas por codigo para los 43 canonicos (`scripts/cargar_desperdicio.py`); 24 alimentos con desperdicio real en `dbo.factor_conversion` y el catalogo; cafe, avena, lechuga y bonito quedan en 0 por ausencia en la tabla de unidades (documentado con fuente).
 - [ ] 33. Revision nutricional formal (gate de F1): formulas, factores de actividad, rangos de meta, pisos y techos de seguridad.
 - [ ] 34. Verificacion de licencia de redistribucion CENAN/INS.
