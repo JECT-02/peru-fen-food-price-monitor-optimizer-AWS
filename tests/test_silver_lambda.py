@@ -1,16 +1,17 @@
 import io
 import json
 import unittest
-from datetime import timedelta, timezone
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock, patch
 
-from src.silver_lambda import handler, llaves_del_dia
+from src.silver_lambda import handler, llaves_del_dia, normalizar_sisap
 
 
 class S3Falso:
-    def __init__(self, llaves):
+    def __init__(self, llaves, cuerpos=None, cuerpo_por_defecto=None):
         self.llaves = llaves
+        self.cuerpos = cuerpos or {}
+        self.cuerpo_por_defecto = cuerpo_por_defecto
         self.get_calls = []
         self.put_calls = []
 
@@ -22,35 +23,55 @@ class S3Falso:
 
     def get_object(self, Bucket, Key):
         self.get_calls.append(Key)
-        cuerpo = json.dumps([{
-            "productName": "Arroz extra 5 kg",
-            "items": [{
-                "name": "Bolsa 5 kg",
-                "referenceCode": "sku-1",
-                "ean": "1",
-                "sellers": [{
-                    "commertialOffer": {
-                        "Price": 21.9, "ListPrice": 24.9,
-                        "Availablity": "available",
-                    }
-                }],
-            }],
-        }]).encode()
-        return {"Body": io.BytesIO(cuerpo)}
+        for prefijo, datos in self.cuerpos.items():
+            if prefijo in Key:
+                return {"Body": io.BytesIO(datos)}
+        return {"Body": io.BytesIO(self.cuerpo_por_defecto or b"")}
 
     def put_object(self, Bucket, Key, Body):
         self.put_calls.append(Key)
 
 
+CUERPO_VTEX = json.dumps([{
+    "productName": "Arroz extra 5 kg",
+    "items": [{
+        "name": "Bolsa 5 kg",
+        "referenceCode": "sku-1",
+        "ean": "1",
+        "sellers": [{
+            "commertialOffer": {
+                "Price": 21.9, "ListPrice": 24.9,
+                "Availablity": "available",
+            }
+        }],
+    }],
+}]).encode()
+
+CUERPO_SISAP = (
+    "<table><tr class=encabezado><td>Producto</td>"
+    "<td>Variedad</td>"
+    '<td class=numero>Precio Minimo <small>(S/. x Kg.)</small></td>'
+    "</tr>"
+    '<tr class=contenido><td rowspan=1>Papa</td>'
+    '<td>Papa Blanca</td><td class=numero>2.80</td></tr>'
+    "</table>").encode()
+
+
+def dia_actual() -> tuple:
+    hoy = datetime.now(timezone.utc)
+    return hoy, (f"year={hoy.year}/month={hoy.month:02d}/"
+                 f"day={hoy.day:02d}/hour={hoy.hour:02d}")
+
+
 def s3_de_ejemplo():
-    hoy = datetime.now(timezone.utc).date()
-    dia = f"year={hoy.year}/month={hoy.month:02d}/day={hoy.day:02d}/"
-    ayer = hoy - timedelta(days=1)
-    dia_ayer = f"year={ayer.year}/month={ayer.month:02d}/day={ayer.day:02d}/"
-    return S3Falso([
-        f"bronze/vtex-plazavea/{dia}hora=10/1.json",
-        f"bronze/sisap-santa_angeles/{dia_ayer}hora=10/1.json",
-    ])
+    _, particion = dia_actual()
+    ayer = datetime.now(timezone.utc) - timedelta(days=1)
+    dia_ayer = (f"year={ayer.year}/month={ayer.month:02d}/"
+                f"day={ayer.day:02d}/")
+    return S3Falso(
+        [f"bronze/vtex-plazavea/{particion}/1.json",
+         f"bronze/sisap-santa_angeles/{dia_ayer}hora=10/1.html"],
+        cuerpo_por_defecto=CUERPO_VTEX)
 
 
 class PruebasSilverLambda(unittest.TestCase):
@@ -69,8 +90,25 @@ class PruebasSilverLambda(unittest.TestCase):
         self.assertEqual(len(s3.get_calls), 1)
         self.assertTrue(any("staging/" in k for k in s3.put_calls))
 
+    def test_handler_sisap_escribe_staging_mayorista(self):
+        _, particion = dia_actual()
+        hoy = datetime.now(timezone.utc)
+        llave = (f"bronze/sisap-santa_angeles/{particion}/"
+                 f"mayorista-{hoy.day:02d}-{hoy.month:02d}-{hoy.year}-"
+                 f"{hoy.hour:02d}0000.html")
+        s3 = S3Falso([llave], cuerpos={"sisap": CUERPO_SISAP})
+        with patch("src.silver_lambda.boto3.client", return_value=s3), \
+             patch.dict("os.environ", {"BRONZE_BUCKET": "b",
+                                       "STAGING_BUCKET": "s"}):
+            resultado = handler({"llaves": [llave]}, None)
+        self.assertGreaterEqual(resultado["validos"], 1)
+        self.assertTrue(any("staging_mayorista/" in k
+                            for k in s3.put_calls))
+        self.assertTrue(any("quarantine/" not in k
+                            for k in s3.put_calls))
+
     def test_handler_con_llaves_del_evento(self):
-        s3 = S3Falso([])
+        s3 = S3Falso([], cuerpo_por_defecto=CUERPO_VTEX)
         llave = s3_de_ejemplo().llaves[0]
         with patch("src.silver_lambda.boto3.client", return_value=s3), \
              patch.dict("os.environ", {"BRONZE_BUCKET": "b",
@@ -78,6 +116,24 @@ class PruebasSilverLambda(unittest.TestCase):
             resultado = handler({"llaves": [llave]}, None)
         self.assertGreaterEqual(resultado["validos"], 1)
         self.assertEqual(s3.get_calls, [llave])
+
+    def test_normalizar_sisap_extrae_fechas_de_la_llave(self):
+        _, particion = dia_actual()
+        hoy = datetime.now(timezone.utc)
+        llave = (f"bronze/sisap-santa_angeles/{particion}/"
+                 f"mayorista-{hoy.day:02d}-{hoy.month:02d}-{hoy.year}-"
+                 f"{hoy.hour:02d}0000.html")
+        fecha = None
+        import re as re_mod
+        coincidencia = re_mod.search(r"mayorista-(\d{2})-(\d{2})-(\d{4})-",
+                                     llave)
+        fecha = (f"{coincidencia.group(3)}-{coincidencia.group(2)}-"
+                 f"{coincidencia.group(1)}")
+        registros = normalizar_sisap(CUERPO_SISAP, "santa_angeles", fecha)
+        self.assertEqual(registros[0]["producto_sisap"], "Papa")
+        self.assertEqual(registros[0]["variedad"], "Papa Blanca")
+        self.assertEqual(registros[0]["fecha_dato"], fecha)
+        self.assertEqual(registros[0]["precio_min"], 2.8)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,23 @@
 MERGE INTO silver_precios t
 USING (
-    SELECT * FROM staging_precios WHERE fecha_ingesta = current_date
+    SELECT
+        canonical_food_id,
+        fuente,
+        tienda,
+        from_iso8601_timestamp(fecha_ingesta) AS fecha_ingesta,
+        CAST(precio_actual AS decimal(10,2)) AS precio_actual,
+        CAST(precio_normal AS decimal(10,2)) AS precio_normal,
+        presentacion,
+        sku,
+        ean,
+        disponible,
+        year,
+        month,
+        day
+    FROM staging_precios
+    WHERE year = CAST(year(current_date) AS string)
+      AND month = CAST(month(current_date) AS string)
+      AND day = CAST(day(current_date) AS string)
 ) s
 ON t.canonical_food_id = s.canonical_food_id
    AND t.tienda = s.tienda
@@ -15,6 +32,6 @@ WHEN NOT MATCHED THEN INSERT (
     precio_normal, moneda, presentacion, sku, disponible, year, month, day
 ) VALUES (
     s.canonical_food_id, s.fuente, s.tienda, s.fecha_ingesta, s.precio_actual,
-    s.precio_normal, s.moneda, s.presentacion, s.sku, s.disponible,
+    s.precio_normal, 'PEN', s.presentacion, s.sku, s.disponible,
     s.year, s.month, s.day
 );
