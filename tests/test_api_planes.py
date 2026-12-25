@@ -1,6 +1,20 @@
+import json
 import unittest
 
-from src.api_planes import construir_alimentos, mapear_miembro
+from src.api_planes import (
+    construir_alimentos,
+    derivar_pisos_y_techos,
+    ids_excluidos,
+    metas_semanales,
+    requerimientos_semanales,
+)
+
+CONFIG = {
+    "carbohidrato_piso_g_dia": 130.0,
+    "grasa_pct_energia_min": 0.2,
+    "limites_superiores": {"hierro": 45.0, "calcio": 2500.0,
+                           "vitamina_a": 3000.0, "vitamina_c": 2000.0},
+}
 
 CATALOGO = [
     {"id": 1, "nombre": "Arroz grano blanco", "grupo": "Cereales y derivados",
@@ -13,36 +27,61 @@ CATALOGO = [
                     "carbohidrato": 2.0, "hierro": 0.5, "calcio": 700.0,
                     "vitamina_a": 200.0, "vitamina_c": 0.0},
      "desperdicio": 0.0, "porcion_minima_g": 50.0, "porcion_maxima_g": 3500.0},
+    {"id": 3, "nombre": "Atun en aceite", "grupo": "Carnes y pescados",
+     "nutrientes": {"kcal": 300.0, "proteina": 26.0, "grasa": 22.0,
+                    "carbohidrato": 0.0, "hierro": 1.0, "calcio": 10.0,
+                    "vitamina_a": 50.0, "vitamina_c": 0.0},
+     "desperdicio": 0.0, "porcion_minima_g": 50.0, "porcion_maxima_g": 3500.0},
 ]
 
 
-class TablaFalsa:
-    def __init__(self, items):
-        self.items = items
+def construir_alimentos_falso(items):
+    class TablaFalsa:
+        def query(self, **kwargs):
+            pk = kwargs["ExpressionAttributeValues"][":pk"]
+            return {"Items": [i for i in items if i["pk"] == pk]}
 
-    def query(self, **kwargs):
-        pk = kwargs["ExpressionAttributeValues"][":pk"]
-        return {"Items": [i for i in self.items if i["pk"] == pk]}
+    return construir_alimentos(None, None, CATALOGO, tabla=TablaFalsa())
 
 
 class PruebasApiPlanes(unittest.TestCase):
-    def test_mapear_miembro_adulto_y_nino(self):
-        self.assertEqual(mapear_miembro(35, "varon"), "adulto_varon_30_59")
-        self.assertEqual(mapear_miembro(40, "mujer"), "adulto_mujer_30_49")
-        self.assertEqual(mapear_miembro(7, "varon"), "nino_varon_7")
-        self.assertEqual(mapear_miembro(5, "mujer"), "nina_mujer_5")
+    def test_deriva_pisos_y_techos_con_dias(self):
+        pisos, techos = derivar_pisos_y_techos(
+            {"kcal": 2000.0}, CONFIG, 7)
+        self.assertAlmostEqual(pisos["carbohidrato"], 910.0)
+        self.assertAlmostEqual(pisos["grasa"], 311.11, places=1)
+        self.assertAlmostEqual(techos["hierro"], 315.0)
 
-    def test_mapear_miembro_fuera_de_rango_usa_adulto(self):
-        self.assertEqual(mapear_miembro(80, "mujer"), "adulto_mujer_30_49")
+    def test_requerimientos_y_metas_se_escalan_por_dias(self):
+        semana = requerimientos_semanales({"kcal": 2000.0, "proteina": 56.0}, 7)
+        self.assertEqual(semana, {"kcal": 14000.0, "proteina": 392.0})
+        metas = metas_semanales(
+            {"proteina": {"operador": ">=", "valor_dia": 154.0}}, 7)
+        self.assertEqual(metas, {"proteina": (">=", 1078.0)})
+
+    def test_ids_excluidos_por_alergia_y_grupo(self):
+        alimentos = [
+            {"id": 1, "nombre": "Arroz grano blanco",
+             "grupo": "Cereales y derivados"},
+            {"id": 2, "nombre": "Queso fresco", "grupo": "Lacteos y huevos"},
+            {"id": 3, "nombre": "Atun en aceite", "grupo": "Carnes y pescados"},
+        ]
+        ids = ids_excluidos(alimentos, ("queso",), ("carnes",))
+        self.assertEqual(ids, (2, 3))
+
+    def test_ids_excluidos_sin_coincidencias(self):
+        alimentos = [{"id": 1, "nombre": "Arroz grano blanco",
+                      "grupo": "Cereales y derivados"}]
+        self.assertEqual(ids_excluidos(alimentos, ("man",), ("gluten",)), ())
 
     def test_construir_alimentos_desde_precio_min(self):
         items = [{"pk": "PRICE#Arroz grano blanco", "precio_min": "4.50",
                   "fecha": "2026-12-21"}]
-        alimentos, excluidos = construir_alimentos(
-            None, None, CATALOGO) if False else construir_alimentos_falso(items)
+        alimentos, excluidos = construir_alimentos_falso(items)
         self.assertEqual(len(alimentos), 1)
         self.assertEqual(alimentos[0]["precio_por_gramo"], 0.0045)
-        self.assertEqual([e[0] for e in excluidos], ["Queso fresco"])
+        self.assertEqual([e[0] for e in excluidos], ["Queso fresco",
+                                                     "Atun en aceite"])
 
     def test_construir_alimentos_excluye_precio_invalido(self):
         items = [{"pk": "PRICE#Arroz grano blanco", "precio_min": "0",
@@ -50,18 +89,6 @@ class PruebasApiPlanes(unittest.TestCase):
         alimentos, excluidos = construir_alimentos_falso(items)
         self.assertEqual(alimentos, [])
         self.assertEqual(excluidos[0][1], "precio ausente o invalido")
-
-
-def construir_alimentos_falso(items):
-    from src.api_planes import construir_alimentos
-
-    class TablaFalsa:
-        def query(self, **kwargs):
-            pk = kwargs["ExpressionAttributeValues"][":pk"]
-            return {"Items": [i for i in items if i["pk"] == pk]}
-
-    return construir_alimentos(None, None, CATALOGO,
-                               tabla=TablaFalsa())
 
 
 if __name__ == "__main__":
