@@ -1,19 +1,10 @@
 from src.requerimientos import (
-    KCAL_POR_CARBOHIDRATO,
     KCAL_POR_GRASA,
     cargar_configuracion,
     requerimientos_persona,
 )
+from src.solver import OBJETIVOS, OBJETIVOS_MAX, OBJETIVOS_MIN
 
-OBJETIVOS_MAX = {
-    "max_proteina": "proteina",
-    "max_hierro": "hierro",
-    "max_calcio": "calcio",
-    "max_vitamina_a": "vitamina_a",
-    "max_vitamina_c": "vitamina_c",
-}
-OBJETIVOS_MIN = {"min_carbohidrato": "carbohidrato", "min_grasa": "grasa"}
-OBJETIVOS = {"min_costo", *OBJETIVOS_MAX, *OBJETIVOS_MIN}
 ACTIVIDADES = ("sedentario", "ligero", "moderado", "alto")
 SEXOS = ("varon", "mujer")
 OPERADORES = (">=", "<=")
