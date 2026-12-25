@@ -10,6 +10,7 @@ type Precio = {
   precio_min: number | null;
   precio_max: number | null;
   precio_mediana: number | null;
+  cambio_7d: number | null;
   fecha: string;
   fuente: string;
 };
@@ -46,6 +47,10 @@ export default function Dashboard() {
     .sort((a, b) => (b.precio_min ?? 0) - (a.precio_min ?? 0))
     .slice(0, 10);
   const sustitutos = sustitutosPorGrupo(precios);
+  const alzas = [...precios]
+    .filter((p) => p.cambio_7d !== null && p.cambio_7d !== undefined)
+    .sort((a, b) => (b.cambio_7d ?? 0) - (a.cambio_7d ?? 0))
+    .slice(0, 5);
 
   return (
     <main>
@@ -60,6 +65,33 @@ export default function Dashboard() {
           ? `Precios del ${datos.version_datos} (hace ${datos.edad_datos_dias} dias).`
           : datos && "Sin datos de precios todavia."}
       </p>
+
+      <section>
+        <h2>Mayores alzas de la semana</h2>
+        {alzas.length === 0 && (
+          <p>Sin datos de cambio semanal todavia.</p>
+        )}
+        {alzas.length > 0 && (
+          <table>
+            <thead>
+              <tr>
+                <th>Alimento</th>
+                <th>Cambio 7 dias</th>
+                <th>Precio minimo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {alzas.map((p) => (
+                <tr key={p.alimento}>
+                  <td>{p.alimento}</td>
+                  <td>{((p.cambio_7d ?? 0) * 100).toFixed(1)}%</td>
+                  <td>S/ {p.precio_min}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
 
       <section>
         <h2>Alimentos mas caros (por kg)</h2>
