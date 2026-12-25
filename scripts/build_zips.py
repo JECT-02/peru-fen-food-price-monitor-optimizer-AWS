@@ -37,9 +37,17 @@ MODULOS = {
     "planes": {"handler": "api_planes.py",
                "modulos": ["solver.py", "retrieval.py", "validador_menu.py",
                            "cache_planes.py"],
-               "datos": [("data/recetario.json", "data/recetario.json")],
+               "datos": [("data/recetario.json", "data/recetario.json"),
+                         ("data/catalogo_nutricional.json",
+                          "data/catalogo_nutricional.json")],
                "dependencias": DEPENDENCIA_SOLVER,
                "plataforma": PLATAFORMA_SOLVER},
+    "catalogo_loader": {"handler": "catalogo_loader.py",
+                        "modulos": [],
+                        "datos": [("data/catalogo_nutricional.json",
+                                   "data/catalogo_nutricional.json")],
+                        "dependencias": [],
+                        "plataforma": None},
 }
 
 

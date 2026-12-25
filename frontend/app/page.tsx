@@ -3,7 +3,7 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 type Miembro = {
   edad: number;
   sexo: "varon" | "mujer";
-  requerimientos_diarios: Record<string, number>;
+  
 };
 
 type Canasta = {
@@ -24,7 +24,6 @@ async function generarPlan(hogar: Miembro[], presupuesto: number) {
       presupuesto,
       perfil: "balanceado",
       alergias: [],
-      alimentos: [],
     }),
   });
   return respuesta.json();
