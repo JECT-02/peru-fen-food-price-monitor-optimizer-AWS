@@ -1,0 +1,32 @@
+{
+  "fuente": "Portal Alimentacion Saludable, CENAN-INS: Requerimientos Nutricionales por etapa de vida (tablas de vitaminas 2011 y de minerales 2014; informe tecnico de energia 2015)",
+  "url": "https://alimentacionsaludable.ins.gob.pe/{etapa}/requerimientos-nutricionales",
+  "etapas": ["ninos-y-ninas", "adolescentes", "adultos", "adultos-mayores"],
+  "convencion_hierro": "biodisponibilidad moderada 10% (la misma convencion de dbo.requerimiento_diario)",
+  "consultado": "2026-12-25",
+  "fuera_de_alcance": "infantes 0 a 11 meses (lactancia y alimentacion complementaria); gestantes y puerperas",
+  "grupos": [
+    {"grupo": "nino_1_3", "sexo": "comun", "edad_min": 1, "edad_max": 3, "hierro": 5.8, "calcio": 500.0, "vitamina_a": 300.0, "vitamina_c": 15.0},
+    {"grupo": "nino_4_6", "sexo": "comun", "edad_min": 4, "edad_max": 6, "hierro": 6.3, "calcio": 800.0, "vitamina_a": 400.0, "vitamina_c": 25.0},
+    {"grupo": "nino_7_8", "sexo": "comun", "edad_min": 7, "edad_max": 8, "hierro": 8.9, "calcio": 800.0, "vitamina_a": 400.0, "vitamina_c": 25.0},
+    {"grupo": "nino_9", "sexo": "comun", "edad_min": 9, "edad_max": 9, "hierro": 5.6, "calcio": 1300.0, "vitamina_a": 600.0, "vitamina_c": 45.0},
+    {"grupo": "nino_varon_10", "sexo": "varon", "edad_min": 10, "edad_max": 10, "hierro": 8.6, "calcio": 1300.0, "vitamina_a": 600.0, "vitamina_c": 45.0},
+    {"grupo": "nina_mujer_10", "sexo": "mujer", "edad_min": 10, "edad_max": 10, "hierro": 7.2, "calcio": 1300.0, "vitamina_a": 600.0, "vitamina_c": 45.0},
+    {"grupo": "nino_varon_11", "sexo": "varon", "edad_min": 11, "edad_max": 11, "hierro": 14.6, "calcio": 1300.0, "vitamina_a": 600.0, "vitamina_c": 45.0},
+    {"grupo": "nina_mujer_11", "sexo": "mujer", "edad_min": 11, "edad_max": 11, "hierro": 14.0, "calcio": 1300.0, "vitamina_a": 600.0, "vitamina_c": 45.0},
+    {"grupo": "adol_varon_12_13", "sexo": "varon", "edad_min": 12, "edad_max": 13, "hierro": 14.6, "calcio": 1300.0, "vitamina_a": 600.0, "vitamina_c": 45.0},
+    {"grupo": "adol_mujer_12_13", "sexo": "mujer", "edad_min": 12, "edad_max": 13, "hierro": 14.0, "calcio": 1300.0, "vitamina_a": 600.0, "vitamina_c": 45.0},
+    {"grupo": "adol_varon_14", "sexo": "varon", "edad_min": 14, "edad_max": 14, "hierro": 14.6, "calcio": 1300.0, "vitamina_a": 900.0, "vitamina_c": 75.0},
+    {"grupo": "adol_mujer_14", "sexo": "mujer", "edad_min": 14, "edad_max": 14, "hierro": 14.0, "calcio": 1300.0, "vitamina_a": 700.0, "vitamina_c": 65.0},
+    {"grupo": "adol_varon_15_17", "sexo": "varon", "edad_min": 15, "edad_max": 17, "hierro": 18.8, "calcio": 1300.0, "vitamina_a": 900.0, "vitamina_c": 75.0},
+    {"grupo": "adol_mujer_15_17", "sexo": "mujer", "edad_min": 15, "edad_max": 17, "hierro": 31.0, "calcio": 1300.0, "vitamina_a": 700.0, "vitamina_c": 65.0},
+    {"grupo": "joven_varon_18_29", "sexo": "varon", "edad_min": 18, "edad_max": 29, "hierro": 13.7, "calcio": 1000.0, "vitamina_a": 900.0, "vitamina_c": 90.0},
+    {"grupo": "joven_mujer_18_29", "sexo": "mujer", "edad_min": 18, "edad_max": 29, "hierro": 29.4, "calcio": 1000.0, "vitamina_a": 700.0, "vitamina_c": 75.0},
+    {"grupo": "adulto_varon_30_49", "sexo": "varon", "edad_min": 30, "edad_max": 49, "hierro": 13.7, "calcio": 1000.0, "vitamina_a": 900.0, "vitamina_c": 90.0},
+    {"grupo": "adulto_mujer_30_49", "sexo": "mujer", "edad_min": 30, "edad_max": 49, "hierro": 29.4, "calcio": 1000.0, "vitamina_a": 700.0, "vitamina_c": 75.0},
+    {"grupo": "adulto_varon_50_59", "sexo": "varon", "edad_min": 50, "edad_max": 59, "hierro": 13.7, "calcio": 1000.0, "vitamina_a": 900.0, "vitamina_c": 90.0},
+    {"grupo": "adulto_mujer_50_59", "sexo": "mujer", "edad_min": 50, "edad_max": 59, "hierro": 11.3, "calcio": 1200.0, "vitamina_a": 700.0, "vitamina_c": 75.0},
+    {"grupo": "mayor_varon_60", "sexo": "varon", "edad_min": 60, "edad_max": null, "hierro": 13.7, "calcio": 1200.0, "vitamina_a": 900.0, "vitamina_c": 90.0},
+    {"grupo": "mayor_mujer_60", "sexo": "mujer", "edad_min": 60, "edad_max": null, "hierro": 11.3, "calcio": 1200.0, "vitamina_a": 700.0, "vitamina_c": 75.0}
+  ]
+}

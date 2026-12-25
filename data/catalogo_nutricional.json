@@ -866,11 +866,179 @@
  ],
  "requerimientos": [
   {
+   "grupo_etario": "adol_mujer_12_13",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1300.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_mujer_12_13",
+   "nutriente": "hierro",
+   "cantidad_diaria": 14.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_mujer_12_13",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 600.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_mujer_12_13",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 45.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_mujer_14",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1300.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_mujer_14",
+   "nutriente": "hierro",
+   "cantidad_diaria": 14.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_mujer_14",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 700.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_mujer_14",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 65.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_mujer_15_17",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1300.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_mujer_15_17",
+   "nutriente": "hierro",
+   "cantidad_diaria": 31.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_mujer_15_17",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 700.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_mujer_15_17",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 65.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_varon_12_13",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1300.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_varon_12_13",
+   "nutriente": "hierro",
+   "cantidad_diaria": 14.6,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_varon_12_13",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 600.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_varon_12_13",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 45.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_varon_14",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1300.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_varon_14",
+   "nutriente": "hierro",
+   "cantidad_diaria": 14.6,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_varon_14",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 900.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_varon_14",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 75.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_varon_15_17",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1300.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_varon_15_17",
+   "nutriente": "hierro",
+   "cantidad_diaria": 18.8,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_varon_15_17",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 900.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adol_varon_15_17",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 75.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
    "grupo_etario": "adulto_mujer_30_49",
    "nutriente": "calcio",
    "cantidad_diaria": 1000.0,
-   "unidad": "g/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, mg/dia"
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
   },
   {
    "grupo_etario": "adulto_mujer_30_49",
@@ -889,9 +1057,9 @@
   {
    "grupo_etario": "adulto_mujer_30_49",
    "nutriente": "hierro",
-   "cantidad_diaria": 19.6,
-   "unidad": "g/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, biodisponibilidad dietetica moderada 10%"
+   "cantidad_diaria": 29.4,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
   },
   {
    "grupo_etario": "adulto_mujer_30_49",
@@ -911,15 +1079,71 @@
    "grupo_etario": "adulto_mujer_30_49",
    "nutriente": "vitamina_a",
    "cantidad_diaria": 700.0,
-   "unidad": "g/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, ug/dia"
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
   },
   {
    "grupo_etario": "adulto_mujer_30_49",
    "nutriente": "vitamina_c",
    "cantidad_diaria": 75.0,
-   "unidad": "g/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, mg/dia"
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adulto_mujer_50_59",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1200.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adulto_mujer_50_59",
+   "nutriente": "hierro",
+   "cantidad_diaria": 11.3,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adulto_mujer_50_59",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 700.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adulto_mujer_50_59",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 75.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adulto_varon_30_49",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1000.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adulto_varon_30_49",
+   "nutriente": "hierro",
+   "cantidad_diaria": 13.7,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adulto_varon_30_49",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 900.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adulto_varon_30_49",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 90.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
   },
   {
    "grupo_etario": "adulto_varon_30_59",
@@ -978,6 +1202,202 @@
    "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, mg/dia"
   },
   {
+   "grupo_etario": "adulto_varon_50_59",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1000.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adulto_varon_50_59",
+   "nutriente": "hierro",
+   "cantidad_diaria": 13.7,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adulto_varon_50_59",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 900.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "adulto_varon_50_59",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 90.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "joven_mujer_18_29",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1000.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "joven_mujer_18_29",
+   "nutriente": "hierro",
+   "cantidad_diaria": 29.4,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "joven_mujer_18_29",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 700.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "joven_mujer_18_29",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 75.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "joven_varon_18_29",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1000.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "joven_varon_18_29",
+   "nutriente": "hierro",
+   "cantidad_diaria": 13.7,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "joven_varon_18_29",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 900.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "joven_varon_18_29",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 90.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "mayor_mujer_60",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1200.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "mayor_mujer_60",
+   "nutriente": "hierro",
+   "cantidad_diaria": 11.3,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "mayor_mujer_60",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 700.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "mayor_mujer_60",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 75.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "mayor_varon_60",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1200.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "mayor_varon_60",
+   "nutriente": "hierro",
+   "cantidad_diaria": 13.7,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "mayor_varon_60",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 900.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "mayor_varon_60",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 90.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nina_mujer_10",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1300.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nina_mujer_10",
+   "nutriente": "hierro",
+   "cantidad_diaria": 7.2,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nina_mujer_10",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 600.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nina_mujer_10",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 45.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nina_mujer_11",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1300.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nina_mujer_11",
+   "nutriente": "hierro",
+   "cantidad_diaria": 14.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nina_mujer_11",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 600.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nina_mujer_11",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 45.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
    "grupo_etario": "nina_mujer_5",
    "nutriente": "calcio",
    "cantidad_diaria": 800.0,
@@ -1032,6 +1452,174 @@
    "cantidad_diaria": 25.0,
    "unidad": "g/dia",
    "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, mg/dia"
+  },
+  {
+   "grupo_etario": "nino_1_3",
+   "nutriente": "calcio",
+   "cantidad_diaria": 500.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_1_3",
+   "nutriente": "hierro",
+   "cantidad_diaria": 5.8,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_1_3",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 300.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_1_3",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 15.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_4_6",
+   "nutriente": "calcio",
+   "cantidad_diaria": 800.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_4_6",
+   "nutriente": "hierro",
+   "cantidad_diaria": 6.3,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_4_6",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 400.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_4_6",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 25.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_7_8",
+   "nutriente": "calcio",
+   "cantidad_diaria": 800.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_7_8",
+   "nutriente": "hierro",
+   "cantidad_diaria": 8.9,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_7_8",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 400.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_7_8",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 25.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_9",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1300.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_9",
+   "nutriente": "hierro",
+   "cantidad_diaria": 5.6,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_9",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 600.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_9",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 45.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_varon_10",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1300.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_varon_10",
+   "nutriente": "hierro",
+   "cantidad_diaria": 8.6,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_varon_10",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 600.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_varon_10",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 45.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_varon_11",
+   "nutriente": "calcio",
+   "cantidad_diaria": 1300.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_varon_11",
+   "nutriente": "hierro",
+   "cantidad_diaria": 14.6,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_varon_11",
+   "nutriente": "vitamina_a",
+   "cantidad_diaria": 600.0,
+   "unidad": "mcg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
+  },
+  {
+   "grupo_etario": "nino_varon_11",
+   "nutriente": "vitamina_c",
+   "cantidad_diaria": 45.0,
+   "unidad": "mg/dia",
+   "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
   },
   {
    "grupo_etario": "nino_varon_7",
