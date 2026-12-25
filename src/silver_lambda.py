@@ -6,7 +6,8 @@ from datetime import datetime, timezone
 import boto3
 import polars as pl
 
-SALTOS_MAX_PCT = 3.0
+FACTOR_IQR = 1.5
+MIN_MUESTRAS_ATIPICO = 5
 
 
 def cargar_configuracion() -> dict:
@@ -47,25 +48,63 @@ def normalizar_vtex(entrada: dict, cuerpo: bytes, tienda: str) -> list:
     return registros
 
 
-def validar(registros: list) -> tuple:
+def marcar_atipicos(df: pl.DataFrame, factor_iqr: float,
+                    min_muestras: int) -> pl.DataFrame:
+    if df.height < min_muestras:
+        return df.with_columns(pl.lit(False).alias("atipico"))
+    estadisticas = df.group_by("producto_encontrado").agg(
+        pl.col("precio_actual").quantile(0.25).alias("q1"),
+        pl.col("precio_actual").quantile(0.75).alias("q3"),
+        pl.col("precio_actual").count().alias("muestras"),
+    ).with_columns(
+        (pl.col("q1") - factor_iqr * (pl.col("q3") - pl.col("q1")))
+        .alias("piso"),
+        (pl.col("q3") + factor_iqr * (pl.col("q3") - pl.col("q1")))
+        .alias("techo"),
+    )
+    return df.join(
+        estadisticas.select("producto_encontrado", "piso", "techo",
+                            "muestras"),
+        on="producto_encontrado",
+        how="left",
+    ).with_columns(
+        (
+            (pl.col("muestras") >= min_muestras)
+            & (
+                (pl.col("precio_actual") < pl.col("piso"))
+                | (pl.col("precio_actual") > pl.col("techo"))
+            )
+        ).alias("atipico")
+    ).drop("piso", "techo", "muestras")
+
+
+def validar(registros: list, factor_iqr: float = FACTOR_IQR,
+            min_muestras: int = MIN_MUESTRAS_ATIPICO) -> tuple:
     if not registros:
         return pl.DataFrame(), pl.DataFrame()
     df = pl.DataFrame(registros)
     validos = df.filter(
         pl.col("precio_actual").is_not_null()
         & (pl.col("precio_actual") > 0)
-        & pl.col("producto_encontrado").str.strip().str.len().gt(0)
+        & pl.col("producto_encontrado").str.strip_chars().str.len_chars().gt(0)
     )
     cuarentena = df.filter(
         pl.col("precio_actual").is_null()
         | (pl.col("precio_actual") <= 0)
-        | pl.col("producto_encontrado").str.strip().str.len().eq(0)
+        | pl.col("producto_encontrado").str.strip_chars().str.len_chars().eq(0)
     )
+    validos = marcar_atipicos(validos, factor_iqr, min_muestras)
+    atipicos = validos.filter(pl.col("atipico")).drop("atipico")
+    validos = validos.filter(~pl.col("atipico")).drop("atipico")
+    if atipicos.height:
+        cuarentena = pl.concat([cuarentena, atipicos])
     return validos, cuarentena
 
 
 def handler(evento, contexto) -> dict:
     config = cargar_configuracion()
+    factor_iqr = float(config.get("FACTOR_IQR", FACTOR_IQR))
+    min_muestras = int(config.get("MIN_MUESTRAS_ATIPICO", MIN_MUESTRAS_ATIPICO))
     s3 = boto3.client("s3")
     bucket = config["BRONZE_BUCKET"]
     staging = config["STAGING_BUCKET"]
@@ -80,7 +119,7 @@ def handler(evento, contexto) -> dict:
                 json.loads(cuerpo), cuerpo, tienda)
         else:
             continue
-        validos, cuarentena = validar(registros)
+        validos, cuarentena = validar(registros, factor_iqr, min_muestras)
         fecha = datetime.now(timezone.utc).strftime("%Y/%m/%d/%H")
         if len(validos):
             cuerpo_validos = validos.write_parquet()
