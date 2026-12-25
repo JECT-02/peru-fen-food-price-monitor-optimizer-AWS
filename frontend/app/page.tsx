@@ -154,6 +154,9 @@ export default function Planificador() {
     <main>
       <h1>Planificador de canasta semanal</h1>
       <p>{DISCLAIMER}</p>
+      <p>
+        <a href="/dashboard">Ver dashboard de precios</a>
+      </p>
 
       <section>
         <h2>Conversacion</h2>
