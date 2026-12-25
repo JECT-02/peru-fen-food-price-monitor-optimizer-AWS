@@ -14,7 +14,7 @@ Todo el trabajo es local/teorico. Nada de despliegue: credenciales, terraform ap
 
 - [x] 4. Modulo `src/requerimientos.py`: adultos (18+) con Mifflin-St Jeor (peso, estatura, edad, sexo) x factor de actividad PAL (sedentario 1.2, ligero 1.375, moderado 1.55, alto 1.725, propuestos); menores con FAO/WHO/UNU 2004 por tramo de edad y sexo. Salida: requerimiento diario por nutriente MVP.
 - [x] 5. Configuracion versionada de constantes y rangos de seguridad (JSON en el paquete del Lambda): proteina basal 0.8 g/kg, rangos de meta por objetivo (ej. 1.6-2.2 g/kg ganancia muscular), grasa 20-35% de la energia, carbohidratos piso 130 g/dia adultos, techos de seguridad por nutriente. Estado `propuesto`, pendiente de validacion nutricional. Sin inventar valores fuera de la fuente.
-- [ ] 6. Ampliar los requerimientos de micronutrientes mas alla de los 4 grupos actuales de `dbo.requerimiento_diario` (ninos pequenos, adolescentes, adultos mayores), con fuente citada por fila.
+- [ ] 6. Ampliar los requerimientos de micronutrientes mas alla de los 4 grupos actuales de `dbo.requerimiento_diario` (ninos pequenos, adolescentes, adultos mayores), con fuente citada por fila. Avance parcial (rama `f1/datos-referencia`): energia por edad exacta y sexo cargada desde el Anexo 2 del documento CENAN-INS (`dbo.requerimiento_energia_edad`, 264 filas, urbana/rural/nacional con niveles ligera/no ligera) y exportada al catalogo; los micronutrientes por edad siguen sin fuente en el repo (el documento disponible solo cubre energia), la formula Mifflin/Schofield sigue siendo el camino por persona y el uso de la tabla INS requiere decision con nutricionista (ADR).
 - [x] 7. Tests: camino adulto (Mifflin-St Jeor con PAL) y camino menor (banda FAO/WHO/UNU).
 
 ## C. Trigger y validador
@@ -64,7 +64,7 @@ Todo el trabajo es local/teorico. Nada de despliegue: credenciales, terraform ap
 ## J. Datos y pendientes arrastrados (no despliegue)
 
 - [x] 31. Recetario: corregir nombres al canonico del solver (Aj fresco -> Aji fresco, Limn -> Limon, Habanas verdes -> Haba grano verde, Platanos -> Platano, etc.) y expandir de 25 a ~100 recetas; considerar que Leche evaporada, Huevos y Pescado bonito estan excluidos del solver por NULLs de CENAN.
-- [ ] 32. Desperdicio TAFERA (% parte comestible) por fila: sigue pendiente el parseo fiable; documentado, no cargado.
+- [x] 32. Desperdicio TAFERA (% parte comestible) por fila: extraido con pymupdf desde `tafera_medidas.pdf` (914 filas), decisiones verificadas por codigo para los 43 canonicos (`scripts/cargar_desperdicio.py`); 24 alimentos con desperdicio real en `dbo.factor_conversion` y el catalogo; cafe, avena, lechuga y bonito quedan en 0 por ausencia en la tabla de unidades (documentado con fuente).
 - [ ] 33. Revision nutricional formal (gate de F1): formulas, factores de actividad, rangos de meta, pisos y techos de seguridad.
 - [ ] 34. Verificacion de licencia de redistribucion CENAN/INS.
 
