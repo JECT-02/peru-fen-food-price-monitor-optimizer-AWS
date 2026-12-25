@@ -5,6 +5,7 @@ from datetime import date
 from pathlib import Path
 
 import boto3
+from boto3.dynamodb.conditions import Attr
 
 from src.cache_planes import clave_plan, item_cache
 from src.chat_intake import extraer_json, extraer_texto
@@ -125,6 +126,59 @@ def redactar_menu(config: dict, canasta: dict, recetas: list) -> dict | None:
 
 
 def handler(evento, contexto) -> dict:
+    ruta = evento.get("routeKey") or "POST /planes"
+    if ruta == "GET /precios":
+        return precios(evento, contexto)
+    return plan(evento, contexto)
+
+
+def precios(evento, contexto) -> dict:
+    config = cargar_configuracion()
+    dynamodb = boto3.resource("dynamodb")
+    return {
+        "statusCode": 200,
+        "body": json.dumps(listar_precios(dynamodb, config["DYNAMODB_TABLE"])),
+    }
+
+
+def listar_precios(dynamodb, tabla_nombre: str) -> dict:
+    tabla = dynamodb.Table(tabla_nombre)
+    respuesta = tabla.scan(
+        FilterExpression=Attr("pk").begins_with("PRICE#"))
+    grupos = {item["pk"].split("#", 1)[1]: item.get("grupo")
+              for item in tabla.scan(
+                  FilterExpression=Attr("pk").begins_with("NUTRI#")
+              ).get("Items", [])}
+    precios = []
+    for item in respuesta.get("Items", []):
+        alimento = item["pk"].split("#", 1)[1]
+        fecha = (item.get("fecha") or "")[:10]
+        precios.append({
+            "alimento": alimento,
+            "grupo": grupos.get(alimento),
+            "precio_min": _decimal(item.get("precio_min")),
+            "precio_max": _decimal(item.get("precio_max")),
+            "precio_mediana": _decimal(item.get("precio_mediana")),
+            "fecha": fecha,
+            "fuente": item.get("fuente", ""),
+        })
+    fechas = [p["fecha"] for p in precios if p["fecha"]]
+    version_datos = max(fechas) if fechas else None
+    edad = None
+    if version_datos:
+        edad = (date.today() - date.fromisoformat(version_datos)).days
+    return {
+        "version_datos": version_datos,
+        "edad_datos_dias": edad,
+        "precios": sorted(precios, key=lambda p: p["alimento"]),
+    }
+
+
+def _decimal(valor) -> float | None:
+    return float(valor) if valor not in (None, "") else None
+
+
+def plan(evento, contexto) -> dict:
     config = cargar_configuracion()
     cuerpo = json.loads(evento.get("body") or "{}")
     dynamodb = boto3.resource("dynamodb")
