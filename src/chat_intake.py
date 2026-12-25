@@ -1,0 +1,135 @@
+import json
+import re
+from datetime import date
+
+import boto3
+
+from src.quota import cargar_configuracion, contador_quota
+from src.validador_trigger import MENSAJE_FUERA_DE_ALCANCE, validar
+
+MAX_TURNOS = 12
+MAX_MENSAJES_EN_ESTADO = 10
+MODELO_DEFAULT = "deepseek.v3.2"
+
+INSTRUCCIONES = (
+    "Eres el asistente de un planificador de canasta de alimentos para una "
+    "persona en Peru. Tu trabajo es recolectar en conversacion: edad, sexo "
+    "(varon o mujer), peso en kg, estatura en cm, nivel de actividad "
+    "(sedentario, ligero, moderado o alto), objetivo, presupuesto semanal en "
+    "soles, alergias y exclusiones (alimentos o grupos). "
+    "Si la persona reporta embarazo, lactancia o una condicion medica, "
+    "declina con amabilidad y menciona el aviso: " + MENSAJE_FUERA_DE_ALCANCE
+    + " No calcules ni prometas costos, cantidades ni valores nutricionales: "
+    "el optimizador los calcula. Tipos de objetivo permitidos: min_costo, "
+    "max_proteina, max_hierro, max_calcio, max_vitamina_a, max_vitamina_c, "
+    "min_carbohidrato, min_grasa; para objetivos de maximizacion se necesita "
+    "presupuesto. Cada respuesta debe ser solo un objeto JSON con la forma "
+    '{"mensaje": texto natural para el usuario, "trigger": objeto o null}. '
+    "El trigger usa: persona con edad, sexo, peso_kg, estatura_cm y "
+    "actividad; objetivo con tipo; metas como lista de objetos con "
+    "nutriente, operador (>= o <=), valor y base (g_por_kg_peso solo para "
+    "proteina, o absoluto); presupuesto_semanal; alergias; exclusiones; "
+    "dias (1 a 14). Incluye el trigger completo solo cuando tengas todos "
+    "los datos; antes de eso usa trigger null y pregunta lo que falta."
+)
+
+
+def buscar_ruta(objeto, ruta):
+    valor = objeto
+    for paso in ruta:
+        if isinstance(valor, dict):
+            valor = valor.get(paso)
+        elif isinstance(valor, list) and isinstance(paso, int) and len(valor) > paso:
+            valor = valor[paso]
+        else:
+            return None
+    return valor
+
+
+def extraer_texto(respuesta) -> str | None:
+    for ruta in (
+        ("output", "message", "content"),
+        ("choices", 0, "message", "content"),
+        ("content", 0, "text"),
+    ):
+        valor = buscar_ruta(respuesta, ruta)
+        if isinstance(valor, str) and valor.strip():
+            return valor
+    return None
+
+
+def extraer_json(texto: str) -> dict | None:
+    if not texto:
+        return None
+    try:
+        cargado = json.loads(texto)
+        return cargado if isinstance(cargado, dict) else None
+    except json.JSONDecodeError:
+        pass
+    coincidencia = re.search(r"\{.*\}", texto, re.DOTALL)
+    if not coincidencia:
+        return None
+    try:
+        cargado = json.loads(coincidencia.group(0))
+        return cargado if isinstance(cargado, dict) else None
+    except json.JSONDecodeError:
+        return None
+
+
+def invocar_modelo(config: dict, mensajes: list) -> str | None:
+    modelo = config.get("BEDROCK_MODEL_ID") or MODELO_DEFAULT
+    cliente = boto3.client("bedrock-runtime")
+    respuesta = cliente.invoke_model(
+        modelId=modelo,
+        body=json.dumps({"messages": mensajes, "max_tokens": 1000}),
+    )
+    return extraer_texto(json.loads(respuesta["body"].read()))
+
+
+def handler(evento, contexto) -> dict:
+    config = cargar_configuracion()
+    cuerpo = json.loads(evento.get("body") or "{}")
+    estado = cuerpo.get("estado") or {}
+    mensajes = [m for m in estado.get("mensajes", [])
+                if isinstance(m, dict)
+                and m.get("role") in ("user", "assistant")
+                and str(m.get("content", "")).strip()]
+    if len(mensajes) >= MAX_TURNOS:
+        return {"statusCode": 429, "body": json.dumps(
+            {"error": "limite de turnos por conversacion"})}
+    dynamodb = boto3.resource("dynamodb")
+    if not contador_quota(dynamodb, config["DYNAMODB_TABLE"],
+                          date.today().isoformat()):
+        return {"statusCode": 429, "body": json.dumps(
+            {"error": "cupo diario agotado"})}
+    mensajes.append({"role": "user",
+                     "content": str(cuerpo.get("mensaje", ""))})
+    texto = invocar_modelo(
+        config,
+        [{"role": "system", "content": INSTRUCCIONES}] + mensajes,
+    )
+    sobre = extraer_json(texto or "")
+    if isinstance(sobre, dict) and isinstance(sobre.get("mensaje"), str):
+        respuesta = sobre["mensaje"]
+        trigger = (sobre.get("trigger")
+                   if isinstance(sobre.get("trigger"), dict) else None)
+    else:
+        respuesta = texto or "No pude procesar tu mensaje, intenta de nuevo."
+        trigger = None
+    revision = None
+    if trigger is not None:
+        resultado = validar(trigger)
+        revision = {"estado": resultado["estado"]}
+        if "motivo" in resultado:
+            revision["motivo"] = resultado["motivo"]
+        if "clamps" in resultado:
+            revision["clamps"] = resultado["clamps"]
+    mensajes.append({"role": "assistant", "content": respuesta})
+    turnos = sum(1 for m in mensajes if m["role"] == "user")
+    return {"statusCode": 200, "body": json.dumps({
+        "respuesta": respuesta,
+        "trigger": trigger,
+        "revision": revision,
+        "turnos": turnos,
+        "estado": {"mensajes": mensajes[-MAX_MENSAJES_EN_ESTADO:]},
+    })}
