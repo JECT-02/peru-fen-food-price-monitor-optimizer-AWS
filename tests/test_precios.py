@@ -82,6 +82,23 @@ class PruebasPrecios(unittest.TestCase):
         cuerpo = json.loads(respuesta["body"])
         self.assertEqual(cuerpo["precios"], [])
 
+    def test_precio_incluye_cambio_7d_si_existe(self):
+        class TablaConCambio(TablaFalsa):
+            def __init__(self):
+                super().__init__([
+                    {"pk": "PRICE#Tomate", "fecha": "2026-12-25",
+                     "precio_min": "3.00", "precio_max": "3.60",
+                     "precio_mediana": "3.20", "cambio_7d": "0.0521",
+                     "fuente": "gold"},
+                ])
+
+        class DinamicaCambio:
+            def Table(self, nombre):
+                return TablaConCambio()
+
+        datos = listar_precios(DinamicaCambio(), "t")
+        self.assertEqual(datos["precios"][0]["cambio_7d"], 0.0521)
+
     def test_handler_dirige_post_planes(self):
         with patch("src.api_planes.plan",
                    return_value={"statusCode": 200, "body": "{}"}) as fan:

@@ -159,6 +159,7 @@ def listar_precios(dynamodb, tabla_nombre: str) -> dict:
             "precio_min": _decimal(item.get("precio_min")),
             "precio_max": _decimal(item.get("precio_max")),
             "precio_mediana": _decimal(item.get("precio_mediana")),
+            "cambio_7d": _decimal(item.get("cambio_7d")),
             "fecha": fecha,
             "fuente": item.get("fuente", ""),
         })
