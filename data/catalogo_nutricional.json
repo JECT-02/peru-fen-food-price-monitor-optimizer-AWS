@@ -1,6 +1,7 @@
 {
  "fuente_nutricional": "Tablas Peruanas de Composicion de Alimentos, CENAN-INS, 10ma ed. 2017",
  "fuente_requerimientos": "Informe Tecnico CENAN-INS 2013/2015 y FAO/WHO/UNU 2007; grasa y carbohidrato propuestos (pendiente validacion)",
+ "fuente_energia_por_edad": "Anexo 2, Requerimientos de energia para la poblacion peruana, CENAN-INS 2012/2015",
  "alimentos": [
   {
    "id": 1,
@@ -136,7 +137,7 @@
     "vitamina_a": 0.0,
     "vitamina_c": 14.0
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.11,
    "rendimiento_coccion": 1.02,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -156,7 +157,7 @@
     "vitamina_a": 0.0,
     "vitamina_c": 9.0
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.13,
    "rendimiento_coccion": 1.02,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -176,7 +177,7 @@
     "vitamina_a": 0.0,
     "vitamina_c": 8.6
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.13,
    "rendimiento_coccion": 1.03,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -196,7 +197,7 @@
     "vitamina_a": 517.0,
     "vitamina_c": 22.46
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.12,
    "rendimiento_coccion": 1.03,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -216,7 +217,7 @@
     "vitamina_a": 0.0,
     "vitamina_c": 19.08
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.13,
    "rendimiento_coccion": 1.02,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -236,7 +237,7 @@
     "vitamina_a": 5.0,
     "vitamina_c": 11.5
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.02,
    "rendimiento_coccion": 1.05,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -256,7 +257,7 @@
     "vitamina_a": 0.0,
     "vitamina_c": 4.9
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.02,
    "rendimiento_coccion": 1.09,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -276,7 +277,7 @@
     "vitamina_a": 42.0,
     "vitamina_c": 32.5
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.01,
    "rendimiento_coccion": 1.06,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -296,7 +297,7 @@
     "vitamina_a": 1092.0,
     "vitamina_c": 3.23
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.1,
    "rendimiento_coccion": 1.01,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -336,7 +337,7 @@
     "vitamina_a": 68.0,
     "vitamina_c": 5.7
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.14,
    "rendimiento_coccion": 1.14,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -356,7 +357,7 @@
     "vitamina_a": 35.0,
     "vitamina_c": 9.6
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.05,
    "rendimiento_coccion": 0.95,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -376,7 +377,7 @@
     "vitamina_a": 445.0,
     "vitamina_c": 60.0
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.21,
    "rendimiento_coccion": 1.19,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -396,7 +397,7 @@
     "vitamina_a": 0.0,
     "vitamina_c": 9.1
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.09,
    "rendimiento_coccion": 1.01,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -416,7 +417,7 @@
     "vitamina_a": 1.0,
     "vitamina_c": 51.78
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.16,
    "rendimiento_coccion": 1.05,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -456,7 +457,7 @@
     "vitamina_a": 1.0,
     "vitamina_c": 44.2
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.52,
    "rendimiento_coccion": null,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -476,7 +477,7 @@
     "vitamina_a": 22.0,
     "vitamina_c": 7.99
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.25,
    "rendimiento_coccion": 0.99,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -487,16 +488,16 @@
    "nombre": "Espinaca",
    "grupo": "Hortalizas",
    "nutrientes": {
-    "calcio": 80.0,
-    "carbohidrato": 6.3,
-    "grasa": 0.6,
-    "hierro": 4.6,
-    "kcal": 24.0,
-    "proteina": 1.9,
-    "vitamina_a": 469.0,
-    "vitamina_c": 16.4
+    "calcio": null,
+    "carbohidrato": 4.7,
+    "grasa": 1.4,
+    "hierro": 21.29,
+    "kcal": 30.0,
+    "proteina": 4.8,
+    "vitamina_a": 488.0,
+    "vitamina_c": null
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.03,
    "rendimiento_coccion": 2.74,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -516,7 +517,7 @@
     "vitamina_a": 3.0,
     "vitamina_c": 4.3
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.39,
    "rendimiento_coccion": 0.91,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -536,7 +537,7 @@
     "vitamina_a": 2.0,
     "vitamina_c": 1.3
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.05,
    "rendimiento_coccion": 0.9,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -556,7 +557,7 @@
     "vitamina_a": 11.0,
     "vitamina_c": 92.3
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.62,
    "rendimiento_coccion": null,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -576,7 +577,7 @@
     "vitamina_a": 13.0,
     "vitamina_c": 3.82
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.19,
    "rendimiento_coccion": null,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -596,7 +597,7 @@
     "vitamina_a": 38.0,
     "vitamina_c": 24.8
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.15,
    "rendimiento_coccion": null,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -616,7 +617,7 @@
     "vitamina_a": 16.0,
     "vitamina_c": 2.3
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.34,
    "rendimiento_coccion": 1.25,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -656,7 +657,7 @@
     "vitamina_a": 140.0,
     "vitamina_c": null
    },
-   "desperdicio": 0.0,
+   "desperdicio": 0.12,
    "rendimiento_coccion": 1.04,
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
@@ -1087,6 +1088,2648 @@
    "cantidad_diaria": 25.0,
    "unidad": "g/dia",
    "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, mg/dia"
+  }
+ ],
+ "energia_por_edad": [
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "0 m",
+   "edad_meses_min": 0,
+   "edad_meses_max": 0,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 324,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "0 m",
+   "edad_meses_min": 0,
+   "edad_meses_max": 0,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 324,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "0 m",
+   "edad_meses_min": 0,
+   "edad_meses_max": 0,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 324,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "1 m",
+   "edad_meses_min": 1,
+   "edad_meses_max": 1,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 400,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "1 m",
+   "edad_meses_min": 1,
+   "edad_meses_max": 1,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 400,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "1 m",
+   "edad_meses_min": 1,
+   "edad_meses_max": 1,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 400,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "2 m",
+   "edad_meses_min": 2,
+   "edad_meses_max": 2,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 460,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "2 m",
+   "edad_meses_min": 2,
+   "edad_meses_max": 2,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 460,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "2 m",
+   "edad_meses_min": 2,
+   "edad_meses_max": 2,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 460,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "3 m",
+   "edad_meses_min": 3,
+   "edad_meses_max": 3,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 460,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "3 m",
+   "edad_meses_min": 3,
+   "edad_meses_max": 3,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 460,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "3 m",
+   "edad_meses_min": 3,
+   "edad_meses_max": 3,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 460,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "4 m",
+   "edad_meses_min": 4,
+   "edad_meses_max": 4,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 503,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "4 m",
+   "edad_meses_min": 4,
+   "edad_meses_max": 4,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 503,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "4 m",
+   "edad_meses_min": 4,
+   "edad_meses_max": 4,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 503,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "5 m",
+   "edad_meses_min": 5,
+   "edad_meses_max": 5,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 534,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "5 m",
+   "edad_meses_min": 5,
+   "edad_meses_max": 5,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 534,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "5 m",
+   "edad_meses_min": 5,
+   "edad_meses_max": 5,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 534,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "6 m",
+   "edad_meses_min": 6,
+   "edad_meses_max": 6,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 567,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "6 m",
+   "edad_meses_min": 6,
+   "edad_meses_max": 6,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 567,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "6 m",
+   "edad_meses_min": 6,
+   "edad_meses_max": 6,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 567,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "7 m",
+   "edad_meses_min": 7,
+   "edad_meses_max": 7,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 596,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "7 m",
+   "edad_meses_min": 7,
+   "edad_meses_max": 7,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 596,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "7 m",
+   "edad_meses_min": 7,
+   "edad_meses_max": 7,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 596,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "8 m",
+   "edad_meses_min": 8,
+   "edad_meses_max": 8,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 618,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "8 m",
+   "edad_meses_min": 8,
+   "edad_meses_max": 8,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 618,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "8 m",
+   "edad_meses_min": 8,
+   "edad_meses_max": 8,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 618,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "9 m",
+   "edad_meses_min": 9,
+   "edad_meses_max": 9,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 646,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "9 m",
+   "edad_meses_min": 9,
+   "edad_meses_max": 9,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 646,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "9 m",
+   "edad_meses_min": 9,
+   "edad_meses_max": 9,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 646,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "10 m",
+   "edad_meses_min": 10,
+   "edad_meses_max": 10,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 667,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "10 m",
+   "edad_meses_min": 10,
+   "edad_meses_max": 10,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 667,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "10 m",
+   "edad_meses_min": 10,
+   "edad_meses_max": 10,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 667,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "11 m",
+   "edad_meses_min": 11,
+   "edad_meses_max": 11,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 689,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "11 m",
+   "edad_meses_min": 11,
+   "edad_meses_max": 11,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 689,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "11 m",
+   "edad_meses_min": 11,
+   "edad_meses_max": 11,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 689,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "1 año",
+   "edad_meses_min": 12,
+   "edad_meses_max": 23,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 897,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "1 año",
+   "edad_meses_min": 12,
+   "edad_meses_max": 23,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 897,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "1 año",
+   "edad_meses_min": 12,
+   "edad_meses_max": 23,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 897,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "2 años",
+   "edad_meses_min": 24,
+   "edad_meses_max": 35,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1035,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "2 años",
+   "edad_meses_min": 24,
+   "edad_meses_max": 35,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 1035,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "2 años",
+   "edad_meses_min": 24,
+   "edad_meses_max": 35,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1035,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "3 años",
+   "edad_meses_min": 36,
+   "edad_meses_max": 47,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1152,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "3 años",
+   "edad_meses_min": 36,
+   "edad_meses_max": 47,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 1152,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "3 años",
+   "edad_meses_min": 36,
+   "edad_meses_max": 47,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1152,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "4 años",
+   "edad_meses_min": 48,
+   "edad_meses_max": 59,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1265,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "4 años",
+   "edad_meses_min": 48,
+   "edad_meses_max": 59,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 1265,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "4 años",
+   "edad_meses_min": 48,
+   "edad_meses_max": 59,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1265,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "5 años",
+   "edad_meses_min": 60,
+   "edad_meses_max": 71,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1357,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "5 años",
+   "edad_meses_min": 60,
+   "edad_meses_max": 71,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 1357,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "5 años",
+   "edad_meses_min": 60,
+   "edad_meses_max": 71,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1357,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "6 años",
+   "edad_meses_min": 72,
+   "edad_meses_max": 83,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1304,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "6 años",
+   "edad_meses_min": 72,
+   "edad_meses_max": 83,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 1461,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "6 años",
+   "edad_meses_min": 72,
+   "edad_meses_max": 83,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1244,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "7 años",
+   "edad_meses_min": 84,
+   "edad_meses_max": 95,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1405,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "7 años",
+   "edad_meses_min": 84,
+   "edad_meses_max": 95,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 1574,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "7 años",
+   "edad_meses_min": 84,
+   "edad_meses_max": 95,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1340,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "8 años",
+   "edad_meses_min": 96,
+   "edad_meses_max": 107,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1519,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "8 años",
+   "edad_meses_min": 96,
+   "edad_meses_max": 107,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 1702,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "8 años",
+   "edad_meses_min": 96,
+   "edad_meses_max": 107,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1450,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "9 años",
+   "edad_meses_min": 108,
+   "edad_meses_max": 119,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1638,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "9 años",
+   "edad_meses_min": 108,
+   "edad_meses_max": 119,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 1834,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "9 años",
+   "edad_meses_min": 108,
+   "edad_meses_max": 119,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1562,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "10 años",
+   "edad_meses_min": 120,
+   "edad_meses_max": 131,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1771,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "10 años",
+   "edad_meses_min": 120,
+   "edad_meses_max": 131,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 1983,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "10 años",
+   "edad_meses_min": 120,
+   "edad_meses_max": 131,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1689,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "11 años",
+   "edad_meses_min": 132,
+   "edad_meses_max": 143,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1905,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "11 años",
+   "edad_meses_min": 132,
+   "edad_meses_max": 143,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 2134,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "11 años",
+   "edad_meses_min": 132,
+   "edad_meses_max": 143,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1818,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "12 años",
+   "edad_meses_min": 144,
+   "edad_meses_max": 155,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1894,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "12 años",
+   "edad_meses_min": 144,
+   "edad_meses_max": 155,
+   "area": "rural",
+   "nivel_actividad": "ligera",
+   "kcal": 1784,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "12 años",
+   "edad_meses_min": 144,
+   "edad_meses_max": 155,
+   "area": "rural",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2117,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "12 años",
+   "edad_meses_min": 144,
+   "edad_meses_max": 155,
+   "area": "rural",
+   "nivel_actividad": "promedio",
+   "kcal": 1873,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "12 años",
+   "edad_meses_min": 144,
+   "edad_meses_max": 155,
+   "area": "urbana",
+   "nivel_actividad": "ligera",
+   "kcal": 1872,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "12 años",
+   "edad_meses_min": 144,
+   "edad_meses_max": 155,
+   "area": "urbana",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2179,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "12 años",
+   "edad_meses_min": 144,
+   "edad_meses_max": 155,
+   "area": "urbana",
+   "nivel_actividad": "promedio",
+   "kcal": 1903,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "13 años",
+   "edad_meses_min": 156,
+   "edad_meses_max": 167,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1966,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "13 años",
+   "edad_meses_min": 156,
+   "edad_meses_max": 167,
+   "area": "rural",
+   "nivel_actividad": "ligera",
+   "kcal": 1885,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "13 años",
+   "edad_meses_min": 156,
+   "edad_meses_max": 167,
+   "area": "rural",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2239,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "13 años",
+   "edad_meses_min": 156,
+   "edad_meses_max": 167,
+   "area": "rural",
+   "nivel_actividad": "promedio",
+   "kcal": 1979,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "13 años",
+   "edad_meses_min": 156,
+   "edad_meses_max": 167,
+   "area": "urbana",
+   "nivel_actividad": "ligera",
+   "kcal": 1929,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "13 años",
+   "edad_meses_min": 156,
+   "edad_meses_max": 167,
+   "area": "urbana",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2247,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "13 años",
+   "edad_meses_min": 156,
+   "edad_meses_max": 167,
+   "area": "urbana",
+   "nivel_actividad": "promedio",
+   "kcal": 1961,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "14 años",
+   "edad_meses_min": 168,
+   "edad_meses_max": 179,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 2015,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "14 años",
+   "edad_meses_min": 168,
+   "edad_meses_max": 179,
+   "area": "rural",
+   "nivel_actividad": "ligera",
+   "kcal": 1941,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "14 años",
+   "edad_meses_min": 168,
+   "edad_meses_max": 179,
+   "area": "rural",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2305,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "14 años",
+   "edad_meses_min": 168,
+   "edad_meses_max": 179,
+   "area": "rural",
+   "nivel_actividad": "promedio",
+   "kcal": 2038,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "14 años",
+   "edad_meses_min": 168,
+   "edad_meses_max": 179,
+   "area": "urbana",
+   "nivel_actividad": "ligera",
+   "kcal": 1973,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "14 años",
+   "edad_meses_min": 168,
+   "edad_meses_max": 179,
+   "area": "urbana",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2298,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "14 años",
+   "edad_meses_min": 168,
+   "edad_meses_max": 179,
+   "area": "urbana",
+   "nivel_actividad": "promedio",
+   "kcal": 2006,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "15 años",
+   "edad_meses_min": 180,
+   "edad_meses_max": 191,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 2053,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "15 años",
+   "edad_meses_min": 180,
+   "edad_meses_max": 191,
+   "area": "rural",
+   "nivel_actividad": "ligera",
+   "kcal": 1973,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "15 años",
+   "edad_meses_min": 180,
+   "edad_meses_max": 191,
+   "area": "rural",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2345,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "15 años",
+   "edad_meses_min": 180,
+   "edad_meses_max": 191,
+   "area": "rural",
+   "nivel_actividad": "promedio",
+   "kcal": 2072,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "15 años",
+   "edad_meses_min": 180,
+   "edad_meses_max": 191,
+   "area": "urbana",
+   "nivel_actividad": "ligera",
+   "kcal": 2013,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "15 años",
+   "edad_meses_min": 180,
+   "edad_meses_max": 191,
+   "area": "urbana",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2346,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "15 años",
+   "edad_meses_min": 180,
+   "edad_meses_max": 191,
+   "area": "urbana",
+   "nivel_actividad": "promedio",
+   "kcal": 2046,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "16 años",
+   "edad_meses_min": 192,
+   "edad_meses_max": 203,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 2075,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "16 años",
+   "edad_meses_min": 192,
+   "edad_meses_max": 203,
+   "area": "rural",
+   "nivel_actividad": "ligera",
+   "kcal": 1995,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "16 años",
+   "edad_meses_min": 192,
+   "edad_meses_max": 203,
+   "area": "rural",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2372,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "16 años",
+   "edad_meses_min": 192,
+   "edad_meses_max": 203,
+   "area": "rural",
+   "nivel_actividad": "promedio",
+   "kcal": 2096,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "16 años",
+   "edad_meses_min": 192,
+   "edad_meses_max": 203,
+   "area": "urbana",
+   "nivel_actividad": "ligera",
+   "kcal": 2033,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "16 años",
+   "edad_meses_min": 192,
+   "edad_meses_max": 203,
+   "area": "urbana",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2371,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "16 años",
+   "edad_meses_min": 192,
+   "edad_meses_max": 203,
+   "area": "urbana",
+   "nivel_actividad": "promedio",
+   "kcal": 2067,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "17 años",
+   "edad_meses_min": 204,
+   "edad_meses_max": 215,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 2083,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "17 años",
+   "edad_meses_min": 204,
+   "edad_meses_max": 215,
+   "area": "rural",
+   "nivel_actividad": "ligera",
+   "kcal": 2011,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "17 años",
+   "edad_meses_min": 204,
+   "edad_meses_max": 215,
+   "area": "rural",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2393,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "17 años",
+   "edad_meses_min": 204,
+   "edad_meses_max": 215,
+   "area": "rural",
+   "nivel_actividad": "promedio",
+   "kcal": 2113,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "17 años",
+   "edad_meses_min": 204,
+   "edad_meses_max": 215,
+   "area": "urbana",
+   "nivel_actividad": "ligera",
+   "kcal": 2038,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "17 años",
+   "edad_meses_min": 204,
+   "edad_meses_max": 215,
+   "area": "urbana",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2377,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "17 años",
+   "edad_meses_min": 204,
+   "edad_meses_max": 215,
+   "area": "urbana",
+   "nivel_actividad": "promedio",
+   "kcal": 2072,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "18 a 29 años",
+   "edad_meses_min": 216,
+   "edad_meses_max": 359,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 2045,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "18 a 29 años",
+   "edad_meses_min": 216,
+   "edad_meses_max": 359,
+   "area": "rural",
+   "nivel_actividad": "ligera",
+   "kcal": 2024,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "18 a 29 años",
+   "edad_meses_min": 216,
+   "edad_meses_max": 359,
+   "area": "rural",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2393,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "18 a 29 años",
+   "edad_meses_min": 216,
+   "edad_meses_max": 359,
+   "area": "rural",
+   "nivel_actividad": "promedio",
+   "kcal": 2154,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "18 a 29 años",
+   "edad_meses_min": 216,
+   "edad_meses_max": 359,
+   "area": "urbana",
+   "nivel_actividad": "ligera",
+   "kcal": 1948,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "18 a 29 años",
+   "edad_meses_min": 216,
+   "edad_meses_max": 359,
+   "area": "urbana",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2325,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "18 a 29 años",
+   "edad_meses_min": 216,
+   "edad_meses_max": 359,
+   "area": "urbana",
+   "nivel_actividad": "promedio",
+   "kcal": 2003,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "30 a 59 años",
+   "edad_meses_min": 360,
+   "edad_meses_max": 719,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 2080,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "30 a 59 años",
+   "edad_meses_min": 360,
+   "edad_meses_max": 719,
+   "area": "rural",
+   "nivel_actividad": "ligera",
+   "kcal": 2056,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "30 a 59 años",
+   "edad_meses_min": 360,
+   "edad_meses_max": 719,
+   "area": "rural",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2429,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "30 a 59 años",
+   "edad_meses_min": 360,
+   "edad_meses_max": 719,
+   "area": "rural",
+   "nivel_actividad": "promedio",
+   "kcal": 2217,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "30 a 59 años",
+   "edad_meses_min": 360,
+   "edad_meses_max": 719,
+   "area": "urbana",
+   "nivel_actividad": "ligera",
+   "kcal": 1950,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "30 a 59 años",
+   "edad_meses_min": 360,
+   "edad_meses_max": 719,
+   "area": "urbana",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2327,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "30 a 59 años",
+   "edad_meses_min": 360,
+   "edad_meses_max": 719,
+   "area": "urbana",
+   "nivel_actividad": "promedio",
+   "kcal": 2028,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "60 a + años",
+   "edad_meses_min": 720,
+   "edad_meses_max": null,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1898,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "60 a + años",
+   "edad_meses_min": 720,
+   "edad_meses_max": null,
+   "area": "rural",
+   "nivel_actividad": "ligera",
+   "kcal": 1897,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "60 a + años",
+   "edad_meses_min": 720,
+   "edad_meses_max": null,
+   "area": "rural",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2241,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "60 a + años",
+   "edad_meses_min": 720,
+   "edad_meses_max": null,
+   "area": "rural",
+   "nivel_actividad": "promedio",
+   "kcal": 2025,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "60 a + años",
+   "edad_meses_min": 720,
+   "edad_meses_max": null,
+   "area": "urbana",
+   "nivel_actividad": "ligera",
+   "kcal": 1800,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "60 a + años",
+   "edad_meses_min": 720,
+   "edad_meses_max": null,
+   "area": "urbana",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2148,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "mujer",
+   "edad_etiqueta": "60 a + años",
+   "edad_meses_min": 720,
+   "edad_meses_max": null,
+   "area": "urbana",
+   "nivel_actividad": "promedio",
+   "kcal": 1849,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "0 m",
+   "edad_meses_min": 0,
+   "edad_meses_max": 0,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 369,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "0 m",
+   "edad_meses_min": 0,
+   "edad_meses_max": 0,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 369,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "0 m",
+   "edad_meses_min": 0,
+   "edad_meses_max": 0,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 369,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "1 m",
+   "edad_meses_min": 1,
+   "edad_meses_max": 1,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 445,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "1 m",
+   "edad_meses_min": 1,
+   "edad_meses_max": 1,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 445,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "1 m",
+   "edad_meses_min": 1,
+   "edad_meses_max": 1,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 445,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "2 m",
+   "edad_meses_min": 2,
+   "edad_meses_max": 2,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 503,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "2 m",
+   "edad_meses_min": 2,
+   "edad_meses_max": 2,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 503,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "2 m",
+   "edad_meses_min": 2,
+   "edad_meses_max": 2,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 503,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "3 m",
+   "edad_meses_min": 3,
+   "edad_meses_max": 3,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 492,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "3 m",
+   "edad_meses_min": 3,
+   "edad_meses_max": 3,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 492,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "3 m",
+   "edad_meses_min": 3,
+   "edad_meses_max": 3,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 492,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "4 m",
+   "edad_meses_min": 4,
+   "edad_meses_max": 4,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 545,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "4 m",
+   "edad_meses_min": 4,
+   "edad_meses_max": 4,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 545,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "4 m",
+   "edad_meses_min": 4,
+   "edad_meses_max": 4,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 545,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "5 m",
+   "edad_meses_min": 5,
+   "edad_meses_max": 5,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 581,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "5 m",
+   "edad_meses_min": 5,
+   "edad_meses_max": 5,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 581,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "5 m",
+   "edad_meses_min": 5,
+   "edad_meses_max": 5,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 581,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "6 m",
+   "edad_meses_min": 6,
+   "edad_meses_max": 6,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 618,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "6 m",
+   "edad_meses_min": 6,
+   "edad_meses_max": 6,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 618,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "6 m",
+   "edad_meses_min": 6,
+   "edad_meses_max": 6,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 618,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "7 m",
+   "edad_meses_min": 7,
+   "edad_meses_max": 7,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 651,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "7 m",
+   "edad_meses_min": 7,
+   "edad_meses_max": 7,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 651,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "7 m",
+   "edad_meses_min": 7,
+   "edad_meses_max": 7,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 651,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "8 m",
+   "edad_meses_min": 8,
+   "edad_meses_max": 8,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 679,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "8 m",
+   "edad_meses_min": 8,
+   "edad_meses_max": 8,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 679,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "8 m",
+   "edad_meses_min": 8,
+   "edad_meses_max": 8,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 679,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "9 m",
+   "edad_meses_min": 9,
+   "edad_meses_max": 9,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 712,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "9 m",
+   "edad_meses_min": 9,
+   "edad_meses_max": 9,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 712,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "9 m",
+   "edad_meses_min": 9,
+   "edad_meses_max": 9,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 712,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "10 m",
+   "edad_meses_min": 10,
+   "edad_meses_max": 10,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 731,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "10 m",
+   "edad_meses_min": 10,
+   "edad_meses_max": 10,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 731,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "10 m",
+   "edad_meses_min": 10,
+   "edad_meses_max": 10,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 731,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "11 m",
+   "edad_meses_min": 11,
+   "edad_meses_max": 11,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 754,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "11 m",
+   "edad_meses_min": 11,
+   "edad_meses_max": 11,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 754,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "11 m",
+   "edad_meses_min": 11,
+   "edad_meses_max": 11,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 754,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "1 año",
+   "edad_meses_min": 12,
+   "edad_meses_max": 23,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 982,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "1 año",
+   "edad_meses_min": 12,
+   "edad_meses_max": 23,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 982,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "1 año",
+   "edad_meses_min": 12,
+   "edad_meses_max": 23,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 982,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "2 años",
+   "edad_meses_min": 24,
+   "edad_meses_max": 35,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1120,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "2 años",
+   "edad_meses_min": 24,
+   "edad_meses_max": 35,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 1120,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "2 años",
+   "edad_meses_min": 24,
+   "edad_meses_max": 35,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1120,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "3 años",
+   "edad_meses_min": 36,
+   "edad_meses_max": 47,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1233,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "3 años",
+   "edad_meses_min": 36,
+   "edad_meses_max": 47,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 1233,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "3 años",
+   "edad_meses_min": 36,
+   "edad_meses_max": 47,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1233,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "4 años",
+   "edad_meses_min": 48,
+   "edad_meses_max": 59,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1344,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "4 años",
+   "edad_meses_min": 48,
+   "edad_meses_max": 59,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 1344,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "4 años",
+   "edad_meses_min": 48,
+   "edad_meses_max": 59,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1344,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "5 años",
+   "edad_meses_min": 60,
+   "edad_meses_max": 71,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1456,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "5 años",
+   "edad_meses_min": 60,
+   "edad_meses_max": 71,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 1456,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "5 años",
+   "edad_meses_min": 60,
+   "edad_meses_max": 71,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1456,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "6 años",
+   "edad_meses_min": 72,
+   "edad_meses_max": 83,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1406,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "6 años",
+   "edad_meses_min": 72,
+   "edad_meses_max": 83,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 1576,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "6 años",
+   "edad_meses_min": 72,
+   "edad_meses_max": 83,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1341,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "7 años",
+   "edad_meses_min": 84,
+   "edad_meses_max": 95,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1518,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "7 años",
+   "edad_meses_min": 84,
+   "edad_meses_max": 95,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 1701,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "7 años",
+   "edad_meses_min": 84,
+   "edad_meses_max": 95,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1448,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "8 años",
+   "edad_meses_min": 96,
+   "edad_meses_max": 107,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1638,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "8 años",
+   "edad_meses_min": 96,
+   "edad_meses_max": 107,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 1835,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "8 años",
+   "edad_meses_min": 96,
+   "edad_meses_max": 107,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1562,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "9 años",
+   "edad_meses_min": 108,
+   "edad_meses_max": 119,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1761,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "9 años",
+   "edad_meses_min": 108,
+   "edad_meses_max": 119,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 1973,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "9 años",
+   "edad_meses_min": 108,
+   "edad_meses_max": 119,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1680,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "10 años",
+   "edad_meses_min": 120,
+   "edad_meses_max": 131,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 1902,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "10 años",
+   "edad_meses_min": 120,
+   "edad_meses_max": 131,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 2131,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "10 años",
+   "edad_meses_min": 120,
+   "edad_meses_max": 131,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1815,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "11 años",
+   "edad_meses_min": 132,
+   "edad_meses_max": 143,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 2055,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "11 años",
+   "edad_meses_min": 132,
+   "edad_meses_max": 143,
+   "area": "rural",
+   "nivel_actividad": null,
+   "kcal": 2302,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "11 años",
+   "edad_meses_min": 132,
+   "edad_meses_max": 143,
+   "area": "urbana",
+   "nivel_actividad": null,
+   "kcal": 1961,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "12 años",
+   "edad_meses_min": 144,
+   "edad_meses_max": 155,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 2139,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "12 años",
+   "edad_meses_min": 144,
+   "edad_meses_max": 155,
+   "area": "rural",
+   "nivel_actividad": "ligera",
+   "kcal": 1890,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "12 años",
+   "edad_meses_min": 144,
+   "edad_meses_max": 155,
+   "area": "rural",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2289,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "12 años",
+   "edad_meses_min": 144,
+   "edad_meses_max": 155,
+   "area": "rural",
+   "nivel_actividad": "promedio",
+   "kcal": 2071,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "12 años",
+   "edad_meses_min": 144,
+   "edad_meses_max": 155,
+   "area": "urbana",
+   "nivel_actividad": "ligera",
+   "kcal": 2057,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "12 años",
+   "edad_meses_min": 144,
+   "edad_meses_max": 155,
+   "area": "urbana",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2443,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "12 años",
+   "edad_meses_min": 144,
+   "edad_meses_max": 155,
+   "area": "urbana",
+   "nivel_actividad": "promedio",
+   "kcal": 2165,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "13 años",
+   "edad_meses_min": 156,
+   "edad_meses_max": 167,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 2338,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "13 años",
+   "edad_meses_min": 156,
+   "edad_meses_max": 167,
+   "area": "rural",
+   "nivel_actividad": "ligera",
+   "kcal": 2061,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "13 años",
+   "edad_meses_min": 156,
+   "edad_meses_max": 167,
+   "area": "rural",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2496,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "13 años",
+   "edad_meses_min": 156,
+   "edad_meses_max": 167,
+   "area": "rural",
+   "nivel_actividad": "promedio",
+   "kcal": 2258,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "13 años",
+   "edad_meses_min": 156,
+   "edad_meses_max": 167,
+   "area": "urbana",
+   "nivel_actividad": "ligera",
+   "kcal": 2251,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "13 años",
+   "edad_meses_min": 156,
+   "edad_meses_max": 167,
+   "area": "urbana",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2673,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "13 años",
+   "edad_meses_min": 156,
+   "edad_meses_max": 167,
+   "area": "urbana",
+   "nivel_actividad": "promedio",
+   "kcal": 2369,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "14 años",
+   "edad_meses_min": 168,
+   "edad_meses_max": 179,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 2515,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "14 años",
+   "edad_meses_min": 168,
+   "edad_meses_max": 179,
+   "area": "rural",
+   "nivel_actividad": "ligera",
+   "kcal": 2277,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "14 años",
+   "edad_meses_min": 168,
+   "edad_meses_max": 179,
+   "area": "rural",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2759,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "14 años",
+   "edad_meses_min": 168,
+   "edad_meses_max": 179,
+   "area": "rural",
+   "nivel_actividad": "promedio",
+   "kcal": 2496,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "14 años",
+   "edad_meses_min": 168,
+   "edad_meses_max": 179,
+   "area": "urbana",
+   "nivel_actividad": "ligera",
+   "kcal": 2396,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "14 años",
+   "edad_meses_min": 168,
+   "edad_meses_max": 179,
+   "area": "urbana",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2846,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "14 años",
+   "edad_meses_min": 168,
+   "edad_meses_max": 179,
+   "area": "urbana",
+   "nivel_actividad": "promedio",
+   "kcal": 2522,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "15 años",
+   "edad_meses_min": 180,
+   "edad_meses_max": 191,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 2660,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "15 años",
+   "edad_meses_min": 180,
+   "edad_meses_max": 191,
+   "area": "rural",
+   "nivel_actividad": "ligera",
+   "kcal": 2417,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "15 años",
+   "edad_meses_min": 180,
+   "edad_meses_max": 191,
+   "area": "rural",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2929,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "15 años",
+   "edad_meses_min": 180,
+   "edad_meses_max": 191,
+   "area": "rural",
+   "nivel_actividad": "promedio",
+   "kcal": 2649,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "15 años",
+   "edad_meses_min": 180,
+   "edad_meses_max": 191,
+   "area": "urbana",
+   "nivel_actividad": "ligera",
+   "kcal": 2531,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "15 años",
+   "edad_meses_min": 180,
+   "edad_meses_max": 191,
+   "area": "urbana",
+   "nivel_actividad": "no_ligera",
+   "kcal": 3008,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "15 años",
+   "edad_meses_min": 180,
+   "edad_meses_max": 191,
+   "area": "urbana",
+   "nivel_actividad": "promedio",
+   "kcal": 2665,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "16 años",
+   "edad_meses_min": 192,
+   "edad_meses_max": 203,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 2739,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "16 años",
+   "edad_meses_min": 192,
+   "edad_meses_max": 203,
+   "area": "rural",
+   "nivel_actividad": "ligera",
+   "kcal": 2521,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "16 años",
+   "edad_meses_min": 192,
+   "edad_meses_max": 203,
+   "area": "rural",
+   "nivel_actividad": "no_ligera",
+   "kcal": 3057,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "16 años",
+   "edad_meses_min": 192,
+   "edad_meses_max": 203,
+   "area": "rural",
+   "nivel_actividad": "promedio",
+   "kcal": 2764,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "16 años",
+   "edad_meses_min": 192,
+   "edad_meses_max": 203,
+   "area": "urbana",
+   "nivel_actividad": "ligera",
+   "kcal": 2592,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "16 años",
+   "edad_meses_min": 192,
+   "edad_meses_max": 203,
+   "area": "urbana",
+   "nivel_actividad": "no_ligera",
+   "kcal": 3081,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "16 años",
+   "edad_meses_min": 192,
+   "edad_meses_max": 203,
+   "area": "urbana",
+   "nivel_actividad": "promedio",
+   "kcal": 2729,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "17 años",
+   "edad_meses_min": 204,
+   "edad_meses_max": 215,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 2817,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "17 años",
+   "edad_meses_min": 204,
+   "edad_meses_max": 215,
+   "area": "rural",
+   "nivel_actividad": "ligera",
+   "kcal": 2581,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "17 años",
+   "edad_meses_min": 204,
+   "edad_meses_max": 215,
+   "area": "rural",
+   "nivel_actividad": "no_ligera",
+   "kcal": 3132,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "17 años",
+   "edad_meses_min": 204,
+   "edad_meses_max": 215,
+   "area": "rural",
+   "nivel_actividad": "promedio",
+   "kcal": 2831,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "17 años",
+   "edad_meses_min": 204,
+   "edad_meses_max": 215,
+   "area": "urbana",
+   "nivel_actividad": "ligera",
+   "kcal": 2670,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "17 años",
+   "edad_meses_min": 204,
+   "edad_meses_max": 215,
+   "area": "urbana",
+   "nivel_actividad": "no_ligera",
+   "kcal": 3176,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "17 años",
+   "edad_meses_min": 204,
+   "edad_meses_max": 215,
+   "area": "urbana",
+   "nivel_actividad": "promedio",
+   "kcal": 2812,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "18 a 29 años",
+   "edad_meses_min": 216,
+   "edad_meses_max": 359,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 2689,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "18 a 29 años",
+   "edad_meses_min": 216,
+   "edad_meses_max": 359,
+   "area": "rural",
+   "nivel_actividad": "ligera",
+   "kcal": 2584,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "18 a 29 años",
+   "edad_meses_min": 216,
+   "edad_meses_max": 359,
+   "area": "rural",
+   "nivel_actividad": "no_ligera",
+   "kcal": 3053,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "18 a 29 años",
+   "edad_meses_min": 216,
+   "edad_meses_max": 359,
+   "area": "rural",
+   "nivel_actividad": "promedio",
+   "kcal": 2871,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "18 a 29 años",
+   "edad_meses_min": 216,
+   "edad_meses_max": 359,
+   "area": "urbana",
+   "nivel_actividad": "ligera",
+   "kcal": 2488,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "18 a 29 años",
+   "edad_meses_min": 216,
+   "edad_meses_max": 359,
+   "area": "urbana",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2969,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "18 a 29 años",
+   "edad_meses_min": 216,
+   "edad_meses_max": 359,
+   "area": "urbana",
+   "nivel_actividad": "promedio",
+   "kcal": 2620,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "30 a 59 años",
+   "edad_meses_min": 360,
+   "edad_meses_max": 719,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 2634,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "30 a 59 años",
+   "edad_meses_min": 360,
+   "edad_meses_max": 719,
+   "area": "rural",
+   "nivel_actividad": "ligera",
+   "kcal": 2523,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "30 a 59 años",
+   "edad_meses_min": 360,
+   "edad_meses_max": 719,
+   "area": "rural",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2981,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "30 a 59 años",
+   "edad_meses_min": 360,
+   "edad_meses_max": 719,
+   "area": "rural",
+   "nivel_actividad": "promedio",
+   "kcal": 2836,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "30 a 59 años",
+   "edad_meses_min": 360,
+   "edad_meses_max": 719,
+   "area": "urbana",
+   "nivel_actividad": "ligera",
+   "kcal": 2416,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "30 a 59 años",
+   "edad_meses_min": 360,
+   "edad_meses_max": 719,
+   "area": "urbana",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2883,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "30 a 59 años",
+   "edad_meses_min": 360,
+   "edad_meses_max": 719,
+   "area": "urbana",
+   "nivel_actividad": "promedio",
+   "kcal": 2557,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "60 a + años",
+   "edad_meses_min": 720,
+   "edad_meses_max": null,
+   "area": "nacional",
+   "nivel_actividad": null,
+   "kcal": 2266,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "60 a + años",
+   "edad_meses_min": 720,
+   "edad_meses_max": null,
+   "area": "rural",
+   "nivel_actividad": "ligera",
+   "kcal": 2181,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "60 a + años",
+   "edad_meses_min": 720,
+   "edad_meses_max": null,
+   "area": "rural",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2578,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "60 a + años",
+   "edad_meses_min": 720,
+   "edad_meses_max": null,
+   "area": "rural",
+   "nivel_actividad": "promedio",
+   "kcal": 2433,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "60 a + años",
+   "edad_meses_min": 720,
+   "edad_meses_max": null,
+   "area": "urbana",
+   "nivel_actividad": "ligera",
+   "kcal": 2103,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "60 a + años",
+   "edad_meses_min": 720,
+   "edad_meses_max": null,
+   "area": "urbana",
+   "nivel_actividad": "no_ligera",
+   "kcal": 2510,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
+  },
+  {
+   "sexo": "varon",
+   "edad_etiqueta": "60 a + años",
+   "edad_meses_min": 720,
+   "edad_meses_max": null,
+   "area": "urbana",
+   "nivel_actividad": "promedio",
+   "kcal": 2202,
+   "fuente": "Anexo 2, Requerimientos de energia para la poblacion peruana segun grupos de edad, sexo y area geografica, CENAN-INS 2012/2015"
   }
  ]
 }
