@@ -68,6 +68,13 @@ Todo el trabajo es local/teorico. Nada de despliegue: credenciales, terraform ap
 - [ ] 33. Revision nutricional formal (gate de F1): formulas, factores de actividad, rangos de meta, pisos y techos de seguridad.
 - [ ] 34. Verificacion de licencia de redistribucion CENAN/INS.
 
+## K. Correcciones del pipeline F2 (rama `f2/cambios-gold`)
+
+- [x] 35. SQL del lakehouse dividido en enunciados ejecutables (`sql/silver_ddl.sql`, `silver_merge.sql`, `gold_ddl.sql`, `gold_limpieza.sql`, `gold.sql`, `carga_dynamodb.sql`); Gold ahora reconstruye el historial completo con `cambio_7d`, `cambio_30d`, `varianza_movil` e `indice_semanal` calculados con funciones de ventana (antes era INSERT acumulativo con duplicados y cambios nulos). `brecha_mayorista_min` queda nula pendiente de tabla de mapeo en el lakehouse (item abierto).
+- [x] 36. ASL del pipeline completo: paso `ProcesarSilver` (el Lambda Silver ahora lista las particiones de Bronze del dia si no recibe llaves), pasos Athena `LimpiarGold`/`ConstruirGold`, `ConsultarGold` con `ResultSelector` que captura el `QueryExecutionId` para el cargador (antes `$.queryExecutionId` nunca se definia), y `FalloPipeline` a SNS en cada estado.
+- [x] 37. Terraform: `templatefile` inyecta el SQL desde `sql/`; los schedules ya no requieren el mapa `consultas` (que no existia); `aws_eventbridge_rule` corregido a `aws_cloudwatch_event_rule` (provider 5.x); `terraform validate` pasa por primera vez.
+- [x] 38. Cargador DynamoDB: lleva `cambio_7d`/`cambio_30d` cuando existen y `fuente` por defecto `gold`; corregido bug latente de `col["Label"]` tras el zip (nunca habia corrido contra AWS). El endpoint `GET /precios` expone el cambio semanal y el dashboard muestra "Mayores alzas de la semana".
+
 ## Puntos que solo el usuario puede ejecutar o aprobar
 
 - Mergear las ramas en GitHub (secciones A) o dar la orden.
