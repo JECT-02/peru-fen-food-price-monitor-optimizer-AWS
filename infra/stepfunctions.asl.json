@@ -84,6 +84,22 @@
           "Next": "FalloPipeline"
         }
       ],
+      "Next": "EjecutarMergeMayorista"
+    },
+    "EjecutarMergeMayorista": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": "${silver_merge_mayorista_sql}",
+        "WorkGroup.$": "$.athena.workgroup"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "FalloPipeline"
+        }
+      ],
       "Next": "LimpiarGold"
     },
     "LimpiarGold": {

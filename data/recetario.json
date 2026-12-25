@@ -146,15 +146,6 @@
    "pasos": "Sancochar vainitas; mezclar con tomate y aderezo."
   },
   {
-   "nombre": "Espinaca salteada con ajo",
-   "ingredientes": {
-    "Espinaca": 400,
-    "Ajo": 10,
-    "Aceite vegetal": 20
-   },
-   "pasos": "Saltar espinaca con ajo; servir de guarnicin."
-  },
-  {
    "nombre": "Manzana asada con canela",
    "ingredientes": {
     "Manzana": 500,
@@ -196,13 +187,936 @@
    "pasos": "Cocinar al vapor; servir como guarnicin."
   },
   {
-   "nombre": "Espinaca al ajo",
+   "nombre": "Quinua con camote",
    "ingredientes": {
-    "Espinaca": 300,
-    "Aceite vegetal": 30,
-    "Ajo": 10
-   },
-   "pasos": "Mezclar espinaca picada con huevo; cuajar en sartn."
+    "Quinua": 250,
+    "Camote": 400,
+    "Aceite vegetal": 20,
+    "Azucar comercial": 30
+   }
+  },
+  {
+   "nombre": "Avena con platano",
+   "ingredientes": {
+    "Avena": 200,
+    "Platano": 300,
+    "Azucar comercial": 40
+   }
+  },
+  {
+   "nombre": "Quinua con manzana",
+   "ingredientes": {
+    "Quinua": 250,
+    "Manzana": 300,
+    "Azucar comercial": 30
+   }
+  },
+  {
+   "nombre": "Pan con queso y palta",
+   "ingredientes": {
+    "Pan frances": 350,
+    "Queso fresco": 200,
+    "Palta fuerte": 150
+   }
+  },
+  {
+   "nombre": "Mazamorra de camote",
+   "ingredientes": {
+    "Camote": 600,
+    "Azucar comercial": 80,
+    "Avena": 60
+   }
+  },
+  {
+   "nombre": "Platano frito con queso",
+   "ingredientes": {
+    "Platano": 400,
+    "Queso fresco": 150,
+    "Aceite vegetal": 30
+   }
+  },
+  {
+   "nombre": "Quinua con naranja",
+   "ingredientes": {
+    "Quinua": 250,
+    "Naranja": 400,
+    "Azucar comercial": 30
+   }
+  },
+  {
+   "nombre": "Cafe con pan y mango",
+   "ingredientes": {
+    "Cafe": 25,
+    "Pan frances": 300,
+    "Mango": 300
+   }
+  },
+  {
+   "nombre": "Naranja con galletas de avena",
+   "ingredientes": {
+    "Naranja": 400,
+    "Avena": 150,
+    "Azucar comercial": 50,
+    "Aceite vegetal": 30
+   }
+  },
+  {
+   "nombre": "Palta con tomate y pan",
+   "ingredientes": {
+    "Palta fuerte": 200,
+    "Tomate": 150,
+    "Pan frances": 350,
+    "Aceite vegetal": 15
+   }
+  },
+  {
+   "nombre": "Sopa de garbanzos",
+   "ingredientes": {
+    "Garbanzo": 400,
+    "Cebolla de cabeza": 150,
+    "Zanahoria": 200,
+    "Ajo": 15,
+    "Aceite vegetal": 30
+   }
+  },
+  {
+   "nombre": "Sopa de habas verdes",
+   "ingredientes": {
+    "Haba grano verde": 400,
+    "Papa blanca": 400,
+    "Cebolla de cabeza": 150,
+    "Ajo": 10,
+    "Aceite vegetal": 30
+   }
+  },
+  {
+   "nombre": "Sopa criolla de fideos",
+   "ingredientes": {
+    "Fideos tallarin": 300,
+    "Tomate": 200,
+    "Cebolla de cabeza": 150,
+    "Aji fresco": 20,
+    "Ajo": 10,
+    "Aceite vegetal": 30
+   }
+  },
+  {
+   "nombre": "Chupe de zapallo con queso",
+   "ingredientes": {
+    "Zapallo macre": 500,
+    "Papa amarilla": 300,
+    "Queso fresco": 150,
+    "Cebolla de cabeza": 100,
+    "Lechuga": 100
+   }
+  },
+  {
+   "nombre": "Sopa de olluco con aji",
+   "ingredientes": {
+    "Olluco": 500,
+    "Cebolla de cabeza": 100,
+    "Aji fresco": 20,
+    "Ajo": 10,
+    "Aceite vegetal": 25
+   }
+  },
+  {
+   "nombre": "Sopa de lentejas con camote",
+   "ingredientes": {
+    "Lenteja": 400,
+    "Camote": 300,
+    "Cebolla de cabeza": 150,
+    "Ajo": 15,
+    "Aceite vegetal": 30
+   }
+  },
+  {
+   "nombre": "Crema de zanahoria con quinua",
+   "ingredientes": {
+    "Zanahoria": 500,
+    "Quinua": 150,
+    "Cebolla de cabeza": 100,
+    "Aceite vegetal": 25
+   }
+  },
+  {
+   "nombre": "Sopa de arroz y vainitas",
+   "ingredientes": {
+    "Arroz grano blanco": 200,
+    "Vainita": 300,
+    "Cebolla de cabeza": 100,
+    "Ajo": 10,
+    "Aceite vegetal": 25
+   }
+  },
+  {
+   "nombre": "Crema de apio con papa",
+   "ingredientes": {
+    "Apio": 300,
+    "Papa blanca": 300,
+    "Cebolla de cabeza": 100,
+    "Aceite vegetal": 25
+   }
+  },
+  {
+   "nombre": "Arroz con pollo criollo",
+   "ingredientes": {
+    "Arroz grano blanco": 500,
+    "Pollo eviscerado": 600,
+    "Cebolla de cabeza": 150,
+    "Tomate": 200,
+    "Aji fresco": 30,
+    "Arveja grano verde": 100,
+    "Aceite vegetal": 50
+   }
+  },
+  {
+   "nombre": "Seco de pollo con yuca",
+   "ingredientes": {
+    "Pollo eviscerado": 700,
+    "Yuca": 500,
+    "Cebolla de cabeza": 150,
+    "Aji fresco": 40,
+    "Ajo": 20,
+    "Limon": 40,
+    "Aceite vegetal": 50
+   }
+  },
+  {
+   "nombre": "Aji de gallina sin leche",
+   "ingredientes": {
+    "Pollo eviscerado": 600,
+    "Pan frances": 200,
+    "Cebolla de cabeza": 150,
+    "Aji fresco": 50,
+    "Ajo": 15,
+    "Papa blanca": 500,
+    "Aceite vegetal": 50
+   }
+  },
+  {
+   "nombre": "Escabeche de pollo",
+   "ingredientes": {
+    "Pollo eviscerado": 600,
+    "Cebolla de cabeza": 250,
+    "Aji fresco": 30,
+    "Zanahoria": 200,
+    "Limon": 50,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Picante de camote con queso",
+   "ingredientes": {
+    "Camote": 600,
+    "Queso fresco": 200,
+    "Aji fresco": 40,
+    "Cebolla de cabeza": 100,
+    "Ajo": 10,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Papa a la huancaina con choclo",
+   "ingredientes": {
+    "Papa amarilla": 800,
+    "Queso fresco": 200,
+    "Aji fresco": 40,
+    "Choclo": 300,
+    "Limon": 30
+   }
+  },
+  {
+   "nombre": "Causa de palta",
+   "ingredientes": {
+    "Papa amarilla": 800,
+    "Palta fuerte": 200,
+    "Limon": 60,
+    "Aji fresco": 20,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Papa rellena de arveja",
+   "ingredientes": {
+    "Papa amarilla": 800,
+    "Arveja grano verde": 200,
+    "Cebolla de cabeza": 100,
+    "Aji fresco": 20,
+    "Aceite vegetal": 60
+   }
+  },
+  {
+   "nombre": "Chicharron de papa",
+   "ingredientes": {
+    "Papa huayro": 900,
+    "Aceite vegetal": 100,
+    "Limon": 40,
+    "Aji fresco": 20
+   }
+  },
+  {
+   "nombre": "Tortilla de queso con tomate",
+   "ingredientes": {
+    "Queso fresco": 250,
+    "Tomate": 200,
+    "Cebolla de cabeza": 80,
+    "Aji fresco": 15,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Solterito de habas",
+   "ingredientes": {
+    "Haba grano verde": 300,
+    "Papa blanca": 300,
+    "Tomate": 200,
+    "Cebolla de cabeza": 100,
+    "Aji fresco": 20,
+    "Queso fresco": 150,
+    "Limon": 40
+   }
+  },
+  {
+   "nombre": "Ensalada de quinua con mango",
+   "ingredientes": {
+    "Quinua": 300,
+    "Mango": 400,
+    "Tomate": 150,
+    "Cebolla de cabeza": 80,
+    "Limon": 40
+   }
+  },
+  {
+   "nombre": "Ensalada de lentejas con naranja",
+   "ingredientes": {
+    "Lenteja": 300,
+    "Naranja": 300,
+    "Cebolla de cabeza": 80,
+    "Apio": 100,
+    "Aceite vegetal": 30
+   }
+  },
+  {
+   "nombre": "Ensalada de garbanzos con palta",
+   "ingredientes": {
+    "Garbanzo": 300,
+    "Palta fuerte": 200,
+    "Tomate": 200,
+    "Limon": 40,
+    "Aceite vegetal": 30
+   }
+  },
+  {
+   "nombre": "Camote marinado con limon y aji",
+   "ingredientes": {
+    "Camote": 500,
+    "Limon": 60,
+    "Cebolla de cabeza": 150,
+    "Aji fresco": 30
+   }
+  },
+  {
+   "nombre": "Anticuchos de corazon con papas",
+   "ingredientes": {
+    "Pollo eviscerado": 700,
+    "Papa blanca": 600,
+    "Aji fresco": 40,
+    "Ajo": 20,
+    "Limon": 40,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Pollo al ajo con arroz",
+   "ingredientes": {
+    "Pollo eviscerado": 700,
+    "Arroz grano blanco": 400,
+    "Ajo": 30,
+    "Limon": 40,
+    "Aceite vegetal": 50
+   }
+  },
+  {
+   "nombre": "Pollo en salsa de tomate",
+   "ingredientes": {
+    "Pollo eviscerado": 700,
+    "Tomate": 300,
+    "Cebolla de cabeza": 150,
+    "Ajo": 15,
+    "Fideos tallarin": 400,
+    "Aceite vegetal": 50
+   }
+  },
+  {
+   "nombre": "Fricase de pollo con zapallo",
+   "ingredientes": {
+    "Pollo eviscerado": 700,
+    "Zapallo macre": 400,
+    "Papa amarilla": 400,
+    "Cebolla de cabeza": 150,
+    "Aji fresco": 30,
+    "Aceite vegetal": 50
+   }
+  },
+  {
+   "nombre": "Pollo guisado con vainitas",
+   "ingredientes": {
+    "Pollo eviscerado": 700,
+    "Vainita": 400,
+    "Papa blanca": 400,
+    "Cebolla de cabeza": 150,
+    "Tomate": 200,
+    "Aceite vegetal": 50
+   }
+  },
+  {
+   "nombre": "Papas con ajonjoli y quinua",
+   "ingredientes": {
+    "Papa amarilla": 800,
+    "Quinua": 200,
+    "Aji fresco": 25,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Yuca con salsa de aji",
+   "ingredientes": {
+    "Yuca": 800,
+    "Aji fresco": 40,
+    "Cebolla de cabeza": 100,
+    "Limon": 40,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Olluco con queso",
+   "ingredientes": {
+    "Olluco": 600,
+    "Queso fresco": 200,
+    "Aji fresco": 30,
+    "Cebolla de cabeza": 100,
+    "Lechuga": 100
+   }
+  },
+  {
+   "nombre": "Locro de zapallo sin leche",
+   "ingredientes": {
+    "Zapallo macre": 600,
+    "Papa amarilla": 400,
+    "Camote": 200,
+    "Cebolla de cabeza": 150,
+    "Ajo": 15,
+    "Aceite vegetal": 50
+   }
+  },
+  {
+   "nombre": "Zapallo relleno con garbanzo",
+   "ingredientes": {
+    "Zapallo macre": 500,
+    "Garbanzo": 300,
+    "Cebolla de cabeza": 100,
+    "Aji fresco": 25,
+    "Queso fresco": 150
+   }
+  },
+  {
+   "nombre": "Camote glaseado con naranja",
+   "ingredientes": {
+    "Camote": 800,
+    "Naranja": 200,
+    "Azucar comercial": 50,
+    "Aceite vegetal": 30
+   }
+  },
+  {
+   "nombre": "Vainitas con tomate",
+   "ingredientes": {
+    "Vainita": 500,
+    "Tomate": 250,
+    "Cebolla de cabeza": 100,
+    "Ajo": 15,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Menestra de frijol con arroz",
+   "ingredientes": {
+    "Frijol grano seco": 400,
+    "Arroz grano blanco": 400,
+    "Cebolla de cabeza": 150,
+    "Ajo": 20,
+    "Aji fresco": 25,
+    "Aceite vegetal": 50
+   }
+  },
+  {
+   "nombre": "Lentejas con arroz y cebolla",
+   "ingredientes": {
+    "Lenteja": 400,
+    "Arroz grano blanco": 400,
+    "Cebolla de cabeza": 200,
+    "Tomate": 150,
+    "Aceite vegetal": 50
+   }
+  },
+  {
+   "nombre": "Garbanzos guisados con camote",
+   "ingredientes": {
+    "Garbanzo": 400,
+    "Camote": 300,
+    "Cebolla de cabeza": 150,
+    "Tomate": 200,
+    "Aji fresco": 25,
+    "Aceite vegetal": 50
+   }
+  },
+  {
+   "nombre": "Arroz con atun de quinua",
+   "ingredientes": {
+    "Quinua": 300,
+    "Arroz grano blanco": 200,
+    "Tomate": 200,
+    "Cebolla de cabeza": 100,
+    "Aji fresco": 20,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Tallarines con queso y tomate",
+   "ingredientes": {
+    "Fideos tallarin": 400,
+    "Queso fresco": 250,
+    "Tomate": 250,
+    "Ajo": 10,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Arroz tapado de garbanzo",
+   "ingredientes": {
+    "Arroz grano blanco": 400,
+    "Garbanzo": 300,
+    "Cebolla de cabeza": 100,
+    "Tomate": 150,
+    "Aji fresco": 20,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Arroz con aji amarillo y camote",
+   "ingredientes": {
+    "Arroz grano blanco": 400,
+    "Camote": 300,
+    "Aji fresco": 40,
+    "Cebolla de cabeza": 100,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Fideos con zapallo y aji",
+   "ingredientes": {
+    "Fideos tallarin": 400,
+    "Zapallo macre": 300,
+    "Aji fresco": 30,
+    "Cebolla de cabeza": 100,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Arroz con apio y cebolla",
+   "ingredientes": {
+    "Arroz grano blanco": 400,
+    "Apio": 150,
+    "Cebolla de cabeza": 100,
+    "Ajo": 15,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Chaufa de arroz con vainitas",
+   "ingredientes": {
+    "Arroz grano blanco": 500,
+    "Vainita": 200,
+    "Cebolla de cabeza": 100,
+    "Aji fresco": 20,
+    "Aceite vegetal": 50
+   }
+  },
+  {
+   "nombre": "Papa al horno con limon",
+   "ingredientes": {
+    "Papa huayro": 900,
+    "Limon": 50,
+    "Ajo": 20,
+    "Aceite vegetal": 50
+   }
+  },
+  {
+   "nombre": "Camote con salsa criolla",
+   "ingredientes": {
+    "Camote": 700,
+    "Cebolla de cabeza": 200,
+    "Tomate": 200,
+    "Limon": 50,
+    "Aji fresco": 20
+   }
+  },
+  {
+   "nombre": "Zanahoria salteada con ajonjoli",
+   "ingredientes": {
+    "Zanahoria": 600,
+    "Quinua": 100,
+    "Ajo": 15,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Beterraga a la parrilla",
+   "ingredientes": {
+    "Beterraga": 700,
+    "Limon": 40,
+    "Aceite vegetal": 40,
+    "Apio": 100
+   }
+  },
+  {
+   "nombre": "Tomates rellenos de quinua",
+   "ingredientes": {
+    "Tomate": 400,
+    "Quinua": 250,
+    "Cebolla de cabeza": 80,
+    "Limon": 30,
+    "Aceite vegetal": 30
+   }
+  },
+  {
+   "nombre": "Papa con ajonjoli y aji",
+   "ingredientes": {
+    "Papa blanca": 800,
+    "Quinua": 150,
+    "Aji fresco": 30,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Tarta de manzana casera",
+   "ingredientes": {
+    "Manzana": 500,
+    "Harina de trigo": 400,
+    "Azucar comercial": 100,
+    "Aceite vegetal": 80
+   }
+  },
+  {
+   "nombre": "Compota de mango",
+   "ingredientes": {
+    "Mango": 500,
+    "Azucar comercial": 60,
+    "Limon": 30
+   }
+  },
+  {
+   "nombre": "Ensalada de platano y naranja",
+   "ingredientes": {
+    "Platano": 400,
+    "Naranja": 300,
+    "Azucar comercial": 40
+   }
+  },
+  {
+   "nombre": "Mazamorra de quinua",
+   "ingredientes": {
+    "Quinua": 300,
+    "Azucar comercial": 100,
+    "Camote": 200
+   }
+  },
+  {
+   "nombre": "Budin de pan sin leche",
+   "ingredientes": {
+    "Pan frances": 400,
+    "Azucar comercial": 120,
+    "Manzana": 200,
+    "Aceite vegetal": 30
+   }
+  },
+  {
+   "nombre": "Refresco de camote",
+   "ingredientes": {
+    "Camote": 400,
+    "Azucar comercial": 80,
+    "Limon": 40
+   }
+  },
+  {
+   "nombre": "Chicha de manzana",
+   "ingredientes": {
+    "Manzana": 500,
+    "Azucar comercial": 80,
+    "Limon": 30
+   }
+  },
+  {
+   "nombre": "Jugo de naranja con pan",
+   "ingredientes": {
+    "Naranja": 600,
+    "Pan frances": 350,
+    "Queso fresco": 150
+   }
+  },
+  {
+   "nombre": "Mango con pan",
+   "ingredientes": {
+    "Mango": 500,
+    "Pan frances": 300,
+    "Aceite vegetal": 15
+   }
+  },
+  {
+   "nombre": "Tostadas con tomate y aji",
+   "ingredientes": {
+    "Pan frances": 350,
+    "Tomate": 250,
+    "Aji fresco": 15,
+    "Aceite vegetal": 25
+   }
+  },
+  {
+   "nombre": "Papa con salsa de camote",
+   "ingredientes": {
+    "Papa blanca": 800,
+    "Camote": 300,
+    "Aji fresco": 25,
+    "Limon": 30
+   }
+  },
+  {
+   "nombre": "Arveja con zanahoria",
+   "ingredientes": {
+    "Arveja grano verde": 400,
+    "Zanahoria": 300,
+    "Cebolla de cabeza": 100,
+    "Ajo": 15,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Haba salteada con ajonjoli",
+   "ingredientes": {
+    "Haba grano verde": 500,
+    "Quinua": 100,
+    "Aji fresco": 20,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Frijol con camote al ajo",
+   "ingredientes": {
+    "Frijol grano seco": 400,
+    "Camote": 300,
+    "Ajo": 25,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Choclo con salsa de palta",
+   "ingredientes": {
+    "Choclo": 500,
+    "Palta fuerte": 200,
+    "Limon": 40,
+    "Aji fresco": 15
+   }
+  },
+  {
+   "nombre": "Garbanzo con zapallo",
+   "ingredientes": {
+    "Garbanzo": 400,
+    "Zapallo macre": 300,
+    "Cebolla de cabeza": 100,
+    "Ajo": 15,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Arroz con habas y camote",
+   "ingredientes": {
+    "Arroz grano blanco": 400,
+    "Haba grano verde": 300,
+    "Camote": 200,
+    "Aji fresco": 25,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Limonada con galletas de avena",
+   "ingredientes": {
+    "Limon": 150,
+    "Azucar comercial": 60,
+    "Avena": 150,
+    "Aceite vegetal": 30
+   }
+  },
+  {
+   "nombre": "Quinua de desayuno con limon",
+   "ingredientes": {
+    "Quinua": 300,
+    "Limon": 60,
+    "Azucar comercial": 40
+   }
+  },
+  {
+   "nombre": "Avena con mango",
+   "ingredientes": {
+    "Avena": 200,
+    "Mango": 300,
+    "Azucar comercial": 40
+   }
+  },
+  {
+   "nombre": "Pollo con quinua y verduras",
+   "ingredientes": {
+    "Pollo eviscerado": 700,
+    "Quinua": 300,
+    "Zanahoria": 200,
+    "Vainita": 200,
+    "Cebolla de cabeza": 100,
+    "Aceite vegetal": 50
+   }
+  },
+  {
+   "nombre": "Pollo a la brasa casero con camote",
+   "ingredientes": {
+    "Pollo eviscerado": 800,
+    "Camote": 500,
+    "Papa amarilla": 400,
+    "Ajo": 25,
+    "Limon": 50,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Cau cau de pollo sin leche",
+   "ingredientes": {
+    "Pollo eviscerado": 600,
+    "Papa amarilla": 500,
+    "Palta fuerte": 150,
+    "Aji fresco": 40,
+    "Cebolla de cabeza": 150,
+    "Aceite vegetal": 50
+   }
+  },
+  {
+   "nombre": "Parihuela criolla sin pescado",
+   "ingredientes": {
+    "Tomate": 300,
+    "Cebolla de cabeza": 150,
+    "Aji fresco": 40,
+    "Ajo": 20,
+    "Camote": 400,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Carapulcra sin papa seca",
+   "ingredientes": {
+    "Arroz grano blanco": 300,
+    "Frijol grano seco": 300,
+    "Cebolla de cabeza": 150,
+    "Aji fresco": 40,
+    "Ajo": 20,
+    "Camote": 300,
+    "Aceite vegetal": 50
+   }
+  },
+  {
+   "nombre": "Patasca vegetariana",
+   "ingredientes": {
+    "Arroz grano blanco": 250,
+    "Frijol grano seco": 300,
+    "Papa blanca": 400,
+    "Cebolla de cabeza": 150,
+    "Aji fresco": 30,
+    "Ajo": 15
+   }
+  },
+  {
+   "nombre": "Picante de queso con papas",
+   "ingredientes": {
+    "Papa amarilla": 800,
+    "Queso fresco": 250,
+    "Aji fresco": 50,
+    "Cebolla de cabeza": 150,
+    "Ajo": 15,
+    "Aceite vegetal": 50
+   }
+  },
+  {
+   "nombre": "Papa seca con aji",
+   "ingredientes": {
+    "Papa huayro": 800,
+    "Aji fresco": 40,
+    "Cebolla de cabeza": 150,
+    "Ajo": 20,
+    "Aceite vegetal": 50
+   }
+  },
+  {
+   "nombre": "Zapallo frito con azucar",
+   "ingredientes": {
+    "Zapallo macre": 500,
+    "Azucar comercial": 80,
+    "Aceite vegetal": 60
+   }
+  },
+  {
+   "nombre": "Ensalada criolla de lechuga",
+   "ingredientes": {
+    "Lechuga": 300,
+    "Tomate": 250,
+    "Cebolla de cabeza": 150,
+    "Limon": 50,
+    "Aceite vegetal": 30
+   }
+  },
+  {
+   "nombre": "Ensalada de zanahoria y manzana",
+   "ingredientes": {
+    "Zanahoria": 300,
+    "Manzana": 300,
+    "Limon": 40,
+    "Azucar comercial": 20
+   }
+  },
+  {
+   "nombre": "Vainitas con garbanzo",
+   "ingredientes": {
+    "Vainita": 400,
+    "Garbanzo": 300,
+    "Tomate": 200,
+    "Cebolla de cabeza": 100,
+    "Aceite vegetal": 40
+   }
+  },
+  {
+   "nombre": "Arroz con palta",
+   "ingredientes": {
+    "Arroz grano blanco": 400,
+    "Palta fuerte": 250,
+    "Limon": 40,
+    "Cebolla de cabeza": 100,
+    "Aceite vegetal": 30
+   }
+  },
+  {
+   "nombre": "Fideos frios con mango",
+   "ingredientes": {
+    "Fideos tallarin": 400,
+    "Mango": 300,
+    "Cebolla de cabeza": 80,
+    "Limon": 40,
+    "Aceite vegetal": 30
+   }
   }
  ]
 }

@@ -15,8 +15,30 @@ GRASA_PCT_ENERGIA = 0.25
 CARBOHIDRATO_PCT_ENERGIA = 0.55
 KCAL_POR_GRASA = 9.0
 KCAL_POR_CARBOHIDRATO = 4.0
-GRUPO_ADULTO = {"varon": "adulto_varon_30_59", "mujer": "adulto_mujer_30_49"}
-GRUPO_MENOR = {"varon": "nino_varon_7", "mujer": "nina_mujer_5"}
+GRUPOS_MICRONUTRIENTES = (
+    (1, 3, None, "nino_1_3"),
+    (4, 6, None, "nino_4_6"),
+    (7, 8, None, "nino_7_8"),
+    (9, 9, None, "nino_9"),
+    (10, 10, "varon", "nino_varon_10"),
+    (10, 10, "mujer", "nina_mujer_10"),
+    (11, 11, "varon", "nino_varon_11"),
+    (11, 11, "mujer", "nina_mujer_11"),
+    (12, 13, "varon", "adol_varon_12_13"),
+    (12, 13, "mujer", "adol_mujer_12_13"),
+    (14, 14, "varon", "adol_varon_14"),
+    (14, 14, "mujer", "adol_mujer_14"),
+    (15, 17, "varon", "adol_varon_15_17"),
+    (15, 17, "mujer", "adol_mujer_15_17"),
+    (18, 29, "varon", "joven_varon_18_29"),
+    (18, 29, "mujer", "joven_mujer_18_29"),
+    (30, 49, "varon", "adulto_varon_30_49"),
+    (30, 49, "mujer", "adulto_mujer_30_49"),
+    (50, 59, "varon", "adulto_varon_50_59"),
+    (50, 59, "mujer", "adulto_mujer_50_59"),
+    (60, None, "varon", "mayor_varon_60"),
+    (60, None, "mujer", "mayor_mujer_60"),
+)
 MICRONUTRIENTES = ("hierro", "calcio", "vitamina_a", "vitamina_c")
 
 
@@ -51,9 +73,15 @@ def basal_menor(peso_kg: float, edad: int, sexo: str) -> float:
 
 
 def grupo_micronutrientes(edad: int, sexo: str) -> str:
-    if edad >= 18:
-        return GRUPO_ADULTO[sexo]
-    return GRUPO_MENOR[sexo]
+    for minimo, maximo, sexo_grupo, nombre in GRUPOS_MICRONUTRIENTES:
+        if edad < minimo:
+            continue
+        if maximo is not None and edad > maximo:
+            continue
+        if sexo_grupo is not None and sexo != sexo_grupo:
+            continue
+        return nombre
+    raise ValueError(f"sin grupo etario para edad {edad} y sexo {sexo}")
 
 
 def requerimientos_persona(persona: dict) -> dict:

@@ -56,16 +56,16 @@ class PruebasRequerimientos(unittest.TestCase):
         persona = {"edad": 35, "sexo": "varon", "peso_kg": 70.0,
                    "estatura_cm": 170.0, "actividad": "moderado"}
         req = requerimientos_persona(persona)
-        self.assertEqual(req["hierro"], tabla_grupo("adulto_varon_30_59",
+        self.assertEqual(req["hierro"], tabla_grupo("adulto_varon_30_49",
                                                     "hierro"))
-        self.assertEqual(req["calcio"], tabla_grupo("adulto_varon_30_59",
+        self.assertEqual(req["calcio"], tabla_grupo("adulto_varon_30_49",
                                                     "calcio"))
         menor = requerimientos_persona({"edad": 7, "sexo": "mujer",
                                         "peso_kg": 25.0,
                                         "estatura_cm": 122.0,
                                         "actividad": "ligero"})
-        self.assertEqual(menor["calcio"], tabla_grupo("nina_mujer_5",
-                                                      "calcio"))
+        self.assertEqual(menor["calcio"], tabla_grupo("nino_7_8", "calcio"))
+        self.assertEqual(menor["hierro"], tabla_grupo("nino_7_8", "hierro"))
 
     def test_basales_coherentes_con_los_factores(self):
         self.assertAlmostEqual(basal_adulto(70.0, 170.0, 30, "varon"),
@@ -77,11 +77,19 @@ class PruebasRequerimientos(unittest.TestCase):
 
     def test_grupo_micronutrientes_por_edad_y_sexo(self):
         self.assertEqual(grupo_micronutrientes(35, "varon"),
-                         "adulto_varon_30_59")
+                         "adulto_varon_30_49")
         self.assertEqual(grupo_micronutrientes(70, "mujer"),
-                         "adulto_mujer_30_49")
-        self.assertEqual(grupo_micronutrientes(7, "varon"), "nino_varon_7")
-        self.assertEqual(grupo_micronutrientes(5, "mujer"), "nina_mujer_5")
+                         "mayor_mujer_60")
+        self.assertEqual(grupo_micronutrientes(7, "varon"), "nino_7_8")
+        self.assertEqual(grupo_micronutrientes(5, "mujer"), "nino_4_6")
+        self.assertEqual(grupo_micronutrientes(15, "mujer"),
+                         "adol_mujer_15_17")
+        self.assertEqual(grupo_micronutrientes(10, "varon"),
+                         "nino_varon_10")
+        self.assertEqual(grupo_micronutrientes(11, "mujer"),
+                         "nina_mujer_11")
+        self.assertEqual(grupo_micronutrientes(29, "varon"),
+                         "joven_varon_18_29")
 
 
 if __name__ == "__main__":
