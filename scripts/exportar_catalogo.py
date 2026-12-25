@@ -67,21 +67,42 @@ def main() -> None:
             "cantidad_diaria": float(cantidad), "unidad": unidad,
             "fuente": fuente,
         })
+    cursor.execute(
+        "SELECT sexo, edad_etiqueta, edad_meses_min, edad_meses_max, area, "
+        "nivel_actividad, kcal, fuente "
+        "FROM dbo.requerimiento_energia_edad "
+        "ORDER BY sexo, edad_meses_min, area, nivel_actividad"
+    )
+    energia_por_edad = []
+    for (sexo, etiqueta, minimo, maximo, area, nivel, kcal,
+         fuente) in cursor.fetchall():
+        energia_por_edad.append({
+            "sexo": sexo, "edad_etiqueta": etiqueta,
+            "edad_meses_min": int(minimo),
+            "edad_meses_max": int(maximo) if maximo is not None else None,
+            "area": area, "nivel_actividad": nivel,
+            "kcal": int(kcal), "fuente": fuente,
+        })
     salida = {
         "fuente_nutricional": "Tablas Peruanas de Composicion de Alimentos, "
                               "CENAN-INS, 10ma ed. 2017",
         "fuente_requerimientos": "Informe Tecnico CENAN-INS 2013/2015 y "
                                  "FAO/WHO/UNU 2007; grasa y carbohidrato "
                                  "propuestos (pendiente validacion)",
+        "fuente_energia_por_edad": "Anexo 2, Requerimientos de energia para "
+                                   "la poblacion peruana, CENAN-INS "
+                                   "2012/2015",
         "alimentos": sorted(alimentos.values(), key=lambda a: a["id"]),
         "requerimientos": requerimientos,
+        "energia_por_edad": energia_por_edad,
     }
     destino = RAIZ / "data" / "catalogo_nutricional.json"
     destino.write_text(
         json.dumps(salida, ensure_ascii=False, indent=1), encoding="utf-8"
     )
     print(f"catalogo exportado: {len(alimentos)} alimentos, "
-          f"{len(requerimientos)} requerimientos")
+          f"{len(requerimientos)} requerimientos, "
+          f"{len(energia_por_edad)} filas de energia por edad")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,7314 @@
+[
+ {
+  "codigo": "1-10",
+  "nombre": "Arroz blanco",
+  "nombre_normalizado": "arroz blanco",
+  "unidad": "Taza fierro enlozado al ras",
+  "unidad_normalizada": "taza fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-100",
+  "nombre": "unidad de",
+  "nombre_normalizado": "unidad de",
+  "unidad": "Taza de plástico al ras",
+  "unidad_normalizada": "taza de plastico al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-101",
+  "nombre": "Maiz fresco",
+  "nombre_normalizado": "maiz fresco",
+  "unidad": "Taza de plástico llena",
+  "unidad_normalizada": "taza de plastico llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-102",
+  "nombre": "granos de",
+  "nombre_normalizado": "granos de",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-103",
+  "nombre": "granos de",
+  "nombre_normalizado": "granos de",
+  "unidad": "Taza de fierro enlozado lleno",
+  "unidad_normalizada": "taza de fierro enlozado lleno",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-104",
+  "nombre": "granos de",
+  "nombre_normalizado": "granos de",
+  "unidad": "Puño (L:16,7 cm A:7,6 cm D:8,8 cm)",
+  "unidad_normalizada": "puno l 16 7 cm a 7 6 cm d 8 8 cm",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-105",
+  "nombre": "granos de",
+  "nombre_normalizado": "granos de",
+  "unidad": "\"Puñado (L:16,7 cm A:7,6 cm D:8,8 cm)”",
+  "unidad_normalizada": "punado l 16 7 cm a 7 6 cm d 8 8 cm",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-106",
+  "nombre": "Maiz fresco",
+  "nombre_normalizado": "maiz fresco",
+  "unidad": "Taza de loza al ras",
+  "unidad_normalizada": "taza de loza al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-107",
+  "nombre": "cocido, granos de",
+  "nombre_normalizado": "cocido granos de",
+  "unidad": "Taza de plástico al ras",
+  "unidad_normalizada": "taza de plastico al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-108",
+  "nombre": "Maiz fresco",
+  "nombre_normalizado": "maiz fresco",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-109",
+  "nombre": "cocido, granos de",
+  "nombre_normalizado": "cocido granos de",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-11",
+  "nombre": "corriente",
+  "nombre_normalizado": "corriente",
+  "unidad": "Taza fierro enlozado llena",
+  "unidad_normalizada": "taza fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-110",
+  "nombre": "cocido, granos de",
+  "nombre_normalizado": "cocido granos de",
+  "unidad": "Taza de acero",
+  "unidad_normalizada": "taza de acero",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-111",
+  "nombre": "cocido, granos de",
+  "nombre_normalizado": "cocido granos de",
+  "unidad": "Cucharadita al ras",
+  "unidad_normalizada": "cucharadita al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-112",
+  "nombre": "Maíz, maicena",
+  "nombre_normalizado": "maiz maicena",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-113",
+  "nombre": "Maíz, maicena",
+  "nombre_normalizado": "maiz maicena",
+  "unidad": "Cucharada al ras",
+  "unidad_normalizada": "cucharada al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-114",
+  "nombre": "Maíz, maicena",
+  "nombre_normalizado": "maiz maicena",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-115",
+  "nombre": "Maíz, para",
+  "nombre_normalizado": "maiz para",
+  "unidad": "Taza de acero al ras",
+  "unidad_normalizada": "taza de acero al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-116",
+  "nombre": "mote pelado",
+  "nombre_normalizado": "mote pelado",
+  "unidad": "Taza de acero colmada",
+  "unidad_normalizada": "taza de acero colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-117",
+  "nombre": "Maíz, polenta",
+  "nombre_normalizado": "maiz polenta",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-118",
+  "nombre": "Pan árabe de supermercadoa",
+  "nombre_normalizado": "pan arabe de supermercadoa",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-119",
+  "nombre": "Pan baguetino",
+  "nombre_normalizado": "pan baguetino",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-12",
+  "nombre": "corriente",
+  "nombre_normalizado": "corriente",
+  "unidad": "Taza fierro enlozado colmada",
+  "unidad_normalizada": "taza fierro enlozado colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-120",
+  "nombre": "Pan ciabatta",
+  "nombre_normalizado": "pan ciabatta",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-121",
+  "nombre": "de b",
+  "nombre_normalizado": "de b",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-122",
+  "nombre": "panaderia",
+  "nombre_normalizado": "panaderia",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-123",
+  "nombre": "Pan ciabatta",
+  "nombre_normalizado": "pan ciabatta",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-124",
+  "nombre": "de supermer-",
+  "nombre_normalizado": "de supermer",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-125",
+  "nombre": "cado a",
+  "nombre_normalizado": "cado a",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-126",
+  "nombre": "Pan chapla c",
+  "nombre_normalizado": "pan chapla c",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-127",
+  "nombre": "Pan serrano (cebada)",
+  "nombre_normalizado": "pan serrano cebada",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-128",
+  "nombre": "Pan francés de panaderias ,a",
+  "nombre_normalizado": "pan frances de panaderias a",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-129",
+  "nombre": "Pan francés de",
+  "nombre_normalizado": "pan frances de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-13",
+  "nombre": "corriente",
+  "nombre_normalizado": "corriente",
+  "unidad": "Puño (L:16,7 cm A:7,6 cm D:8,8 cm)",
+  "unidad_normalizada": "puno l 16 7 cm a 7 6 cm d 8 8 cm",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-130",
+  "nombre": "supermer- cados ,b",
+  "nombre_normalizado": "supermer cados b",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-131",
+  "nombre": "Pan integral",
+  "nombre_normalizado": "pan integral",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-132",
+  "nombre": "de panadería b",
+  "nombre_normalizado": "de panaderia b",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-133",
+  "nombre": "de panadería b",
+  "nombre_normalizado": "de panaderia b",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-134",
+  "nombre": "de panadería b",
+  "nombre_normalizado": "de panaderia b",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-135",
+  "nombre": "Pan integral super- a",
+  "nombre_normalizado": "pan integral super a",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-136",
+  "nombre": "mercados",
+  "nombre_normalizado": "mercados",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-137",
+  "nombre": "Pan yema de panaderia b",
+  "nombre_normalizado": "pan yema de panaderia b",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-138",
+  "nombre": "Pan yema de supermercadoa",
+  "nombre_normalizado": "pan yema de supermercadoa",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-139",
+  "nombre": "Pan tolete",
+  "nombre_normalizado": "pan tolete",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-14",
+  "nombre": "corriente",
+  "nombre_normalizado": "corriente",
+  "unidad": "Puñado (L:16,7 cm A:7,6 cm D:8,8 cm)",
+  "unidad_normalizada": "punado l 16 7 cm a 7 6 cm d 8 8 cm",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-140",
+  "nombre": "Pan de molde",
+  "nombre_normalizado": "pan de molde",
+  "unidad": "\"Tajada (9,7 cm de largo; 9 cm de ancho; 1,3 cm de grosor)”",
+  "unidad_normalizada": "tajada 9 7 cm de largo 9 cm de ancho 1 3 cm de grosor",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-146",
+  "nombre": "Quinua blanca",
+  "nombre_normalizado": "quinua blanca",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-147",
+  "nombre": "cruda",
+  "nombre_normalizado": "cruda",
+  "unidad": "Taza de fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-148",
+  "nombre": "cruda",
+  "nombre_normalizado": "cruda",
+  "unidad": "\"Puño cerrado (L:17,4 cm; A:7,9 cm; D:10,4 cm )\"",
+  "unidad_normalizada": "puno cerrado l 17 4 cm a 7 9 cm d 10 4 cm",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-149",
+  "nombre": "cruda",
+  "nombre_normalizado": "cruda",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-15",
+  "nombre": "corriente",
+  "nombre_normalizado": "corriente",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-150",
+  "nombre": "cruda",
+  "nombre_normalizado": "cruda",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-151",
+  "nombre": "cruda",
+  "nombre_normalizado": "cruda",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-152",
+  "nombre": "cruda",
+  "nombre_normalizado": "cruda",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-153",
+  "nombre": "Quinua blanca, hojuela de",
+  "nombre_normalizado": "quinua blanca hojuela de",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-154",
+  "nombre": "Quinua blanca, hojuela de",
+  "nombre_normalizado": "quinua blanca hojuela de",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-155",
+  "nombre": "Quinua",
+  "nombre_normalizado": "quinua",
+  "unidad": "Taza de loza al ras",
+  "unidad_normalizada": "taza de loza al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-156",
+  "nombre": "blanca sancochada",
+  "nombre_normalizado": "blanca sancochada",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-157",
+  "nombre": "blanca sancochada",
+  "nombre_normalizado": "blanca sancochada",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-159",
+  "nombre": "Quinua",
+  "nombre_normalizado": "quinua",
+  "unidad": "Taza de fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-16",
+  "nombre": "corriente",
+  "nombre_normalizado": "corriente",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-160",
+  "nombre": "roja µ",
+  "nombre_normalizado": "roja",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-161",
+  "nombre": "cruda",
+  "nombre_normalizado": "cruda",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-162",
+  "nombre": "Quinua",
+  "nombre_normalizado": "quinua",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-163",
+  "nombre": "roja",
+  "nombre_normalizado": "roja",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-164",
+  "nombre": "sancochada",
+  "nombre_normalizado": "sancochada",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-165",
+  "nombre": "sancochada",
+  "nombre_normalizado": "sancochada",
+  "unidad": "Taza de acero al ras",
+  "unidad_normalizada": "taza de acero al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-166",
+  "nombre": "sancochada",
+  "nombre_normalizado": "sancochada",
+  "unidad": "Taza de acero llena",
+  "unidad_normalizada": "taza de acero llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-167",
+  "nombre": "sancochada",
+  "nombre_normalizado": "sancochada",
+  "unidad": "Cucharadita al ras",
+  "unidad_normalizada": "cucharadita al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-168",
+  "nombre": "sancochada",
+  "nombre_normalizado": "sancochada",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-169",
+  "nombre": "Trigo",
+  "nombre_normalizado": "trigo",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-17",
+  "nombre": "corriente",
+  "nombre_normalizado": "corriente",
+  "unidad": "Porción pequeña",
+  "unidad_normalizada": "porcion pequena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-170",
+  "nombre": "harina de",
+  "nombre_normalizado": "harina de",
+  "unidad": "Cucharada al ras",
+  "unidad_normalizada": "cucharada al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-171",
+  "nombre": "harina de",
+  "nombre_normalizado": "harina de",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-172",
+  "nombre": "harina de",
+  "nombre_normalizado": "harina de",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-173",
+  "nombre": "harina de",
+  "nombre_normalizado": "harina de",
+  "unidad": "Taza de acero al ras",
+  "unidad_normalizada": "taza de acero al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-176",
+  "nombre": "Trigo",
+  "nombre_normalizado": "trigo",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-177",
+  "nombre": "sémola de",
+  "nombre_normalizado": "semola de",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-178",
+  "nombre": "sémola de",
+  "nombre_normalizado": "semola de",
+  "unidad": "Cucharada al ras",
+  "unidad_normalizada": "cucharada al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-179",
+  "nombre": "sémola de",
+  "nombre_normalizado": "semola de",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-18",
+  "nombre": "corriente",
+  "nombre_normalizado": "corriente",
+  "unidad": "Porción mediana",
+  "unidad_normalizada": "porcion mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-180",
+  "nombre": "sémola de",
+  "nombre_normalizado": "semola de",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-181",
+  "nombre": "sémola de",
+  "nombre_normalizado": "semola de",
+  "unidad": "Taza de acero al ras",
+  "unidad_normalizada": "taza de acero al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-182",
+  "nombre": "sémola de",
+  "nombre_normalizado": "semola de",
+  "unidad": "Taza de acero colmada",
+  "unidad_normalizada": "taza de acero colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-183",
+  "nombre": "Trigo, pelado",
+  "nombre_normalizado": "trigo pelado",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-184",
+  "nombre": "Trigo, pelado",
+  "nombre_normalizado": "trigo pelado",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-185",
+  "nombre": "Trigo, pelado",
+  "nombre_normalizado": "trigo pelado",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-186",
+  "nombre": "Trigo, pelado",
+  "nombre_normalizado": "trigo pelado",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-19",
+  "nombre": "corriente",
+  "nombre_normalizado": "corriente",
+  "unidad": "Porción grande",
+  "unidad_normalizada": "porcion grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-29",
+  "nombre": "Arroz blanco",
+  "nombre_normalizado": "arroz blanco",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-30",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Tenedor lleno",
+  "unidad_normalizada": "tenedor lleno",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-31",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Tenedor colmado",
+  "unidad_normalizada": "tenedor colmado",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-32",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Cucharón chino lleno",
+  "unidad_normalizada": "cucharon chino lleno",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-33",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Cucharón chino colmado",
+  "unidad_normalizada": "cucharon chino colmado",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-34",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Cucharón llano lleno",
+  "unidad_normalizada": "cucharon llano lleno",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-35",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Cucharón llano colmado",
+  "unidad_normalizada": "cucharon llano colmado",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-36",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Espumadera llena",
+  "unidad_normalizada": "espumadera llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-37",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Espumadera colmada",
+  "unidad_normalizada": "espumadera colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-41",
+  "nombre": "Avena Hojuela",
+  "nombre_normalizado": "avena hojuela",
+  "unidad": "Puño (L:16,7 cm; A:7,6 cm; D:8,8 cm)",
+  "unidad_normalizada": "puno l 16 7 cm a 7 6 cm d 8 8 cm",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-42",
+  "nombre": "cruda",
+  "nombre_normalizado": "cruda",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-43",
+  "nombre": "cruda",
+  "nombre_normalizado": "cruda",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-44",
+  "nombre": "cruda",
+  "nombre_normalizado": "cruda",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-45",
+  "nombre": "cruda",
+  "nombre_normalizado": "cruda",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-46",
+  "nombre": "Cebada, llunka",
+  "nombre_normalizado": "cebada llunka",
+  "unidad": "Taza de acero colmada",
+  "unidad_normalizada": "taza de acero colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-47",
+  "nombre": "de (morón americano)",
+  "nombre_normalizado": "de moron americano",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-48",
+  "nombre": "Fideo, canuto pequeño",
+  "nombre_normalizado": "fideo canuto pequeno",
+  "unidad": "Taza de acero",
+  "unidad_normalizada": "taza de acero",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-49",
+  "nombre": "Fideo",
+  "nombre_normalizado": "fideo",
+  "unidad": "Porción para sopa",
+  "unidad_normalizada": "porcion para sopa",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-50",
+  "nombre": "corbatita",
+  "nombre_normalizado": "corbatita",
+  "unidad": "Puñado",
+  "unidad_normalizada": "punado",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-51",
+  "nombre": "Fideo, entrefino",
+  "nombre_normalizado": "fideo entrefino",
+  "unidad": "5 rollitos",
+  "unidad_normalizada": "5 rollitos",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-52",
+  "nombre": "Fideo",
+  "nombre_normalizado": "fideo",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-53",
+  "nombre": "letritas",
+  "nombre_normalizado": "letritas",
+  "unidad": "Taza de acero colmada",
+  "unidad_normalizada": "taza de acero colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-54",
+  "nombre": "Fideo, municiones",
+  "nombre_normalizado": "fideo municiones",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-60",
+  "nombre": "Fideo tallarin delgado",
+  "nombre_normalizado": "fideo tallarin delgado",
+  "unidad": "Taza fierro enlozado llena",
+  "unidad_normalizada": "taza fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-61",
+  "nombre": "N.º 40, \"espagueti\"",
+  "nombre_normalizado": "n o 40 espagueti",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-62",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-63",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-64",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-65",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Tenedor lleno",
+  "unidad_normalizada": "tenedor lleno",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-66",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Tenedor colmado",
+  "unidad_normalizada": "tenedor colmado",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-67",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Taza loza al ras",
+  "unidad_normalizada": "taza loza al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-68",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Taza loza llena",
+  "unidad_normalizada": "taza loza llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-69",
+  "nombre": "Fideo",
+  "nombre_normalizado": "fideo",
+  "unidad": "Taza plástico al ras",
+  "unidad_normalizada": "taza plastico al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-70",
+  "nombre": "tallarín grueso N.º40",
+  "nombre_normalizado": "tallarin grueso n o40",
+  "unidad": "Taza plástico llena",
+  "unidad_normalizada": "taza plastico llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-71",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Taza fierro enlozado al ras",
+  "unidad_normalizada": "taza fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-72",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Taza fierro enlozado llena",
+  "unidad_normalizada": "taza fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-73",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-75",
+  "nombre": "Fideo",
+  "nombre_normalizado": "fideo",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-76",
+  "nombre": "tallarin grueso N.º40",
+  "nombre_normalizado": "tallarin grueso n o40",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-77",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Tenedor lleno",
+  "unidad_normalizada": "tenedor lleno",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-78",
+  "nombre": "cocido",
+  "nombre_normalizado": "cocido",
+  "unidad": "Tenedor colmado",
+  "unidad_normalizada": "tenedor colmado",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-79",
+  "nombre": "Kiwicha",
+  "nombre_normalizado": "kiwicha",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-80",
+  "nombre": "cruda",
+  "nombre_normalizado": "cruda",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-81",
+  "nombre": "Maíz, cancha tostada s/ aceite",
+  "nombre_normalizado": "maiz cancha tostada s aceite",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-82",
+  "nombre": "Maíz, cancha tostada s/ aceite",
+  "nombre_normalizado": "maiz cancha tostada s aceite",
+  "unidad": "Cucharadita al ras",
+  "unidad_normalizada": "cucharadita al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-83",
+  "nombre": "Maíz",
+  "nombre_normalizado": "maiz",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-84",
+  "nombre": "chochoca de",
+  "nombre_normalizado": "chochoca de",
+  "unidad": "Cucharada al ras",
+  "unidad_normalizada": "cucharada al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-85",
+  "nombre": "chochoca de",
+  "nombre_normalizado": "chochoca de",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-86",
+  "nombre": "chochoca de",
+  "nombre_normalizado": "chochoca de",
+  "unidad": "Taza de acero ras",
+  "unidad_normalizada": "taza de acero ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-87",
+  "nombre": "chochoca de",
+  "nombre_normalizado": "chochoca de",
+  "unidad": "Taza de acero llena",
+  "unidad_normalizada": "taza de acero llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-88",
+  "nombre": "Maíz amarillo",
+  "nombre_normalizado": "maiz amarillo",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-89",
+  "nombre": "harina de",
+  "nombre_normalizado": "harina de",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-90",
+  "nombre": "harina de",
+  "nombre_normalizado": "harina de",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-91",
+  "nombre": "harina de",
+  "nombre_normalizado": "harina de",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-94",
+  "nombre": "Maíz fresco",
+  "nombre_normalizado": "maiz fresco",
+  "unidad": "Unidad grande Θ",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 76.0
+ },
+ {
+  "codigo": "1-95",
+  "nombre": "unidad de",
+  "nombre_normalizado": "unidad de",
+  "unidad": "Rodaja pequeña",
+  "unidad_normalizada": "rodaja pequena",
+  "parte_comestible_pct": 74.0
+ },
+ {
+  "codigo": "1-96",
+  "nombre": "unidad de",
+  "nombre_normalizado": "unidad de",
+  "unidad": "Rodaja mediana",
+  "unidad_normalizada": "rodaja mediana",
+  "parte_comestible_pct": 76.0
+ },
+ {
+  "codigo": "1-97",
+  "nombre": "unidad de",
+  "nombre_normalizado": "unidad de",
+  "unidad": "Trozo mediano",
+  "unidad_normalizada": "trozo mediano",
+  "parte_comestible_pct": 73.0
+ },
+ {
+  "codigo": "1-98",
+  "nombre": "unidad de",
+  "nombre_normalizado": "unidad de",
+  "unidad": "Taza de loza al ras",
+  "unidad_normalizada": "taza de loza al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "1-99",
+  "nombre": "unidad de",
+  "nombre_normalizado": "unidad de",
+  "unidad": "Taza de loza llena",
+  "unidad_normalizada": "taza de loza llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "10-1",
+  "nombre": "Galleta de",
+  "nombre_normalizado": "galleta de",
+  "unidad": "Paquete de 8 unidades",
+  "unidad_normalizada": "paquete de 8 unidades",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "10-10",
+  "nombre": "vainilla",
+  "nombre_normalizado": "vainilla",
+  "unidad": "Unidad cuadrada",
+  "unidad_normalizada": "unidad cuadrada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "10-11",
+  "nombre": "vainilla",
+  "nombre_normalizado": "vainilla",
+  "unidad": "Cucharadita",
+  "unidad_normalizada": "cucharadita",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "10-12",
+  "nombre": "Mayonesa",
+  "nombre_normalizado": "mayonesa",
+  "unidad": "Cucharada al ras",
+  "unidad_normalizada": "cucharada al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "10-13",
+  "nombre": "Mayonesa",
+  "nombre_normalizado": "mayonesa",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "10-2",
+  "nombre": "agua",
+  "nombre_normalizado": "agua",
+  "unidad": "Unidad redonda",
+  "unidad_normalizada": "unidad redonda",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "10-3",
+  "nombre": "Galleta dulce con relleno",
+  "nombre_normalizado": "galleta dulce con relleno",
+  "unidad": "Paquete de 4 unidades cuadradas",
+  "unidad_normalizada": "paquete de 4 unidades cuadradas",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "10-4",
+  "nombre": "de crema saborizada",
+  "nombre_normalizado": "de crema saborizada",
+  "unidad": "Unidad cuadrada",
+  "unidad_normalizada": "unidad cuadrada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "10-5",
+  "nombre": "Galleta dulce",
+  "nombre_normalizado": "galleta dulce",
+  "unidad": "Paquete de 4 unidades redondas",
+  "unidad_normalizada": "paquete de 4 unidades redondas",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "10-6",
+  "nombre": "con relleno de chocolate",
+  "nombre_normalizado": "con relleno de chocolate",
+  "unidad": "Unidad redonda",
+  "unidad_normalizada": "unidad redonda",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "10-7",
+  "nombre": "Galleta de",
+  "nombre_normalizado": "galleta de",
+  "unidad": "Paquete de 12 unidades cuadradas",
+  "unidad_normalizada": "paquete de 12 unidades cuadradas",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "10-8",
+  "nombre": "soda",
+  "nombre_normalizado": "soda",
+  "unidad": "Unidad cuadrada",
+  "unidad_normalizada": "unidad cuadrada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "10-9",
+  "nombre": "Galleta de",
+  "nombre_normalizado": "galleta de",
+  "unidad": "Paquete de 8 unidades cuadradas",
+  "unidad_normalizada": "paquete de 8 unidades cuadradas",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-1",
+  "nombre": "Arvejas frescas (en vainas)",
+  "nombre_normalizado": "arvejas frescas en vainas",
+  "unidad": "1/4 kilogramo",
+  "unidad_normalizada": "1 4 kilogramo",
+  "parte_comestible_pct": 44.0
+ },
+ {
+  "codigo": "11-10",
+  "nombre": "Arveja seca partida",
+  "nombre_normalizado": "arveja seca partida",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-100",
+  "nombre": "Haba seca partida",
+  "nombre_normalizado": "haba seca partida",
+  "unidad": "Taza de loza al ras",
+  "unidad_normalizada": "taza de loza al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-101",
+  "nombre": "Haba seca",
+  "nombre_normalizado": "haba seca",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-102",
+  "nombre": "sancochada",
+  "nombre_normalizado": "sancochada",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-103",
+  "nombre": "sancochada",
+  "nombre_normalizado": "sancochada",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-104",
+  "nombre": "sancochada",
+  "nombre_normalizado": "sancochada",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 84.0
+ },
+ {
+  "codigo": "11-105",
+  "nombre": "sancochada",
+  "nombre_normalizado": "sancochada",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 84.0
+ },
+ {
+  "codigo": "11-106",
+  "nombre": "Haba tostada",
+  "nombre_normalizado": "haba tostada",
+  "unidad": "Puño cerrado (L:17,4 cm A:7,9 cm D:10,4 cm )",
+  "unidad_normalizada": "puno cerrado l 17 4 cm a 7 9 cm d 10 4 cm",
+  "parte_comestible_pct": 84.0
+ },
+ {
+  "codigo": "11-107",
+  "nombre": "Haba tostada",
+  "nombre_normalizado": "haba tostada",
+  "unidad": "Taza de fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 84.0
+ },
+ {
+  "codigo": "11-108",
+  "nombre": "Haba tostada",
+  "nombre_normalizado": "haba tostada",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 84.0
+ },
+ {
+  "codigo": "11-109",
+  "nombre": "Haba tostada",
+  "nombre_normalizado": "haba tostada",
+  "unidad": "Porción",
+  "unidad_normalizada": "porcion",
+  "parte_comestible_pct": 84.0
+ },
+ {
+  "codigo": "11-11",
+  "nombre": "Arveja seca partida",
+  "nombre_normalizado": "arveja seca partida",
+  "unidad": "Taza de Fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-110",
+  "nombre": "Haba tostada",
+  "nombre_normalizado": "haba tostada",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-111",
+  "nombre": "Lenteja chica",
+  "nombre_normalizado": "lenteja chica",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-112",
+  "nombre": "Lenteja chica",
+  "nombre_normalizado": "lenteja chica",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-113",
+  "nombre": "Lenteja chica",
+  "nombre_normalizado": "lenteja chica",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-114",
+  "nombre": "Lenteja chica sancochada",
+  "nombre_normalizado": "lenteja chica sancochada",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-115",
+  "nombre": "Lenteja chica sancochada",
+  "nombre_normalizado": "lenteja chica sancochada",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-118",
+  "nombre": "Lenteja",
+  "nombre_normalizado": "lenteja",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-119",
+  "nombre": "grande",
+  "nombre_normalizado": "grande",
+  "unidad": "Taza de fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-12",
+  "nombre": "Arveja seca partida",
+  "nombre_normalizado": "arveja seca partida",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-120",
+  "nombre": "grande",
+  "nombre_normalizado": "grande",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-121",
+  "nombre": "grande",
+  "nombre_normalizado": "grande",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-122",
+  "nombre": "grande",
+  "nombre_normalizado": "grande",
+  "unidad": "Taza de loza al ras",
+  "unidad_normalizada": "taza de loza al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-123",
+  "nombre": "grande",
+  "nombre_normalizado": "grande",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-124",
+  "nombre": "Lenteja grande",
+  "nombre_normalizado": "lenteja grande",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-125",
+  "nombre": "sancochadaΩ",
+  "nombre_normalizado": "sancochada",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-126",
+  "nombre": "sancochadaΩ",
+  "nombre_normalizado": "sancochada",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-127",
+  "nombre": "sancochadaΩ",
+  "nombre_normalizado": "sancochada",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-128",
+  "nombre": "sancochadaΩ",
+  "nombre_normalizado": "sancochada",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-129",
+  "nombre": "sancochadaΩ",
+  "nombre_normalizado": "sancochada",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-13",
+  "nombre": "Arveja seca partida",
+  "nombre_normalizado": "arveja seca partida",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-130",
+  "nombre": "Pallar",
+  "nombre_normalizado": "pallar",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-131",
+  "nombre": "Pallar",
+  "nombre_normalizado": "pallar",
+  "unidad": "Taza de loza llena",
+  "unidad_normalizada": "taza de loza llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-132",
+  "nombre": "Pallar",
+  "nombre_normalizado": "pallar",
+  "unidad": "Taza de fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-133",
+  "nombre": "Pallar",
+  "nombre_normalizado": "pallar",
+  "unidad": "Taza de loza al ras",
+  "unidad_normalizada": "taza de loza al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-134",
+  "nombre": "Pallar",
+  "nombre_normalizado": "pallar",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-135",
+  "nombre": "Pallar sancochado",
+  "nombre_normalizado": "pallar sancochado",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-136",
+  "nombre": "Pallar sancochado",
+  "nombre_normalizado": "pallar sancochado",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-137",
+  "nombre": "Pallar sancochado",
+  "nombre_normalizado": "pallar sancochado",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-14",
+  "nombre": "Arveja seca partida",
+  "nombre_normalizado": "arveja seca partida",
+  "unidad": "Taza de loza al ras",
+  "unidad_normalizada": "taza de loza al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-15",
+  "nombre": "Arveja seca partida",
+  "nombre_normalizado": "arveja seca partida",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-16",
+  "nombre": "Arveja seca partida",
+  "nombre_normalizado": "arveja seca partida",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-17",
+  "nombre": "sancochada Ω",
+  "nombre_normalizado": "sancochada",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-18",
+  "nombre": "sancochada Ω",
+  "nombre_normalizado": "sancochada",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-19",
+  "nombre": "sancochada Ω",
+  "nombre_normalizado": "sancochada",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-2",
+  "nombre": "Arvejas frescas (en vainas)",
+  "nombre_normalizado": "arvejas frescas en vainas",
+  "unidad": "Taza de loza al ras",
+  "unidad_normalizada": "taza de loza al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-22",
+  "nombre": "Frijol castilla",
+  "nombre_normalizado": "frijol castilla",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-23",
+  "nombre": "Frijol castilla",
+  "nombre_normalizado": "frijol castilla",
+  "unidad": "Taza de fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-24",
+  "nombre": "Frijol castilla",
+  "nombre_normalizado": "frijol castilla",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-25",
+  "nombre": "Frijol castilla",
+  "nombre_normalizado": "frijol castilla",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-26",
+  "nombre": "Frijol castilla",
+  "nombre_normalizado": "frijol castilla",
+  "unidad": "Taza de loza al ras",
+  "unidad_normalizada": "taza de loza al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-27",
+  "nombre": "Frijol castilla",
+  "nombre_normalizado": "frijol castilla",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-28",
+  "nombre": "sancochado Ω",
+  "nombre_normalizado": "sancochado",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-29",
+  "nombre": "sancochado Ω",
+  "nombre_normalizado": "sancochado",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-3",
+  "nombre": "Arvejas frescas (en vainas)",
+  "nombre_normalizado": "arvejas frescas en vainas",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-30",
+  "nombre": "sancochado Ω",
+  "nombre_normalizado": "sancochado",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-31",
+  "nombre": "sancochado Ω",
+  "nombre_normalizado": "sancochado",
+  "unidad": "Taza de loza al ras",
+  "unidad_normalizada": "taza de loza al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-32",
+  "nombre": "sancochado Ω",
+  "nombre_normalizado": "sancochado",
+  "unidad": "Taza de loza llena",
+  "unidad_normalizada": "taza de loza llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-33",
+  "nombre": "sancochado Ω",
+  "nombre_normalizado": "sancochado",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-34",
+  "nombre": "Frijol canario",
+  "nombre_normalizado": "frijol canario",
+  "unidad": "Taza de Fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-35",
+  "nombre": "Frijol canario",
+  "nombre_normalizado": "frijol canario",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-36",
+  "nombre": "Frijol canario",
+  "nombre_normalizado": "frijol canario",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-37",
+  "nombre": "Frijol canario",
+  "nombre_normalizado": "frijol canario",
+  "unidad": "Taza de loza al ras",
+  "unidad_normalizada": "taza de loza al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-38",
+  "nombre": "Frijol canario",
+  "nombre_normalizado": "frijol canario",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-39",
+  "nombre": "sancochado",
+  "nombre_normalizado": "sancochado",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-4",
+  "nombre": "Arveja fresca",
+  "nombre_normalizado": "arveja fresca",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-40",
+  "nombre": "sancochado",
+  "nombre_normalizado": "sancochado",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-45",
+  "nombre": "Frijol negro",
+  "nombre_normalizado": "frijol negro",
+  "unidad": "Taza fierro enlzado ras",
+  "unidad_normalizada": "taza fierro enlzado ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-46",
+  "nombre": "Frijol negro",
+  "nombre_normalizado": "frijol negro",
+  "unidad": "Taza Fierro enlozado lleno",
+  "unidad_normalizada": "taza fierro enlozado lleno",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-47",
+  "nombre": "Frijol negro",
+  "nombre_normalizado": "frijol negro",
+  "unidad": "Puño cerrado (L:16,7 cm A:7,6 cm D:8,8 cm)",
+  "unidad_normalizada": "puno cerrado l 16 7 cm a 7 6 cm d 8 8 cm",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-48",
+  "nombre": "Frijol negro",
+  "nombre_normalizado": "frijol negro",
+  "unidad": "Puñado (L:16,7 cm A:7,6 cm D:8,8 cm)",
+  "unidad_normalizada": "punado l 16 7 cm a 7 6 cm d 8 8 cm",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-49",
+  "nombre": "Frijol negro",
+  "nombre_normalizado": "frijol negro",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-5",
+  "nombre": "(guisantes)",
+  "nombre_normalizado": "guisantes",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-50",
+  "nombre": "Frijol negro",
+  "nombre_normalizado": "frijol negro",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-51",
+  "nombre": "Frijol negro",
+  "nombre_normalizado": "frijol negro",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-52",
+  "nombre": "Frijol negro",
+  "nombre_normalizado": "frijol negro",
+  "unidad": "Taza plàstico Ras",
+  "unidad_normalizada": "taza plastico ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-53",
+  "nombre": "Frijol negro",
+  "nombre_normalizado": "frijol negro",
+  "unidad": "Taza loza ras",
+  "unidad_normalizada": "taza loza ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-54",
+  "nombre": "sancochado",
+  "nombre_normalizado": "sancochado",
+  "unidad": "Cucharon colmado",
+  "unidad_normalizada": "cucharon colmado",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-55",
+  "nombre": "sancochado",
+  "nombre_normalizado": "sancochado",
+  "unidad": "Cucharón lleno",
+  "unidad_normalizada": "cucharon lleno",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-56",
+  "nombre": "sancochado",
+  "nombre_normalizado": "sancochado",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-57",
+  "nombre": "sancochado",
+  "nombre_normalizado": "sancochado",
+  "unidad": "Taza de loza al ras",
+  "unidad_normalizada": "taza de loza al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-58",
+  "nombre": "Frijol panamito",
+  "nombre_normalizado": "frijol panamito",
+  "unidad": "Taza de loza llena",
+  "unidad_normalizada": "taza de loza llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-59",
+  "nombre": "Frijol panamito",
+  "nombre_normalizado": "frijol panamito",
+  "unidad": "Taza de plástico al ras",
+  "unidad_normalizada": "taza de plastico al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-6",
+  "nombre": "(guisantes)",
+  "nombre_normalizado": "guisantes",
+  "unidad": "Puñado",
+  "unidad_normalizada": "punado",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-62",
+  "nombre": "Frijol",
+  "nombre_normalizado": "frijol",
+  "unidad": "Taza de fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-63",
+  "nombre": "panamito",
+  "nombre_normalizado": "panamito",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-64",
+  "nombre": "panamito",
+  "nombre_normalizado": "panamito",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-65",
+  "nombre": "panamito",
+  "nombre_normalizado": "panamito",
+  "unidad": "Taza de loza al ras",
+  "unidad_normalizada": "taza de loza al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-66",
+  "nombre": "Frijol",
+  "nombre_normalizado": "frijol",
+  "unidad": "Taza de plástico al ras",
+  "unidad_normalizada": "taza de plastico al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-67",
+  "nombre": "panamito Ω",
+  "nombre_normalizado": "panamito",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-68",
+  "nombre": "sancochado",
+  "nombre_normalizado": "sancochado",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-69",
+  "nombre": "sancochado",
+  "nombre_normalizado": "sancochado",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-7",
+  "nombre": "(guisantes)",
+  "nombre_normalizado": "guisantes",
+  "unidad": "Porción para guiso",
+  "unidad_normalizada": "porcion para guiso",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-70",
+  "nombre": "sancochado",
+  "nombre_normalizado": "sancochado",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-71",
+  "nombre": "Frijol",
+  "nombre_normalizado": "frijol",
+  "unidad": "Taza de plástico al ras",
+  "unidad_normalizada": "taza de plastico al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-72",
+  "nombre": "zarandaja Ω",
+  "nombre_normalizado": "zarandaja",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-73",
+  "nombre": "sancochado",
+  "nombre_normalizado": "sancochado",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-74",
+  "nombre": "sancochado",
+  "nombre_normalizado": "sancochado",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-78",
+  "nombre": "Garbanzo",
+  "nombre_normalizado": "garbanzo",
+  "unidad": "Taza de fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-79",
+  "nombre": "Garbanzo",
+  "nombre_normalizado": "garbanzo",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-8",
+  "nombre": "(guisantes)",
+  "nombre_normalizado": "guisantes",
+  "unidad": "Taza de loza al ras",
+  "unidad_normalizada": "taza de loza al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-80",
+  "nombre": "Garbanzo",
+  "nombre_normalizado": "garbanzo",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-81",
+  "nombre": "Garbanzo",
+  "nombre_normalizado": "garbanzo",
+  "unidad": "Taza de loza al ras",
+  "unidad_normalizada": "taza de loza al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-82",
+  "nombre": "Garbanzo sancochado",
+  "nombre_normalizado": "garbanzo sancochado",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-83",
+  "nombre": "Garbanzo sancochado",
+  "nombre_normalizado": "garbanzo sancochado",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-84",
+  "nombre": "Habas frescas",
+  "nombre_normalizado": "habas frescas",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 45.0
+ },
+ {
+  "codigo": "11-85",
+  "nombre": "(en vainas)",
+  "nombre_normalizado": "en vainas",
+  "unidad": "1/4 kilogramo",
+  "unidad_normalizada": "1 4 kilogramo",
+  "parte_comestible_pct": 32.0
+ },
+ {
+  "codigo": "11-86",
+  "nombre": "(en vainas)",
+  "nombre_normalizado": "en vainas",
+  "unidad": "Unidad pequeña con cáscara",
+  "unidad_normalizada": "unidad pequena con cascara",
+  "parte_comestible_pct": 70.0
+ },
+ {
+  "codigo": "11-87",
+  "nombre": "Haba fresca (guisante con cáscara)a",
+  "nombre_normalizado": "haba fresca guisante con cascara a",
+  "unidad": "Unidad mediana con cáscara",
+  "unidad_normalizada": "unidad mediana con cascara",
+  "parte_comestible_pct": 73.0
+ },
+ {
+  "codigo": "11-88",
+  "nombre": "Haba fresca (guisante con cáscara)a",
+  "nombre_normalizado": "haba fresca guisante con cascara a",
+  "unidad": "Unidad grande con cáscara",
+  "unidad_normalizada": "unidad grande con cascara",
+  "parte_comestible_pct": 76.0
+ },
+ {
+  "codigo": "11-89",
+  "nombre": "Haba fresca (guisante con cáscara)a",
+  "nombre_normalizado": "haba fresca guisante con cascara a",
+  "unidad": "Unidad pequeña sin cáscara",
+  "unidad_normalizada": "unidad pequena sin cascara",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-9",
+  "nombre": "(guisantes)",
+  "nombre_normalizado": "guisantes",
+  "unidad": "Taza de loza llena",
+  "unidad_normalizada": "taza de loza llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-90",
+  "nombre": "Haba fresca (guisante con cáscara)a",
+  "nombre_normalizado": "haba fresca guisante con cascara a",
+  "unidad": "Unidad mediana sin cáscara",
+  "unidad_normalizada": "unidad mediana sin cascara",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-91",
+  "nombre": "Haba fresca (guisante sin",
+  "nombre_normalizado": "haba fresca guisante sin",
+  "unidad": "Unidad grande sin cáscara",
+  "unidad_normalizada": "unidad grande sin cascara",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-93",
+  "nombre": "cáscara)b",
+  "nombre_normalizado": "cascara b",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-97",
+  "nombre": "Haba seca partida",
+  "nombre_normalizado": "haba seca partida",
+  "unidad": "Taza de fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-98",
+  "nombre": "Haba seca partida",
+  "nombre_normalizado": "haba seca partida",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "11-99",
+  "nombre": "Haba seca partida",
+  "nombre_normalizado": "haba seca partida",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-10",
+  "nombre": "Camote",
+  "nombre_normalizado": "camote",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 88.0
+ },
+ {
+  "codigo": "12-11",
+  "nombre": "amarillo",
+  "nombre_normalizado": "amarillo",
+  "unidad": "Rodaja pequeña (4 cm diámetro x 1 cm grosor aprox.)",
+  "unidad_normalizada": "rodaja pequena 4 cm diametro x 1 cm grosor aprox",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-12",
+  "nombre": "amarillo",
+  "nombre_normalizado": "amarillo",
+  "unidad": "Rodaja mediana (6 cm diámetro x 1 cm grosor aprox.)",
+  "unidad_normalizada": "rodaja mediana 6 cm diametro x 1 cm grosor aprox",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-13",
+  "nombre": "amarillo",
+  "nombre_normalizado": "amarillo",
+  "unidad": "Rodaja grande (7 cm diámetro x 1 cm grosor aprox.)",
+  "unidad_normalizada": "rodaja grande 7 cm diametro x 1 cm grosor aprox",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-14",
+  "nombre": "Camote",
+  "nombre_normalizado": "camote",
+  "unidad": "Cucharadita al ras",
+  "unidad_normalizada": "cucharadita al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-15",
+  "nombre": "harina de",
+  "nombre_normalizado": "harina de",
+  "unidad": "Cucharada al ras",
+  "unidad_normalizada": "cucharada al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-16",
+  "nombre": "harina de",
+  "nombre_normalizado": "harina de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 84.0
+ },
+ {
+  "codigo": "12-17",
+  "nombre": "harina de",
+  "nombre_normalizado": "harina de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 86.0
+ },
+ {
+  "codigo": "12-18",
+  "nombre": "Camote morado",
+  "nombre_normalizado": "camote morado",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 86.0
+ },
+ {
+  "codigo": "12-19",
+  "nombre": "Camote morado",
+  "nombre_normalizado": "camote morado",
+  "unidad": "Rodaja pequeña (4 cm diámetro x 1 cm grosor aprox.)",
+  "unidad_normalizada": "rodaja pequena 4 cm diametro x 1 cm grosor aprox",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-20",
+  "nombre": "Camote morado",
+  "nombre_normalizado": "camote morado",
+  "unidad": "Rodaja mediana (5 cm diámetro x 1 cm grosor aprox.)",
+  "unidad_normalizada": "rodaja mediana 5 cm diametro x 1 cm grosor aprox",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-21",
+  "nombre": "Camote",
+  "nombre_normalizado": "camote",
+  "unidad": "Rodaja grande (6 cm diámetro x 1 cm grosor aprox.)",
+  "unidad_normalizada": "rodaja grande 6 cm diametro x 1 cm grosor aprox",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-22",
+  "nombre": "morado",
+  "nombre_normalizado": "morado",
+  "unidad": "Porción de rodajas (6 rodajas medianas)",
+  "unidad_normalizada": "porcion de rodajas 6 rodajas medianas",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-23",
+  "nombre": "morado",
+  "nombre_normalizado": "morado",
+  "unidad": "Taza de acero al ras",
+  "unidad_normalizada": "taza de acero al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-24",
+  "nombre": "morado",
+  "nombre_normalizado": "morado",
+  "unidad": "Taza de acero llena",
+  "unidad_normalizada": "taza de acero llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-25",
+  "nombre": "morado",
+  "nombre_normalizado": "morado",
+  "unidad": "Taza de acero colmada",
+  "unidad_normalizada": "taza de acero colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-26",
+  "nombre": "morado",
+  "nombre_normalizado": "morado",
+  "unidad": "Cucharadita al ras",
+  "unidad_normalizada": "cucharadita al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-27",
+  "nombre": "Harina de chuño",
+  "nombre_normalizado": "harina de chuno",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-28",
+  "nombre": "Harina de chuño",
+  "nombre_normalizado": "harina de chuno",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-29",
+  "nombre": "Harina de chuño",
+  "nombre_normalizado": "harina de chuno",
+  "unidad": "Cucharada al ras",
+  "unidad_normalizada": "cucharada al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-30",
+  "nombre": "Harina de chuño",
+  "nombre_normalizado": "harina de chuno",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-31",
+  "nombre": "Harina de chuño",
+  "nombre_normalizado": "harina de chuno",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-32",
+  "nombre": "Harina de chuño",
+  "nombre_normalizado": "harina de chuno",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 81.0
+ },
+ {
+  "codigo": "12-33",
+  "nombre": "Mashua",
+  "nombre_normalizado": "mashua",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 82.0
+ },
+ {
+  "codigo": "12-34",
+  "nombre": "Mashua",
+  "nombre_normalizado": "mashua",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 84.0
+ },
+ {
+  "codigo": "12-35",
+  "nombre": "Mashua",
+  "nombre_normalizado": "mashua",
+  "unidad": "Unidad pequeña (8 cm largo)",
+  "unidad_normalizada": "unidad pequena 8 cm largo",
+  "parte_comestible_pct": 97.0
+ },
+ {
+  "codigo": "12-36",
+  "nombre": "Oca",
+  "nombre_normalizado": "oca",
+  "unidad": "Unidad mediana (10 cm largo)",
+  "unidad_normalizada": "unidad mediana 10 cm largo",
+  "parte_comestible_pct": 97.0
+ },
+ {
+  "codigo": "12-37",
+  "nombre": "Oca",
+  "nombre_normalizado": "oca",
+  "unidad": "Unidad grande (14 cm largo)",
+  "unidad_normalizada": "unidad grande 14 cm largo",
+  "parte_comestible_pct": 97.0
+ },
+ {
+  "codigo": "12-38",
+  "nombre": "Oca",
+  "nombre_normalizado": "oca",
+  "unidad": "Unidad pequeña (6 cm largo)",
+  "unidad_normalizada": "unidad pequena 6 cm largo",
+  "parte_comestible_pct": 98.0
+ },
+ {
+  "codigo": "12-39",
+  "nombre": "Olluco, entero",
+  "nombre_normalizado": "olluco entero",
+  "unidad": "Unidad mediana (8 cm largo)",
+  "unidad_normalizada": "unidad mediana 8 cm largo",
+  "parte_comestible_pct": 98.0
+ },
+ {
+  "codigo": "12-4",
+  "nombre": "Betarraga",
+  "nombre_normalizado": "betarraga",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 84.0
+ },
+ {
+  "codigo": "12-40",
+  "nombre": "Olluco, entero",
+  "nombre_normalizado": "olluco entero",
+  "unidad": "Unidad grande (10 cm largo)",
+  "unidad_normalizada": "unidad grande 10 cm largo",
+  "parte_comestible_pct": 98.0
+ },
+ {
+  "codigo": "12-42",
+  "nombre": "Olluco, picado (picado",
+  "nombre_normalizado": "olluco picado picado",
+  "unidad": "Taza de acero llena",
+  "unidad_normalizada": "taza de acero llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-43",
+  "nombre": "tipo juliana)",
+  "nombre_normalizado": "tipo juliana",
+  "unidad": "Taza de acero colmada",
+  "unidad_normalizada": "taza de acero colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-44",
+  "nombre": "tipo juliana)",
+  "nombre_normalizado": "tipo juliana",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 84.0
+ },
+ {
+  "codigo": "12-45",
+  "nombre": "tipo juliana)",
+  "nombre_normalizado": "tipo juliana",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 86.0
+ },
+ {
+  "codigo": "12-46",
+  "nombre": "Papa amarilla",
+  "nombre_normalizado": "papa amarilla",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 87.0
+ },
+ {
+  "codigo": "12-47",
+  "nombre": "“peruanita”",
+  "nombre_normalizado": "peruanita",
+  "unidad": "Rodaja pequeña (5 cm diámetro x 1 cm grosor aprox.)",
+  "unidad_normalizada": "rodaja pequena 5 cm diametro x 1 cm grosor aprox",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-48",
+  "nombre": "“peruanita”",
+  "nombre_normalizado": "peruanita",
+  "unidad": "Rodaja mediana (6 cm diámetro x 1 cm grosor aprox.)",
+  "unidad_normalizada": "rodaja mediana 6 cm diametro x 1 cm grosor aprox",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-49",
+  "nombre": "“peruanita”",
+  "nombre_normalizado": "peruanita",
+  "unidad": "\"Rodaja grande (8 cm diámetro x 1 cm grosor aprox.)",
+  "unidad_normalizada": "rodaja grande 8 cm diametro x 1 cm grosor aprox",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-5",
+  "nombre": "Betarraga",
+  "nombre_normalizado": "betarraga",
+  "unidad": "Rodaja pequeña (4 cm diámetro x 1 cm grosor aprox.)",
+  "unidad_normalizada": "rodaja pequena 4 cm diametro x 1 cm grosor aprox",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-50",
+  "nombre": "“peruanita”",
+  "nombre_normalizado": "peruanita",
+  "unidad": "Taza de acero llena de cubitos",
+  "unidad_normalizada": "taza de acero llena de cubitos",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-51",
+  "nombre": "“peruanita”",
+  "nombre_normalizado": "peruanita",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 86.0
+ },
+ {
+  "codigo": "12-52",
+  "nombre": "“peruanita”",
+  "nombre_normalizado": "peruanita",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 88.0
+ },
+ {
+  "codigo": "12-53",
+  "nombre": "Papa blanca",
+  "nombre_normalizado": "papa blanca",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 89.0
+ },
+ {
+  "codigo": "12-54",
+  "nombre": "“perricholi”",
+  "nombre_normalizado": "perricholi",
+  "unidad": "Rodaja pequeña (5 cm diámetro x 1 cm grosor aprox.)",
+  "unidad_normalizada": "rodaja pequena 5 cm diametro x 1 cm grosor aprox",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-55",
+  "nombre": "“perricholi”",
+  "nombre_normalizado": "perricholi",
+  "unidad": "Rodaja mediana (6 cm diámetro x 1 cm grosor aprox.)",
+  "unidad_normalizada": "rodaja mediana 6 cm diametro x 1 cm grosor aprox",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-56",
+  "nombre": "“perricholi”",
+  "nombre_normalizado": "perricholi",
+  "unidad": "\"Rodaja grande (8 cm diámetro x 1 cm grosor aprox.)",
+  "unidad_normalizada": "rodaja grande 8 cm diametro x 1 cm grosor aprox",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-57",
+  "nombre": "“perricholi”",
+  "nombre_normalizado": "perricholi",
+  "unidad": "Puñado de bastones (L:16,7 cm A:7,6 cm D:8,8 cm )",
+  "unidad_normalizada": "punado de bastones l 16 7 cm a 7 6 cm d 8 8 cm",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-58",
+  "nombre": "Papa blanca sin cáscara",
+  "nombre_normalizado": "papa blanca sin cascara",
+  "unidad": "Porción para salchipapa",
+  "unidad_normalizada": "porcion para salchipapa",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-6",
+  "nombre": "Betarraga",
+  "nombre_normalizado": "betarraga",
+  "unidad": "Rodaja mediana (6 cm diámetro x 1 cm grosor aprox.)",
+  "unidad_normalizada": "rodaja mediana 6 cm diametro x 1 cm grosor aprox",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-62",
+  "nombre": "Papa huayro",
+  "nombre_normalizado": "papa huayro",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 87.0
+ },
+ {
+  "codigo": "12-63",
+  "nombre": "Papa huayro",
+  "nombre_normalizado": "papa huayro",
+  "unidad": "1 rodaja pequeña (5 cm diámetro x 1 cm grosor aprox.)",
+  "unidad_normalizada": "1 rodaja pequena 5 cm diametro x 1 cm grosor aprox",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-64",
+  "nombre": "Papa huayro",
+  "nombre_normalizado": "papa huayro",
+  "unidad": "1 rodaja mediana (6 cm diámetro x 1 cm grosor aprox.)",
+  "unidad_normalizada": "1 rodaja mediana 6 cm diametro x 1 cm grosor aprox",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-65",
+  "nombre": "Papa huayro",
+  "nombre_normalizado": "papa huayro",
+  "unidad": "1 rodaja grande (7 cm diámetro x 1 cm grosor aprox.)",
+  "unidad_normalizada": "1 rodaja grande 7 cm diametro x 1 cm grosor aprox",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-66",
+  "nombre": "Papa huayro",
+  "nombre_normalizado": "papa huayro",
+  "unidad": "Puñado de bastones (L:16,7 cm A:7,6 cm D:8,8 cm )",
+  "unidad_normalizada": "punado de bastones l 16 7 cm a 7 6 cm d 8 8 cm",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-67",
+  "nombre": "Papa huayro",
+  "nombre_normalizado": "papa huayro",
+  "unidad": "Taza de acero llena",
+  "unidad_normalizada": "taza de acero llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-68",
+  "nombre": "Papa seca",
+  "nombre_normalizado": "papa seca",
+  "unidad": "Taza de acero colmada",
+  "unidad_normalizada": "taza de acero colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-69",
+  "nombre": "Papa seca",
+  "nombre_normalizado": "papa seca",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-7",
+  "nombre": "Betarraga",
+  "nombre_normalizado": "betarraga",
+  "unidad": "Rodaja grande (8 cm diámetro x 1 cm grosor aprox.)",
+  "unidad_normalizada": "rodaja grande 8 cm diametro x 1 cm grosor aprox",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-70",
+  "nombre": "Papa seca",
+  "nombre_normalizado": "papa seca",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-71",
+  "nombre": "Papa seca",
+  "nombre_normalizado": "papa seca",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 87.0
+ },
+ {
+  "codigo": "12-72",
+  "nombre": "Yacón",
+  "nombre_normalizado": "yacon",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 89.0
+ },
+ {
+  "codigo": "12-73",
+  "nombre": "Yacón",
+  "nombre_normalizado": "yacon",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 89.0
+ },
+ {
+  "codigo": "12-74",
+  "nombre": "Yacón",
+  "nombre_normalizado": "yacon",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 85.0
+ },
+ {
+  "codigo": "12-75",
+  "nombre": "Yacón",
+  "nombre_normalizado": "yacon",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 87.0
+ },
+ {
+  "codigo": "12-76",
+  "nombre": "Yuca amarilla",
+  "nombre_normalizado": "yuca amarilla",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 87.0
+ },
+ {
+  "codigo": "12-77",
+  "nombre": "Yuca amarilla",
+  "nombre_normalizado": "yuca amarilla",
+  "unidad": "1 trozo pequeño (3,6 cm largo x 5,3 cm diámetro)",
+  "unidad_normalizada": "1 trozo pequeno 3 6 cm largo x 5 3 cm diametro",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-78",
+  "nombre": "Yuca amarilla",
+  "nombre_normalizado": "yuca amarilla",
+  "unidad": "1 trozo mediano (5,6 cm largo x 6,6cm diámetro)",
+  "unidad_normalizada": "1 trozo mediano 5 6 cm largo x 6 6cm diametro",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-8",
+  "nombre": "Betarraga",
+  "nombre_normalizado": "betarraga",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 87.0
+ },
+ {
+  "codigo": "12-80",
+  "nombre": "Yuca amarilla",
+  "nombre_normalizado": "yuca amarilla",
+  "unidad": "Puñado de bastones (L:16,7 cm A:7,6 cm D:8,8 cm )",
+  "unidad_normalizada": "punado de bastones l 16 7 cm a 7 6 cm d 8 8 cm",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-81",
+  "nombre": "Yuca amarilla",
+  "nombre_normalizado": "yuca amarilla",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 78.0
+ },
+ {
+  "codigo": "12-82",
+  "nombre": "Yuca amarilla",
+  "nombre_normalizado": "yuca amarilla",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 78.0
+ },
+ {
+  "codigo": "12-83",
+  "nombre": "Yuca amarilla",
+  "nombre_normalizado": "yuca amarilla",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 78.0
+ },
+ {
+  "codigo": "12-84",
+  "nombre": "Yuca blanca",
+  "nombre_normalizado": "yuca blanca",
+  "unidad": "Trozo pequeño (3 cm longitud x 5 cm diámetro)",
+  "unidad_normalizada": "trozo pequeno 3 cm longitud x 5 cm diametro",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-85",
+  "nombre": "Yuca blanca",
+  "nombre_normalizado": "yuca blanca",
+  "unidad": "Trozo mediano (6 cm longitud x 7 cm diámetro)",
+  "unidad_normalizada": "trozo mediano 6 cm longitud x 7 cm diametro",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-86",
+  "nombre": "Yuca blanca",
+  "nombre_normalizado": "yuca blanca",
+  "unidad": "Trozo grande (7 cm longitud x 8 cm diámetro)",
+  "unidad_normalizada": "trozo grande 7 cm longitud x 8 cm diametro",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-87",
+  "nombre": "Yuca blanca",
+  "nombre_normalizado": "yuca blanca",
+  "unidad": "Cucharadita al ras",
+  "unidad_normalizada": "cucharadita al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-88",
+  "nombre": "Yuca blanca",
+  "nombre_normalizado": "yuca blanca",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-89",
+  "nombre": "Yuca",
+  "nombre_normalizado": "yuca",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-9",
+  "nombre": "Betarraga",
+  "nombre_normalizado": "betarraga",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 87.0
+ },
+ {
+  "codigo": "12-90",
+  "nombre": "harina de",
+  "nombre_normalizado": "harina de",
+  "unidad": "Cucharada al ras",
+  "unidad_normalizada": "cucharada al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-91",
+  "nombre": "harina de",
+  "nombre_normalizado": "harina de",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "12-92",
+  "nombre": "harina de",
+  "nombre_normalizado": "harina de",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-1",
+  "nombre": "Acelga",
+  "nombre_normalizado": "acelga",
+  "unidad": "Atado grande",
+  "unidad_normalizada": "atado grande",
+  "parte_comestible_pct": 61.0
+ },
+ {
+  "codigo": "2-10",
+  "nombre": "molido",
+  "nombre_normalizado": "molido",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-11",
+  "nombre": "molido",
+  "nombre_normalizado": "molido",
+  "unidad": "Cucharadita al ras",
+  "unidad_normalizada": "cucharadita al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-12",
+  "nombre": "molido",
+  "nombre_normalizado": "molido",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-13",
+  "nombre": "Ají colorado, molido",
+  "nombre_normalizado": "aji colorado molido",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-14",
+  "nombre": "Ají colorado, molido",
+  "nombre_normalizado": "aji colorado molido",
+  "unidad": "Cucharada al ras",
+  "unidad_normalizada": "cucharada al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-15",
+  "nombre": "Ají colorado, molido",
+  "nombre_normalizado": "aji colorado molido",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-16",
+  "nombre": "Ají colorado, molido",
+  "nombre_normalizado": "aji colorado molido",
+  "unidad": "Cabeza pequeña",
+  "unidad_normalizada": "cabeza pequena",
+  "parte_comestible_pct": 89.0
+ },
+ {
+  "codigo": "2-17",
+  "nombre": "Ajos",
+  "nombre_normalizado": "ajos",
+  "unidad": "Cabeza mediana",
+  "unidad_normalizada": "cabeza mediana",
+  "parte_comestible_pct": 91.0
+ },
+ {
+  "codigo": "2-18",
+  "nombre": "Ajos",
+  "nombre_normalizado": "ajos",
+  "unidad": "Diente pequeño",
+  "unidad_normalizada": "diente pequeno",
+  "parte_comestible_pct": 94.0
+ },
+ {
+  "codigo": "2-19",
+  "nombre": "Ajos",
+  "nombre_normalizado": "ajos",
+  "unidad": "Diente mediano",
+  "unidad_normalizada": "diente mediano",
+  "parte_comestible_pct": 97.0
+ },
+ {
+  "codigo": "2-2",
+  "nombre": "Acelga",
+  "nombre_normalizado": "acelga",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 77.0
+ },
+ {
+  "codigo": "2-22",
+  "nombre": "Ω",
+  "nombre_normalizado": "",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-23",
+  "nombre": "Ajo, molido",
+  "nombre_normalizado": "ajo molido",
+  "unidad": "Cucharada al ras",
+  "unidad_normalizada": "cucharada al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-24",
+  "nombre": "Ajo, molido",
+  "nombre_normalizado": "ajo molido",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-25",
+  "nombre": "Ajo, molido",
+  "nombre_normalizado": "ajo molido",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-26",
+  "nombre": "Apio",
+  "nombre_normalizado": "apio",
+  "unidad": "Cabeza mediana",
+  "unidad_normalizada": "cabeza mediana",
+  "parte_comestible_pct": 75.0
+ },
+ {
+  "codigo": "2-27",
+  "nombre": "Apio",
+  "nombre_normalizado": "apio",
+  "unidad": "Rama",
+  "unidad_normalizada": "rama",
+  "parte_comestible_pct": 73.0
+ },
+ {
+  "codigo": "2-28",
+  "nombre": "Apio picado",
+  "nombre_normalizado": "apio picado",
+  "unidad": "½ taza de acero",
+  "unidad_normalizada": "1 2 taza de acero",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-29",
+  "nombre": "(tallo-rama)",
+  "nombre_normalizado": "tallo rama",
+  "unidad": "Taza de acero colmada",
+  "unidad_normalizada": "taza de acero colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-3",
+  "nombre": "Ají amarillo",
+  "nombre_normalizado": "aji amarillo",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 79.0
+ },
+ {
+  "codigo": "2-30",
+  "nombre": "(tallo-rama)",
+  "nombre_normalizado": "tallo rama",
+  "unidad": "Cabeza mediana con hojas",
+  "unidad_normalizada": "cabeza mediana con hojas",
+  "parte_comestible_pct": 57.0
+ },
+ {
+  "codigo": "2-31",
+  "nombre": "Brócoli",
+  "nombre_normalizado": "brocoli",
+  "unidad": "Ramita pequeña",
+  "unidad_normalizada": "ramita pequena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-32",
+  "nombre": "Brócoli",
+  "nombre_normalizado": "brocoli",
+  "unidad": "Ramita mediana",
+  "unidad_normalizada": "ramita mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-33",
+  "nombre": "Brócoli",
+  "nombre_normalizado": "brocoli",
+  "unidad": "Ramita grande",
+  "unidad_normalizada": "ramita grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-34",
+  "nombre": "Brócoli",
+  "nombre_normalizado": "brocoli",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 91.0
+ },
+ {
+  "codigo": "2-35",
+  "nombre": "Caigua",
+  "nombre_normalizado": "caigua",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 88.0
+ },
+ {
+  "codigo": "2-36",
+  "nombre": "Caigua",
+  "nombre_normalizado": "caigua",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 89.0
+ },
+ {
+  "codigo": "2-38",
+  "nombre": "Cebolla de cabeza",
+  "nombre_normalizado": "cebolla de cabeza",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 98.0
+ },
+ {
+  "codigo": "2-39",
+  "nombre": "(roja)",
+  "nombre_normalizado": "roja",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 97.0
+ },
+ {
+  "codigo": "2-4",
+  "nombre": "Ají amarillo",
+  "nombre_normalizado": "aji amarillo",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 82.0
+ },
+ {
+  "codigo": "2-40",
+  "nombre": "(roja)",
+  "nombre_normalizado": "roja",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-41",
+  "nombre": "(roja)",
+  "nombre_normalizado": "roja",
+  "unidad": "Taza de fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-42",
+  "nombre": "Cebolla de",
+  "nombre_normalizado": "cebolla de",
+  "unidad": "Taza de fierro enlozado colmada",
+  "unidad_normalizada": "taza de fierro enlozado colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-43",
+  "nombre": "cabeza",
+  "nombre_normalizado": "cabeza",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-44",
+  "nombre": "(corte brunoise)",
+  "nombre_normalizado": "corte brunoise",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-45",
+  "nombre": "(corte brunoise)",
+  "nombre_normalizado": "corte brunoise",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-46",
+  "nombre": "(corte brunoise)",
+  "nombre_normalizado": "corte brunoise",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-47",
+  "nombre": "Cebolla",
+  "nombre_normalizado": "cebolla",
+  "unidad": "Atado mediano",
+  "unidad_normalizada": "atado mediano",
+  "parte_comestible_pct": 71.0
+ },
+ {
+  "codigo": "2-48",
+  "nombre": "china",
+  "nombre_normalizado": "china",
+  "unidad": "Atado pequeño",
+  "unidad_normalizada": "atado pequeno",
+  "parte_comestible_pct": 71.0
+ },
+ {
+  "codigo": "2-49",
+  "nombre": "china",
+  "nombre_normalizado": "china",
+  "unidad": "1/4 cabeza pequeña",
+  "unidad_normalizada": "1 4 cabeza pequena",
+  "parte_comestible_pct": 68.0
+ },
+ {
+  "codigo": "2-5",
+  "nombre": "Ají amarillo",
+  "nombre_normalizado": "aji amarillo",
+  "unidad": "Cucharadita al ras",
+  "unidad_normalizada": "cucharadita al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-50",
+  "nombre": "Col",
+  "nombre_normalizado": "col",
+  "unidad": "Trozo pequeño",
+  "unidad_normalizada": "trozo pequeno",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-51",
+  "nombre": "Col, picada",
+  "nombre_normalizado": "col picada",
+  "unidad": "Taza de acero colmada",
+  "unidad_normalizada": "taza de acero colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-52",
+  "nombre": "Culantro",
+  "nombre_normalizado": "culantro",
+  "unidad": "Atado grande",
+  "unidad_normalizada": "atado grande",
+  "parte_comestible_pct": 57.0
+ },
+ {
+  "codigo": "2-53",
+  "nombre": "Culantro",
+  "nombre_normalizado": "culantro",
+  "unidad": "¼ atado pequeño",
+  "unidad_normalizada": "1 4 atado pequeno",
+  "parte_comestible_pct": 57.0
+ },
+ {
+  "codigo": "2-54",
+  "nombre": "Espinaca negra picada",
+  "nombre_normalizado": "espinaca negra picada",
+  "unidad": "Taza de loza llena",
+  "unidad_normalizada": "taza de loza llena",
+  "parte_comestible_pct": 10.0
+ },
+ {
+  "codigo": "2-55",
+  "nombre": "Espinaca",
+  "nombre_normalizado": "espinaca",
+  "unidad": "Atado (7 ataditos)",
+  "unidad_normalizada": "atado 7 ataditos",
+  "parte_comestible_pct": 97.0
+ },
+ {
+  "codigo": "2-56",
+  "nombre": "hojas",
+  "nombre_normalizado": "hojas",
+  "unidad": "Atadito",
+  "unidad_normalizada": "atadito",
+  "parte_comestible_pct": 98.0
+ },
+ {
+  "codigo": "2-57",
+  "nombre": "Nabo",
+  "nombre_normalizado": "nabo",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 86.0
+ },
+ {
+  "codigo": "2-58",
+  "nombre": "Nabo",
+  "nombre_normalizado": "nabo",
+  "unidad": "Trozo pequeño",
+  "unidad_normalizada": "trozo pequeno",
+  "parte_comestible_pct": 88.0
+ },
+ {
+  "codigo": "2-59",
+  "nombre": "Perejil",
+  "nombre_normalizado": "perejil",
+  "unidad": "¼ atado pequeño",
+  "unidad_normalizada": "1 4 atado pequeno",
+  "parte_comestible_pct": 50.0
+ },
+ {
+  "codigo": "2-6",
+  "nombre": "Ají amarillo",
+  "nombre_normalizado": "aji amarillo",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-60",
+  "nombre": "entero",
+  "nombre_normalizado": "entero",
+  "unidad": "Ramita",
+  "unidad_normalizada": "ramita",
+  "parte_comestible_pct": 40.0
+ },
+ {
+  "codigo": "2-61",
+  "nombre": "Perejil picado",
+  "nombre_normalizado": "perejil picado",
+  "unidad": "Cucharadita",
+  "unidad_normalizada": "cucharadita",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-62",
+  "nombre": "Perejil picado",
+  "nombre_normalizado": "perejil picado",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 80.0
+ },
+ {
+  "codigo": "2-63",
+  "nombre": "Pimiento",
+  "nombre_normalizado": "pimiento",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 83.0
+ },
+ {
+  "codigo": "2-64",
+  "nombre": "Pimiento",
+  "nombre_normalizado": "pimiento",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 85.0
+ },
+ {
+  "codigo": "2-65",
+  "nombre": "Pimiento",
+  "nombre_normalizado": "pimiento",
+  "unidad": "Tira",
+  "unidad_normalizada": "tira",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-66",
+  "nombre": "Poro",
+  "nombre_normalizado": "poro",
+  "unidad": "Trozo pequeño",
+  "unidad_normalizada": "trozo pequeno",
+  "parte_comestible_pct": 67.0
+ },
+ {
+  "codigo": "2-67",
+  "nombre": "Poro",
+  "nombre_normalizado": "poro",
+  "unidad": "Cabeza mediana",
+  "unidad_normalizada": "cabeza mediana",
+  "parte_comestible_pct": 66.0
+ },
+ {
+  "codigo": "2-68",
+  "nombre": "Poro",
+  "nombre_normalizado": "poro",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 99.0
+ },
+ {
+  "codigo": "2-69",
+  "nombre": "Tomate",
+  "nombre_normalizado": "tomate",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 99.0
+ },
+ {
+  "codigo": "2-7",
+  "nombre": "Ají amarillo",
+  "nombre_normalizado": "aji amarillo",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-70",
+  "nombre": "Tomate",
+  "nombre_normalizado": "tomate",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 91.0
+ },
+ {
+  "codigo": "2-71",
+  "nombre": "italiano (Marzano)",
+  "nombre_normalizado": "italiano marzano",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 99.0
+ },
+ {
+  "codigo": "2-72",
+  "nombre": "italiano (Marzano)",
+  "nombre_normalizado": "italiano marzano",
+  "unidad": "Rodaja pequeña",
+  "unidad_normalizada": "rodaja pequena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-73",
+  "nombre": "italiano (Marzano)",
+  "nombre_normalizado": "italiano marzano",
+  "unidad": "Rodaja mediana",
+  "unidad_normalizada": "rodaja mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-74",
+  "nombre": "italiano (Marzano)",
+  "nombre_normalizado": "italiano marzano",
+  "unidad": "Rodaja grande",
+  "unidad_normalizada": "rodaja grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-75",
+  "nombre": "Vainitas, enteras",
+  "nombre_normalizado": "vainitas enteras",
+  "unidad": "Unidad (14 cm de longitud y 0,8 cm diámetro)",
+  "unidad_normalizada": "unidad 14 cm de longitud y 0 8 cm diametro",
+  "parte_comestible_pct": 95.0
+ },
+ {
+  "codigo": "2-78",
+  "nombre": "Vainita, picado",
+  "nombre_normalizado": "vainita picado",
+  "unidad": "Taza de loza llena",
+  "unidad_normalizada": "taza de loza llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-79",
+  "nombre": "de",
+  "nombre_normalizado": "de",
+  "unidad": "Taza de fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-8",
+  "nombre": "molido",
+  "nombre_normalizado": "molido",
+  "unidad": "Cucharada al ras",
+  "unidad_normalizada": "cucharada al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-80",
+  "nombre": "de",
+  "nombre_normalizado": "de",
+  "unidad": "Taza de fierro",
+  "unidad_normalizada": "taza de fierro",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-81",
+  "nombre": "de",
+  "nombre_normalizado": "de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 89.0
+ },
+ {
+  "codigo": "2-82",
+  "nombre": "de",
+  "nombre_normalizado": "de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 88.0
+ },
+ {
+  "codigo": "2-83",
+  "nombre": "Zanahoria",
+  "nombre_normalizado": "zanahoria",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 90.0
+ },
+ {
+  "codigo": "2-84",
+  "nombre": "amarilla",
+  "nombre_normalizado": "amarilla",
+  "unidad": "Rodaja pequeña",
+  "unidad_normalizada": "rodaja pequena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-85",
+  "nombre": "amarilla",
+  "nombre_normalizado": "amarilla",
+  "unidad": "Rodaja mediana",
+  "unidad_normalizada": "rodaja mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-86",
+  "nombre": "amarilla",
+  "nombre_normalizado": "amarilla",
+  "unidad": "Rodaja grande",
+  "unidad_normalizada": "rodaja grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-87",
+  "nombre": "amarilla",
+  "nombre_normalizado": "amarilla",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-88",
+  "nombre": "Zanahoria",
+  "nombre_normalizado": "zanahoria",
+  "unidad": "Taza de fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-89",
+  "nombre": "cubos",
+  "nombre_normalizado": "cubos",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-9",
+  "nombre": "molido",
+  "nombre_normalizado": "molido",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-90",
+  "nombre": "cubos",
+  "nombre_normalizado": "cubos",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "2-91",
+  "nombre": "Zapallo italiano",
+  "nombre_normalizado": "zapallo italiano",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 67.0
+ },
+ {
+  "codigo": "2-92",
+  "nombre": "Zapallo italiano",
+  "nombre_normalizado": "zapallo italiano",
+  "unidad": "Trozo pequeño",
+  "unidad_normalizada": "trozo pequeno",
+  "parte_comestible_pct": 89.0
+ },
+ {
+  "codigo": "2-93",
+  "nombre": "Zapallo macre€",
+  "nombre_normalizado": "zapallo macre",
+  "unidad": "Trozo mediano",
+  "unidad_normalizada": "trozo mediano",
+  "parte_comestible_pct": 86.0
+ },
+ {
+  "codigo": "2-94",
+  "nombre": "Zapallo macre€",
+  "nombre_normalizado": "zapallo macre",
+  "unidad": "Trozo grande",
+  "unidad_normalizada": "trozo grande",
+  "parte_comestible_pct": 85.0
+ },
+ {
+  "codigo": "3-1",
+  "nombre": "Aceituna",
+  "nombre_normalizado": "aceituna",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 80.0
+ },
+ {
+  "codigo": "3-10",
+  "nombre": "peruana",
+  "nombre_normalizado": "peruana",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 69.0
+ },
+ {
+  "codigo": "3-100",
+  "nombre": "Níspero",
+  "nombre_normalizado": "nispero",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 76.0
+ },
+ {
+  "codigo": "3-101",
+  "nombre": "Melocotón",
+  "nombre_normalizado": "melocoton",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 90.0
+ },
+ {
+  "codigo": "3-102",
+  "nombre": "“huayco”",
+  "nombre_normalizado": "huayco",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 77.0
+ },
+ {
+  "codigo": "3-103",
+  "nombre": "“huayco”",
+  "nombre_normalizado": "huayco",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 91.0
+ },
+ {
+  "codigo": "3-104",
+  "nombre": "“huayco”",
+  "nombre_normalizado": "huayco",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 79.0
+ },
+ {
+  "codigo": "3-105",
+  "nombre": "“huayco”",
+  "nombre_normalizado": "huayco",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 66.0
+ },
+ {
+  "codigo": "3-106",
+  "nombre": "Melón “Coquito”",
+  "nombre_normalizado": "melon coquito",
+  "unidad": "Tajada mediana",
+  "unidad_normalizada": "tajada mediana",
+  "parte_comestible_pct": 72.0
+ },
+ {
+  "codigo": "3-107",
+  "nombre": "Melón “Coquito”",
+  "nombre_normalizado": "melon coquito",
+  "unidad": "Rodaja mediana",
+  "unidad_normalizada": "rodaja mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-109",
+  "nombre": "Naranja",
+  "nombre_normalizado": "naranja",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 38.0
+ },
+ {
+  "codigo": "3-11",
+  "nombre": "peruana",
+  "nombre_normalizado": "peruana",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 62.0
+ },
+ {
+  "codigo": "3-110",
+  "nombre": "de mesa “Huando”",
+  "nombre_normalizado": "de mesa huando",
+  "unidad": "Æ",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 76.0
+ },
+ {
+  "codigo": "3-111",
+  "nombre": "de mesa “Huando”",
+  "nombre_normalizado": "de mesa huando",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 39.0
+ },
+ {
+  "codigo": "3-112",
+  "nombre": "de mesa “Huando”",
+  "nombre_normalizado": "de mesa huando",
+  "unidad": "Æ",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 76.0
+ },
+ {
+  "codigo": "3-113",
+  "nombre": "de mesa “Huando”",
+  "nombre_normalizado": "de mesa huando",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 36.0
+ },
+ {
+  "codigo": "3-114",
+  "nombre": "de mesa “Huando”",
+  "nombre_normalizado": "de mesa huando",
+  "unidad": "Æ",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 80.0
+ },
+ {
+  "codigo": "3-115",
+  "nombre": "de mesa “Huando”",
+  "nombre_normalizado": "de mesa huando",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 46.0
+ },
+ {
+  "codigo": "3-116",
+  "nombre": "Naranja de",
+  "nombre_normalizado": "naranja de",
+  "unidad": "Æ",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 82.0
+ },
+ {
+  "codigo": "3-117",
+  "nombre": "jugo “tangelo”",
+  "nombre_normalizado": "jugo tangelo",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 50.0
+ },
+ {
+  "codigo": "3-118",
+  "nombre": "jugo “tangelo”",
+  "nombre_normalizado": "jugo tangelo",
+  "unidad": "Unidad grande Æ",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 81.0
+ },
+ {
+  "codigo": "3-119",
+  "nombre": "jugo “tangelo”",
+  "nombre_normalizado": "jugo tangelo",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 52.0
+ },
+ {
+  "codigo": "3-12",
+  "nombre": "peruana",
+  "nombre_normalizado": "peruana",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 34.0
+ },
+ {
+  "codigo": "3-120",
+  "nombre": "Pacae",
+  "nombre_normalizado": "pacae",
+  "unidad": "Unidad mediana 30 cm",
+  "unidad_normalizada": "unidad mediana 30 cm",
+  "parte_comestible_pct": 31.0
+ },
+ {
+  "codigo": "3-121",
+  "nombre": "Pacae",
+  "nombre_normalizado": "pacae",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 68.0
+ },
+ {
+  "codigo": "3-122",
+  "nombre": "Pacae",
+  "nombre_normalizado": "pacae",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 75.0
+ },
+ {
+  "codigo": "3-123",
+  "nombre": "Palta fuerte",
+  "nombre_normalizado": "palta fuerte",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 81.0
+ },
+ {
+  "codigo": "3-124",
+  "nombre": "Palta fuerte",
+  "nombre_normalizado": "palta fuerte",
+  "unidad": "Tajada de unidad mediana",
+  "unidad_normalizada": "tajada de unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-125",
+  "nombre": "Palta fuerte",
+  "nombre_normalizado": "palta fuerte",
+  "unidad": "Porción para entrada",
+  "unidad_normalizada": "porcion para entrada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-126",
+  "nombre": "Palta fuerte",
+  "nombre_normalizado": "palta fuerte",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-127",
+  "nombre": "pasta de",
+  "nombre_normalizado": "pasta de",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-13",
+  "nombre": "peruana",
+  "nombre_normalizado": "peruana",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 31.0
+ },
+ {
+  "codigo": "3-130",
+  "nombre": "Papaya",
+  "nombre_normalizado": "papaya",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 89.0
+ },
+ {
+  "codigo": "3-131",
+  "nombre": "Papaya",
+  "nombre_normalizado": "papaya",
+  "unidad": "Tajada de unidad pequeña",
+  "unidad_normalizada": "tajada de unidad pequena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-132",
+  "nombre": "Papaya",
+  "nombre_normalizado": "papaya",
+  "unidad": "Tajada de unidad mediana",
+  "unidad_normalizada": "tajada de unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-133",
+  "nombre": "Papaya",
+  "nombre_normalizado": "papaya",
+  "unidad": "Tajada de unidad grande",
+  "unidad_normalizada": "tajada de unidad grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-134",
+  "nombre": "Papaya",
+  "nombre_normalizado": "papaya",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-135",
+  "nombre": "Papaya",
+  "nombre_normalizado": "papaya",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-136",
+  "nombre": "Pasas negras",
+  "nombre_normalizado": "pasas negras",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-137",
+  "nombre": "Pasas negras",
+  "nombre_normalizado": "pasas negras",
+  "unidad": "Cucharadita llena de unidad mediana",
+  "unidad_normalizada": "cucharadita llena de unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-138",
+  "nombre": "Pasas negras",
+  "nombre_normalizado": "pasas negras",
+  "unidad": "Cucharada llena de unidad mediana",
+  "unidad_normalizada": "cucharada llena de unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-139",
+  "nombre": "Pasas negras",
+  "nombre_normalizado": "pasas negras",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 91.0
+ },
+ {
+  "codigo": "3-14",
+  "nombre": "Coco",
+  "nombre_normalizado": "coco",
+  "unidad": "Agua de coco de unidad mediana",
+  "unidad_normalizada": "agua de coco de unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-140",
+  "nombre": "Pasas negras",
+  "nombre_normalizado": "pasas negras",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 78.0
+ },
+ {
+  "codigo": "3-141",
+  "nombre": "Pera verde",
+  "nombre_normalizado": "pera verde",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 93.0
+ },
+ {
+  "codigo": "3-142",
+  "nombre": "“chilena”",
+  "nombre_normalizado": "chilena",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 82.0
+ },
+ {
+  "codigo": "3-143",
+  "nombre": "“chilena”",
+  "nombre_normalizado": "chilena",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 94.0
+ },
+ {
+  "codigo": "3-144",
+  "nombre": "“chilena”",
+  "nombre_normalizado": "chilena",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 84.0
+ },
+ {
+  "codigo": "3-145",
+  "nombre": "Plátano bellaco maduro",
+  "nombre_normalizado": "platano bellaco maduro",
+  "unidad": "Rebanada de unidad mediana",
+  "unidad_normalizada": "rebanada de unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-147",
+  "nombre": "Plátano",
+  "nombre_normalizado": "platano",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 61.0
+ },
+ {
+  "codigo": "3-148",
+  "nombre": "bellaco verde",
+  "nombre_normalizado": "bellaco verde",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 63.0
+ },
+ {
+  "codigo": "3-149",
+  "nombre": "bellaco verde",
+  "nombre_normalizado": "bellaco verde",
+  "unidad": "Rodaja fina de unidad mediana (tipo chifle)",
+  "unidad_normalizada": "rodaja fina de unidad mediana tipo chifle",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-15",
+  "nombre": "Coco",
+  "nombre_normalizado": "coco",
+  "unidad": "Tajada de unidad mediana",
+  "unidad_normalizada": "tajada de unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-150",
+  "nombre": "bellaco verde",
+  "nombre_normalizado": "bellaco verde",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 68.0
+ },
+ {
+  "codigo": "3-151",
+  "nombre": "Plátano",
+  "nombre_normalizado": "platano",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 65.0
+ },
+ {
+  "codigo": "3-152",
+  "nombre": "de la isla",
+  "nombre_normalizado": "de la isla",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 67.0
+ },
+ {
+  "codigo": "3-153",
+  "nombre": "de la isla",
+  "nombre_normalizado": "de la isla",
+  "unidad": "Rodaja de unidad mediana",
+  "unidad_normalizada": "rodaja de unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-154",
+  "nombre": "de la isla",
+  "nombre_normalizado": "de la isla",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 59.0
+ },
+ {
+  "codigo": "3-155",
+  "nombre": "Plátano",
+  "nombre_normalizado": "platano",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 64.0
+ },
+ {
+  "codigo": "3-156",
+  "nombre": "de seda",
+  "nombre_normalizado": "de seda",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 65.0
+ },
+ {
+  "codigo": "3-157",
+  "nombre": "de seda",
+  "nombre_normalizado": "de seda",
+  "unidad": "Rodaja de unidad mediana",
+  "unidad_normalizada": "rodaja de unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-158",
+  "nombre": "de seda",
+  "nombre_normalizado": "de seda",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 74.0
+ },
+ {
+  "codigo": "3-159",
+  "nombre": "Plátano",
+  "nombre_normalizado": "platano",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 68.0
+ },
+ {
+  "codigo": "3-16",
+  "nombre": "Coco",
+  "nombre_normalizado": "coco",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-160",
+  "nombre": "manzano",
+  "nombre_normalizado": "manzano",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 74.0
+ },
+ {
+  "codigo": "3-161",
+  "nombre": "manzano",
+  "nombre_normalizado": "manzano",
+  "unidad": "Rodaja mediana",
+  "unidad_normalizada": "rodaja mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-162",
+  "nombre": "manzano",
+  "nombre_normalizado": "manzano",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 56.0
+ },
+ {
+  "codigo": "3-163",
+  "nombre": "Piña “hawaiana”",
+  "nombre_normalizado": "pina hawaiana",
+  "unidad": "Rodaja mediana",
+  "unidad_normalizada": "rodaja mediana",
+  "parte_comestible_pct": 90.0
+ },
+ {
+  "codigo": "3-164",
+  "nombre": "Piña “hawaiana”",
+  "nombre_normalizado": "pina hawaiana",
+  "unidad": "Rodaja pequeña",
+  "unidad_normalizada": "rodaja pequena",
+  "parte_comestible_pct": 90.0
+ },
+ {
+  "codigo": "3-165",
+  "nombre": "Sandia",
+  "nombre_normalizado": "sandia",
+  "unidad": "Rodaja mediana",
+  "unidad_normalizada": "rodaja mediana",
+  "parte_comestible_pct": 97.0
+ },
+ {
+  "codigo": "3-166",
+  "nombre": "Toronja, jugo de",
+  "nombre_normalizado": "toronja jugo de",
+  "unidad": "½ Vaso pequeño",
+  "unidad_normalizada": "1 2 vaso pequeno",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-167",
+  "nombre": "Toronja, jugo de",
+  "nombre_normalizado": "toronja jugo de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 56.0
+ },
+ {
+  "codigo": "3-168",
+  "nombre": "Tuna roja",
+  "nombre_normalizado": "tuna roja",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 57.0
+ },
+ {
+  "codigo": "3-169",
+  "nombre": "Tuna roja",
+  "nombre_normalizado": "tuna roja",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 61.0
+ },
+ {
+  "codigo": "3-17",
+  "nombre": "fresco rallado",
+  "nombre_normalizado": "fresco rallado",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-170",
+  "nombre": "Tuna roja",
+  "nombre_normalizado": "tuna roja",
+  "unidad": "Rodaja de unidad mediana",
+  "unidad_normalizada": "rodaja de unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-171",
+  "nombre": "Tuna roja",
+  "nombre_normalizado": "tuna roja",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 96.0
+ },
+ {
+  "codigo": "3-172",
+  "nombre": "Tuna roja",
+  "nombre_normalizado": "tuna roja",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 97.0
+ },
+ {
+  "codigo": "3-173",
+  "nombre": "Uva blanca ώ",
+  "nombre_normalizado": "uva blanca",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 98.0
+ },
+ {
+  "codigo": "3-174",
+  "nombre": "Uva blanca ώ",
+  "nombre_normalizado": "uva blanca",
+  "unidad": "Taza de fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-175",
+  "nombre": "Uva blanca ώ",
+  "nombre_normalizado": "uva blanca",
+  "unidad": "Taza de plástico llena",
+  "unidad_normalizada": "taza de plastico llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-176",
+  "nombre": "Uva blanca ώ",
+  "nombre_normalizado": "uva blanca",
+  "unidad": "Taza de Loza llena",
+  "unidad_normalizada": "taza de loza llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-2",
+  "nombre": "de botija",
+  "nombre_normalizado": "de botija",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 83.0
+ },
+ {
+  "codigo": "3-22",
+  "nombre": "Coconaµ",
+  "nombre_normalizado": "cocona",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 85.0
+ },
+ {
+  "codigo": "3-23",
+  "nombre": "Coconaµ",
+  "nombre_normalizado": "cocona",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 55.0
+ },
+ {
+  "codigo": "3-24",
+  "nombre": "Coconaµ",
+  "nombre_normalizado": "cocona",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 97.0
+ },
+ {
+  "codigo": "3-25",
+  "nombre": "Coconaµ",
+  "nombre_normalizado": "cocona",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 87.0
+ },
+ {
+  "codigo": "3-26",
+  "nombre": "Coconaµ",
+  "nombre_normalizado": "cocona",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 59.0
+ },
+ {
+  "codigo": "3-27",
+  "nombre": "Coconaµ",
+  "nombre_normalizado": "cocona",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 96.0
+ },
+ {
+  "codigo": "3-28",
+  "nombre": "Coconaµ",
+  "nombre_normalizado": "cocona",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 97.0
+ },
+ {
+  "codigo": "3-29",
+  "nombre": "Coconaµ",
+  "nombre_normalizado": "cocona",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 98.0
+ },
+ {
+  "codigo": "3-3",
+  "nombre": "(negra)",
+  "nombre_normalizado": "negra",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 86.0
+ },
+ {
+  "codigo": "3-30",
+  "nombre": "Fresa",
+  "nombre_normalizado": "fresa",
+  "unidad": "Taza de fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-31",
+  "nombre": "Fresa",
+  "nombre_normalizado": "fresa",
+  "unidad": "Taza de plástico llena",
+  "unidad_normalizada": "taza de plastico llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-32",
+  "nombre": "Fresa",
+  "nombre_normalizado": "fresa",
+  "unidad": "Taza de Loza llena",
+  "unidad_normalizada": "taza de loza llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-33",
+  "nombre": "Fresa",
+  "nombre_normalizado": "fresa",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 55.0
+ },
+ {
+  "codigo": "3-34",
+  "nombre": "Θ",
+  "nombre_normalizado": "",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 30.0
+ },
+ {
+  "codigo": "3-35",
+  "nombre": "Granadilla",
+  "nombre_normalizado": "granadilla",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 60.0
+ },
+ {
+  "codigo": "3-36",
+  "nombre": "Granadilla",
+  "nombre_normalizado": "granadilla",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 32.0
+ },
+ {
+  "codigo": "3-4",
+  "nombre": "(negra)",
+  "nombre_normalizado": "negra",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-40",
+  "nombre": "GranadillaΘ",
+  "nombre_normalizado": "granadilla",
+  "unidad": "Cucharadita llena, jugo colado",
+  "unidad_normalizada": "cucharadita llena jugo colado",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-41",
+  "nombre": "GranadillaΘ",
+  "nombre_normalizado": "granadilla",
+  "unidad": "Cucharada llena, jugo",
+  "unidad_normalizada": "cucharada llena jugo",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-42",
+  "nombre": "GranadillaΘ",
+  "nombre_normalizado": "granadilla",
+  "unidad": "Cucharada llena, jugo colado",
+  "unidad_normalizada": "cucharada llena jugo colado",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-43",
+  "nombre": "GranadillaΘ",
+  "nombre_normalizado": "granadilla",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 98.0
+ },
+ {
+  "codigo": "3-44",
+  "nombre": "GranadillaΘ",
+  "nombre_normalizado": "granadilla",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 81.0
+ },
+ {
+  "codigo": "3-45",
+  "nombre": "Higo fresco",
+  "nombre_normalizado": "higo fresco",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 97.0
+ },
+ {
+  "codigo": "3-46",
+  "nombre": "Higo fresco",
+  "nombre_normalizado": "higo fresco",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 84.0
+ },
+ {
+  "codigo": "3-47",
+  "nombre": "Higo fresco",
+  "nombre_normalizado": "higo fresco",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 98.0
+ },
+ {
+  "codigo": "3-48",
+  "nombre": "Higo fresco",
+  "nombre_normalizado": "higo fresco",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 86.0
+ },
+ {
+  "codigo": "3-49",
+  "nombre": "Higo seco",
+  "nombre_normalizado": "higo seco",
+  "unidad": "4 unidades medianas",
+  "unidad_normalizada": "4 unidades medianas",
+  "parte_comestible_pct": 98.0
+ },
+ {
+  "codigo": "3-5",
+  "nombre": "Aguaymanto",
+  "nombre_normalizado": "aguaymanto",
+  "unidad": "Puño (L:17,4 cm A:7,9 cm D:10,4 cm)\"",
+  "unidad_normalizada": "puno l 17 4 cm a 7 9 cm d 10 4 cm",
+  "parte_comestible_pct": 96.0
+ },
+ {
+  "codigo": "3-50",
+  "nombre": "Limón",
+  "nombre_normalizado": "limon",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 46.0
+ },
+ {
+  "codigo": "3-51",
+  "nombre": "Limón",
+  "nombre_normalizado": "limon",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 48.0
+ },
+ {
+  "codigo": "3-52",
+  "nombre": "Limón",
+  "nombre_normalizado": "limon",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 50.0
+ },
+ {
+  "codigo": "3-53",
+  "nombre": "Limón",
+  "nombre_normalizado": "limon",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-54",
+  "nombre": "Limón, dulce (lima)",
+  "nombre_normalizado": "limon dulce lima",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 71.0
+ },
+ {
+  "codigo": "3-56",
+  "nombre": "Lúcuma seda (Beltran)",
+  "nombre_normalizado": "lucuma seda beltran",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 80.0
+ },
+ {
+  "codigo": "3-57",
+  "nombre": "Lúcuma seda (Beltran)",
+  "nombre_normalizado": "lucuma seda beltran",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 77.0
+ },
+ {
+  "codigo": "3-58",
+  "nombre": "Lúcuma seda (Beltran)",
+  "nombre_normalizado": "lucuma seda beltran",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 50.0
+ },
+ {
+  "codigo": "3-59",
+  "nombre": "Mamey",
+  "nombre_normalizado": "mamey",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 53.0
+ },
+ {
+  "codigo": "3-6",
+  "nombre": "Aguaymanto",
+  "nombre_normalizado": "aguaymanto",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 71.0
+ },
+ {
+  "codigo": "3-60",
+  "nombre": "maduro",
+  "nombre_normalizado": "maduro",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 58.0
+ },
+ {
+  "codigo": "3-61",
+  "nombre": "maduro",
+  "nombre_normalizado": "maduro",
+  "unidad": "Tajada mediana",
+  "unidad_normalizada": "tajada mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-62",
+  "nombre": "maduro",
+  "nombre_normalizado": "maduro",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 79.0
+ },
+ {
+  "codigo": "3-63",
+  "nombre": "Mandarina",
+  "nombre_normalizado": "mandarina",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 79.0
+ },
+ {
+  "codigo": "3-64",
+  "nombre": "sin pepa",
+  "nombre_normalizado": "sin pepa",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 84.0
+ },
+ {
+  "codigo": "3-65",
+  "nombre": "sin pepa",
+  "nombre_normalizado": "sin pepa",
+  "unidad": "Gajo de unidad mediana",
+  "unidad_normalizada": "gajo de unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-66",
+  "nombre": "Mango “planta\"",
+  "nombre_normalizado": "mango planta",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 85.0
+ },
+ {
+  "codigo": "3-67",
+  "nombre": "Mango “planta\"",
+  "nombre_normalizado": "mango planta",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 78.0
+ },
+ {
+  "codigo": "3-68",
+  "nombre": "Mango papaya",
+  "nombre_normalizado": "mango papaya",
+  "unidad": "Tajada \"tapa\"",
+  "unidad_normalizada": "tajada tapa",
+  "parte_comestible_pct": 87.0
+ },
+ {
+  "codigo": "3-69",
+  "nombre": "“kent”",
+  "nombre_normalizado": "kent",
+  "unidad": "Cubo mediano",
+  "unidad_normalizada": "cubo mediano",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-7",
+  "nombre": "Aguaymanto",
+  "nombre_normalizado": "aguaymanto",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 63.0
+ },
+ {
+  "codigo": "3-70",
+  "nombre": "Manzana chilena",
+  "nombre_normalizado": "manzana chilena",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 80.0
+ },
+ {
+  "codigo": "3-71",
+  "nombre": "Manzana",
+  "nombre_normalizado": "manzana",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 95.0
+ },
+ {
+  "codigo": "3-72",
+  "nombre": "“delicia roja\"",
+  "nombre_normalizado": "delicia roja",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 85.0
+ },
+ {
+  "codigo": "3-75",
+  "nombre": "Manzana “delicia roja\"",
+  "nombre_normalizado": "manzana delicia roja",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 98.0
+ },
+ {
+  "codigo": "3-76",
+  "nombre": "Manzana “delicia roja\"",
+  "nombre_normalizado": "manzana delicia roja",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 88.0
+ },
+ {
+  "codigo": "3-77",
+  "nombre": "Manzana “delicia roja\"",
+  "nombre_normalizado": "manzana delicia roja",
+  "unidad": "Unidad extra grande",
+  "unidad_normalizada": "unidad extra grande",
+  "parte_comestible_pct": 80.0
+ },
+ {
+  "codigo": "3-78",
+  "nombre": "Manzana “delicia roja\"",
+  "nombre_normalizado": "manzana delicia roja",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 93.0
+ },
+ {
+  "codigo": "3-79",
+  "nombre": "Manzana “delicia roja\"",
+  "nombre_normalizado": "manzana delicia roja",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 80.0
+ },
+ {
+  "codigo": "3-8",
+  "nombre": "Ciruela",
+  "nombre_normalizado": "ciruela",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 71.0
+ },
+ {
+  "codigo": "3-80",
+  "nombre": "Manzana “delicia roja\"",
+  "nombre_normalizado": "manzana delicia roja",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 94.0
+ },
+ {
+  "codigo": "3-81",
+  "nombre": "Manzana “delicia roja\"",
+  "nombre_normalizado": "manzana delicia roja",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 82.0
+ },
+ {
+  "codigo": "3-82",
+  "nombre": "Manzana “isrrael\"",
+  "nombre_normalizado": "manzana isrrael",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 95.0
+ },
+ {
+  "codigo": "3-83",
+  "nombre": "Manzana “isrrael\"",
+  "nombre_normalizado": "manzana isrrael",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 85.0
+ },
+ {
+  "codigo": "3-84",
+  "nombre": "Manzana “isrrael\"",
+  "nombre_normalizado": "manzana isrrael",
+  "unidad": "Cubo mediano",
+  "unidad_normalizada": "cubo mediano",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-85",
+  "nombre": "Manzana “isrrael\"",
+  "nombre_normalizado": "manzana isrrael",
+  "unidad": "Cubo grande",
+  "unidad_normalizada": "cubo grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-86",
+  "nombre": "Manzana “isrrael\"",
+  "nombre_normalizado": "manzana isrrael",
+  "unidad": "cucharada llena de cubos",
+  "unidad_normalizada": "cucharada llena de cubos",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-87",
+  "nombre": "Manzana “isrrael\"",
+  "nombre_normalizado": "manzana isrrael",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 49.0
+ },
+ {
+  "codigo": "3-88",
+  "nombre": "Θ",
+  "nombre_normalizado": "",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 25.0
+ },
+ {
+  "codigo": "3-89",
+  "nombre": "Maracuyá",
+  "nombre_normalizado": "maracuya",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 57.0
+ },
+ {
+  "codigo": "3-9",
+  "nombre": "peruana",
+  "nombre_normalizado": "peruana",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 65.0
+ },
+ {
+  "codigo": "3-90",
+  "nombre": "Maracuyá",
+  "nombre_normalizado": "maracuya",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 31.0
+ },
+ {
+  "codigo": "3-94",
+  "nombre": "MaracuyáΘ",
+  "nombre_normalizado": "maracuya",
+  "unidad": "Cucharadita llena, jugo colado",
+  "unidad_normalizada": "cucharadita llena jugo colado",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-95",
+  "nombre": "MaracuyáΘ",
+  "nombre_normalizado": "maracuya",
+  "unidad": "Cucharada llena, jugo",
+  "unidad_normalizada": "cucharada llena jugo",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-96",
+  "nombre": "MaracuyáΘ",
+  "nombre_normalizado": "maracuya",
+  "unidad": "Cucharada llena, jugo colado",
+  "unidad_normalizada": "cucharada llena jugo colado",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "3-97",
+  "nombre": "Membrillo",
+  "nombre_normalizado": "membrillo",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 88.0
+ },
+ {
+  "codigo": "3-98",
+  "nombre": "Níspero",
+  "nombre_normalizado": "nispero",
+  "unidad": "6 unidades",
+  "unidad_normalizada": "6 unidades",
+  "parte_comestible_pct": 62.0
+ },
+ {
+  "codigo": "3-99",
+  "nombre": "Níspero",
+  "nombre_normalizado": "nispero",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 88.0
+ },
+ {
+  "codigo": "4-10",
+  "nombre": "Castaña peruana",
+  "nombre_normalizado": "castana peruana",
+  "unidad": "Cucharadita al ras",
+  "unidad_normalizada": "cucharadita al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "4-11",
+  "nombre": "Castaña peruana",
+  "nombre_normalizado": "castana peruana",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "4-12",
+  "nombre": "Castaña peruana",
+  "nombre_normalizado": "castana peruana",
+  "unidad": "Cucharada al ras",
+  "unidad_normalizada": "cucharada al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "4-13",
+  "nombre": "Mantequilla",
+  "nombre_normalizado": "mantequilla",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "4-14",
+  "nombre": "Mantequilla",
+  "nombre_normalizado": "mantequilla",
+  "unidad": "Porción mediana gruesa para untar",
+  "unidad_normalizada": "porcion mediana gruesa para untar",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "4-15",
+  "nombre": "Mantequilla",
+  "nombre_normalizado": "mantequilla",
+  "unidad": "Porción grande gruesa para untar",
+  "unidad_normalizada": "porcion grande gruesa para untar",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "4-16",
+  "nombre": "Mantequilla",
+  "nombre_normalizado": "mantequilla",
+  "unidad": "5 Unidades pequeñas",
+  "unidad_normalizada": "5 unidades pequenas",
+  "parte_comestible_pct": 93.0
+ },
+ {
+  "codigo": "4-17",
+  "nombre": "Mantequilla",
+  "nombre_normalizado": "mantequilla",
+  "unidad": "5 Unidades medianas",
+  "unidad_normalizada": "5 unidades medianas",
+  "parte_comestible_pct": 95.0
+ },
+ {
+  "codigo": "4-18",
+  "nombre": "Mantequilla",
+  "nombre_normalizado": "mantequilla",
+  "unidad": "5 Unidades grandes",
+  "unidad_normalizada": "5 unidades grandes",
+  "parte_comestible_pct": 95.0
+ },
+ {
+  "codigo": "4-19",
+  "nombre": "Maní entero crudo",
+  "nombre_normalizado": "mani entero crudo",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 95.0
+ },
+ {
+  "codigo": "4-20",
+  "nombre": "Maní entero crudo",
+  "nombre_normalizado": "mani entero crudo",
+  "unidad": "Porción",
+  "unidad_normalizada": "porcion",
+  "parte_comestible_pct": 70.0
+ },
+ {
+  "codigo": "4-21",
+  "nombre": "Maní entero crudo",
+  "nombre_normalizado": "mani entero crudo",
+  "unidad": "Puñado",
+  "unidad_normalizada": "punado",
+  "parte_comestible_pct": 71.0
+ },
+ {
+  "codigo": "4-22",
+  "nombre": "Maní tostado",
+  "nombre_normalizado": "mani tostado",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "4-23",
+  "nombre": "entero",
+  "nombre_normalizado": "entero",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "4-24",
+  "nombre": "Maní tostado",
+  "nombre_normalizado": "mani tostado",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "4-25",
+  "nombre": "molido",
+  "nombre_normalizado": "molido",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "4-4",
+  "nombre": "Aceite",
+  "nombre_normalizado": "aceite",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "4-5",
+  "nombre": "vegetal de soya",
+  "nombre_normalizado": "vegetal de soya",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "4-6",
+  "nombre": "vegetal de soya",
+  "nombre_normalizado": "vegetal de soya",
+  "unidad": "Porción para fritura",
+  "unidad_normalizada": "porcion para fritura",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "4-7",
+  "nombre": "vegetal de soya",
+  "nombre_normalizado": "vegetal de soya",
+  "unidad": "Porción para aderezos",
+  "unidad_normalizada": "porcion para aderezos",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "4-8",
+  "nombre": "vegetal de soya",
+  "nombre_normalizado": "vegetal de soya",
+  "unidad": "Porción para ensaladas",
+  "unidad_normalizada": "porcion para ensaladas",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "4-9",
+  "nombre": "Castaña peruana",
+  "nombre_normalizado": "castana peruana",
+  "unidad": "2 Unidades",
+  "unidad_normalizada": "2 unidades",
+  "parte_comestible_pct": 46.0
+ },
+ {
+  "codigo": "5-10",
+  "nombre": "trozos en conserva£",
+  "nombre_normalizado": "trozos en conserva",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "5-11",
+  "nombre": "Bacalao, seco salado",
+  "nombre_normalizado": "bacalao seco salado",
+  "unidad": "Porción",
+  "unidad_normalizada": "porcion",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "5-12",
+  "nombre": "Bacalao, seco salado",
+  "nombre_normalizado": "bacalao seco salado",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 54.0
+ },
+ {
+  "codigo": "5-13",
+  "nombre": "Boquichico",
+  "nombre_normalizado": "boquichico",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 56.0
+ },
+ {
+  "codigo": "5-14",
+  "nombre": "Boquichico",
+  "nombre_normalizado": "boquichico",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 56.0
+ },
+ {
+  "codigo": "5-15",
+  "nombre": "Boquichico",
+  "nombre_normalizado": "boquichico",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 78.0
+ },
+ {
+  "codigo": "5-16",
+  "nombre": "trozo",
+  "nombre_normalizado": "trozo",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 79.0
+ },
+ {
+  "codigo": "5-17",
+  "nombre": "superior de",
+  "nombre_normalizado": "superior de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 78.0
+ },
+ {
+  "codigo": "5-18",
+  "nombre": "Boquichico",
+  "nombre_normalizado": "boquichico",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 83.0
+ },
+ {
+  "codigo": "5-19",
+  "nombre": "trozo inferior",
+  "nombre_normalizado": "trozo inferior",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 81.0
+ },
+ {
+  "codigo": "5-20",
+  "nombre": "de",
+  "nombre_normalizado": "de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 81.0
+ },
+ {
+  "codigo": "5-22",
+  "nombre": "Caballa",
+  "nombre_normalizado": "caballa",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 55.0
+ },
+ {
+  "codigo": "5-23",
+  "nombre": "Caballa",
+  "nombre_normalizado": "caballa",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 54.0
+ },
+ {
+  "codigo": "5-24",
+  "nombre": "Caballa",
+  "nombre_normalizado": "caballa",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 85.0
+ },
+ {
+  "codigo": "5-25",
+  "nombre": "Caballa, trozo superior de",
+  "nombre_normalizado": "caballa trozo superior de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 86.0
+ },
+ {
+  "codigo": "5-26",
+  "nombre": "Caballa, trozo superior de",
+  "nombre_normalizado": "caballa trozo superior de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 89.0
+ },
+ {
+  "codigo": "5-27",
+  "nombre": "Caballa, trozo superior de",
+  "nombre_normalizado": "caballa trozo superior de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 86.0
+ },
+ {
+  "codigo": "5-28",
+  "nombre": "Caballa, trozo inferior de",
+  "nombre_normalizado": "caballa trozo inferior de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 86.0
+ },
+ {
+  "codigo": "5-29",
+  "nombre": "Caballa, trozo inferior de",
+  "nombre_normalizado": "caballa trozo inferior de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 87.0
+ },
+ {
+  "codigo": "5-30",
+  "nombre": "Caballa, trozo inferior de",
+  "nombre_normalizado": "caballa trozo inferior de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 96.0
+ },
+ {
+  "codigo": "5-31",
+  "nombre": "Caballa, filete superior de",
+  "nombre_normalizado": "caballa filete superior de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 98.0
+ },
+ {
+  "codigo": "5-32",
+  "nombre": "Caballa, filete superior de",
+  "nombre_normalizado": "caballa filete superior de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 98.0
+ },
+ {
+  "codigo": "5-33",
+  "nombre": "Caballa, filete superior de",
+  "nombre_normalizado": "caballa filete superior de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 97.0
+ },
+ {
+  "codigo": "5-34",
+  "nombre": "Caballa, filete inferior de",
+  "nombre_normalizado": "caballa filete inferior de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 98.0
+ },
+ {
+  "codigo": "5-35",
+  "nombre": "Caballa, filete inferior de",
+  "nombre_normalizado": "caballa filete inferior de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 97.0
+ },
+ {
+  "codigo": "5-36",
+  "nombre": "Caballa, filete inferior de",
+  "nombre_normalizado": "caballa filete inferior de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 48.0
+ },
+ {
+  "codigo": "5-37",
+  "nombre": "Camarón",
+  "nombre_normalizado": "camaron",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 39.0
+ },
+ {
+  "codigo": "5-38",
+  "nombre": "de rio",
+  "nombre_normalizado": "de rio",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 45.0
+ },
+ {
+  "codigo": "5-39",
+  "nombre": "de rio",
+  "nombre_normalizado": "de rio",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 36.0
+ },
+ {
+  "codigo": "5-4",
+  "nombre": "Almeja",
+  "nombre_normalizado": "almeja",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 14.0
+ },
+ {
+  "codigo": "5-40",
+  "nombre": "Camarón",
+  "nombre_normalizado": "camaron",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 46.0
+ },
+ {
+  "codigo": "5-41",
+  "nombre": "de rio",
+  "nombre_normalizado": "de rio",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 29.0
+ },
+ {
+  "codigo": "5-42",
+  "nombre": "Cangrejos (frescos)",
+  "nombre_normalizado": "cangrejos frescos",
+  "unidad": "2 unidades pequeñas",
+  "unidad_normalizada": "2 unidades pequenas",
+  "parte_comestible_pct": 49.0
+ },
+ {
+  "codigo": "5-43",
+  "nombre": "Cangrejos (frescos)",
+  "nombre_normalizado": "cangrejos frescos",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 31.0
+ },
+ {
+  "codigo": "5-44",
+  "nombre": "Concha de abanico",
+  "nombre_normalizado": "concha de abanico",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 34.0
+ },
+ {
+  "codigo": "5-45",
+  "nombre": "Concha de abanico",
+  "nombre_normalizado": "concha de abanico",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 33.0
+ },
+ {
+  "codigo": "5-46",
+  "nombre": "Concha de abanico",
+  "nombre_normalizado": "concha de abanico",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 17.0
+ },
+ {
+  "codigo": "5-47",
+  "nombre": "Choros",
+  "nombre_normalizado": "choros",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 17.0
+ },
+ {
+  "codigo": "5-48",
+  "nombre": "Choros",
+  "nombre_normalizado": "choros",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 19.0
+ },
+ {
+  "codigo": "5-49",
+  "nombre": "Choros",
+  "nombre_normalizado": "choros",
+  "unidad": "Unidad",
+  "unidad_normalizada": "unidad",
+  "parte_comestible_pct": 57.0
+ },
+ {
+  "codigo": "5-5",
+  "nombre": "Almeja",
+  "nombre_normalizado": "almeja",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 29.0
+ },
+ {
+  "codigo": "5-50",
+  "nombre": "Choros",
+  "nombre_normalizado": "choros",
+  "unidad": "Trozo de parte superior",
+  "unidad_normalizada": "trozo de parte superior",
+  "parte_comestible_pct": 92.0
+ },
+ {
+  "codigo": "5-51",
+  "nombre": "Jurel pequeño",
+  "nombre_normalizado": "jurel pequeno",
+  "unidad": "Trozo de parte inferior",
+  "unidad_normalizada": "trozo de parte inferior",
+  "parte_comestible_pct": 91.0
+ },
+ {
+  "codigo": "5-52",
+  "nombre": "Jurel pequeño",
+  "nombre_normalizado": "jurel pequeno",
+  "unidad": "Filete de parte superior",
+  "unidad_normalizada": "filete de parte superior",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "5-53",
+  "nombre": "Jurel pequeño",
+  "nombre_normalizado": "jurel pequeno",
+  "unidad": "Filete de parte inferior",
+  "unidad_normalizada": "filete de parte inferior",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "5-54",
+  "nombre": "Jurel pequeño",
+  "nombre_normalizado": "jurel pequeno",
+  "unidad": "Unidad",
+  "unidad_normalizada": "unidad",
+  "parte_comestible_pct": 57.0
+ },
+ {
+  "codigo": "5-55",
+  "nombre": "Jurel pequeño",
+  "nombre_normalizado": "jurel pequeno",
+  "unidad": "Trozo de parte superior",
+  "unidad_normalizada": "trozo de parte superior",
+  "parte_comestible_pct": 94.0
+ },
+ {
+  "codigo": "5-56",
+  "nombre": "Jurel mediano",
+  "nombre_normalizado": "jurel mediano",
+  "unidad": "Trozo de parte inferior",
+  "unidad_normalizada": "trozo de parte inferior",
+  "parte_comestible_pct": 91.0
+ },
+ {
+  "codigo": "5-57",
+  "nombre": "Jurel mediano",
+  "nombre_normalizado": "jurel mediano",
+  "unidad": "Filete de parte superior",
+  "unidad_normalizada": "filete de parte superior",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "5-58",
+  "nombre": "Jurel mediano",
+  "nombre_normalizado": "jurel mediano",
+  "unidad": "Filete de parte inferior",
+  "unidad_normalizada": "filete de parte inferior",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "5-6",
+  "nombre": "Almeja",
+  "nombre_normalizado": "almeja",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 22.0
+ },
+ {
+  "codigo": "5-61",
+  "nombre": "Merluza pequeña",
+  "nombre_normalizado": "merluza pequena",
+  "unidad": "Trozo de parte inferior",
+  "unidad_normalizada": "trozo de parte inferior",
+  "parte_comestible_pct": 89.0
+ },
+ {
+  "codigo": "5-62",
+  "nombre": "Merluza pequeña",
+  "nombre_normalizado": "merluza pequena",
+  "unidad": "Filete de parte superior",
+  "unidad_normalizada": "filete de parte superior",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "5-63",
+  "nombre": "Merluza pequeña",
+  "nombre_normalizado": "merluza pequena",
+  "unidad": "Filete de parte inferior",
+  "unidad_normalizada": "filete de parte inferior",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "5-64",
+  "nombre": "Merluza pequeña",
+  "nombre_normalizado": "merluza pequena",
+  "unidad": "Unidad",
+  "unidad_normalizada": "unidad",
+  "parte_comestible_pct": 52.0
+ },
+ {
+  "codigo": "5-65",
+  "nombre": "Merluza pequeña",
+  "nombre_normalizado": "merluza pequena",
+  "unidad": "Trozo de parte superior",
+  "unidad_normalizada": "trozo de parte superior",
+  "parte_comestible_pct": 89.0
+ },
+ {
+  "codigo": "5-66",
+  "nombre": "Merluza mediana",
+  "nombre_normalizado": "merluza mediana",
+  "unidad": "Trozo de parte inferior",
+  "unidad_normalizada": "trozo de parte inferior",
+  "parte_comestible_pct": 90.0
+ },
+ {
+  "codigo": "5-67",
+  "nombre": "Merluza mediana",
+  "nombre_normalizado": "merluza mediana",
+  "unidad": "Filete de parte superior",
+  "unidad_normalizada": "filete de parte superior",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "5-68",
+  "nombre": "Merluza mediana",
+  "nombre_normalizado": "merluza mediana",
+  "unidad": "Filete de parte inferior",
+  "unidad_normalizada": "filete de parte inferior",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "5-69",
+  "nombre": "Merluza mediana",
+  "nombre_normalizado": "merluza mediana",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 51.0
+ },
+ {
+  "codigo": "5-7",
+  "nombre": "Almeja",
+  "nombre_normalizado": "almeja",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "5-70",
+  "nombre": "Palometa",
+  "nombre_normalizado": "palometa",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 53.0
+ },
+ {
+  "codigo": "5-71",
+  "nombre": "Palometa",
+  "nombre_normalizado": "palometa",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 53.0
+ },
+ {
+  "codigo": "5-72",
+  "nombre": "Palometa",
+  "nombre_normalizado": "palometa",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 64.0
+ },
+ {
+  "codigo": "5-73",
+  "nombre": "Pejerrey",
+  "nombre_normalizado": "pejerrey",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 63.0
+ },
+ {
+  "codigo": "5-74",
+  "nombre": "Pejerrey",
+  "nombre_normalizado": "pejerrey",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 61.0
+ },
+ {
+  "codigo": "5-75",
+  "nombre": "Pota, cubos",
+  "nombre_normalizado": "pota cubos",
+  "unidad": "Taza de fierro lleno",
+  "unidad_normalizada": "taza de fierro lleno",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "5-76",
+  "nombre": "de (1,5 cm por lado aprox.)",
+  "nombre_normalizado": "de 1 5 cm por lado aprox",
+  "unidad": "Taza plástico lleno",
+  "unidad_normalizada": "taza plastico lleno",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "5-78",
+  "nombre": "Pota, trozo de",
+  "nombre_normalizado": "pota trozo de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "5-79",
+  "nombre": "Pota, trozo de",
+  "nombre_normalizado": "pota trozo de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "5-8",
+  "nombre": "Atún",
+  "nombre_normalizado": "atun",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "5-80",
+  "nombre": "Pota, trozo de",
+  "nombre_normalizado": "pota trozo de",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 93.0
+ },
+ {
+  "codigo": "5-81",
+  "nombre": "Trucha",
+  "nombre_normalizado": "trucha",
+  "unidad": "Unidad",
+  "unidad_normalizada": "unidad",
+  "parte_comestible_pct": 79.0
+ },
+ {
+  "codigo": "5-82",
+  "nombre": "pequeña",
+  "nombre_normalizado": "pequena",
+  "unidad": "Trozo de parte superior",
+  "unidad_normalizada": "trozo de parte superior",
+  "parte_comestible_pct": 92.0
+ },
+ {
+  "codigo": "5-83",
+  "nombre": "pequeña",
+  "nombre_normalizado": "pequena",
+  "unidad": "Trozo de parte inferior",
+  "unidad_normalizada": "trozo de parte inferior",
+  "parte_comestible_pct": 93.0
+ },
+ {
+  "codigo": "5-84",
+  "nombre": "pequeña",
+  "nombre_normalizado": "pequena",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 95.0
+ },
+ {
+  "codigo": "5-85",
+  "nombre": "Trucha mediana",
+  "nombre_normalizado": "trucha mediana",
+  "unidad": "Unidad",
+  "unidad_normalizada": "unidad",
+  "parte_comestible_pct": 79.0
+ },
+ {
+  "codigo": "5-86",
+  "nombre": "Trucha mediana",
+  "nombre_normalizado": "trucha mediana",
+  "unidad": "Trozo de parte superior",
+  "unidad_normalizada": "trozo de parte superior",
+  "parte_comestible_pct": 92.0
+ },
+ {
+  "codigo": "5-87",
+  "nombre": "Trucha mediana",
+  "nombre_normalizado": "trucha mediana",
+  "unidad": "Trozo de parte inferior",
+  "unidad_normalizada": "trozo de parte inferior",
+  "parte_comestible_pct": 91.0
+ },
+ {
+  "codigo": "5-88",
+  "nombre": "Trucha mediana",
+  "nombre_normalizado": "trucha mediana",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 95.0
+ },
+ {
+  "codigo": "5-89",
+  "nombre": "Trucha",
+  "nombre_normalizado": "trucha",
+  "unidad": "Unidad",
+  "unidad_normalizada": "unidad",
+  "parte_comestible_pct": 74.0
+ },
+ {
+  "codigo": "5-9",
+  "nombre": "trozos en conserva£",
+  "nombre_normalizado": "trozos en conserva",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "5-90",
+  "nombre": "grande",
+  "nombre_normalizado": "grande",
+  "unidad": "Trozo de parte superior",
+  "unidad_normalizada": "trozo de parte superior",
+  "parte_comestible_pct": 88.0
+ },
+ {
+  "codigo": "5-91",
+  "nombre": "grande",
+  "nombre_normalizado": "grande",
+  "unidad": "Trozo de parte inferior",
+  "unidad_normalizada": "trozo de parte inferior",
+  "parte_comestible_pct": 88.0
+ },
+ {
+  "codigo": "6-1",
+  "nombre": "Carnero",
+  "nombre_normalizado": "carnero",
+  "unidad": "Trozo mediano",
+  "unidad_normalizada": "trozo mediano",
+  "parte_comestible_pct": 74.0
+ },
+ {
+  "codigo": "6-10",
+  "nombre": "Cerdo, carne picada",
+  "nombre_normalizado": "cerdo carne picada",
+  "unidad": "1/3 taza de acero",
+  "unidad_normalizada": "1 3 taza de acero",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-100",
+  "nombre": "Pollo, hígado de",
+  "nombre_normalizado": "pollo higado de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 96.0
+ },
+ {
+  "codigo": "6-101",
+  "nombre": "Pollo, hígado de",
+  "nombre_normalizado": "pollo higado de",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 51.0
+ },
+ {
+  "codigo": "6-102",
+  "nombre": "pescuezo de",
+  "nombre_normalizado": "pescuezo de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 52.0
+ },
+ {
+  "codigo": "6-103",
+  "nombre": "pescuezo de",
+  "nombre_normalizado": "pescuezo de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 54.0
+ },
+ {
+  "codigo": "6-104",
+  "nombre": "Pollo, cabeza y pescuezo, de",
+  "nombre_normalizado": "pollo cabeza y pescuezo de",
+  "unidad": "Unidad",
+  "unidad_normalizada": "unidad",
+  "parte_comestible_pct": 37.0
+ },
+ {
+  "codigo": "6-106",
+  "nombre": "Pollo, pierna de",
+  "nombre_normalizado": "pollo pierna de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 58.0
+ },
+ {
+  "codigo": "6-107",
+  "nombre": "Pollo, pierna de",
+  "nombre_normalizado": "pollo pierna de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 58.0
+ },
+ {
+  "codigo": "6-108",
+  "nombre": "Pollo",
+  "nombre_normalizado": "pollo",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 66.0
+ },
+ {
+  "codigo": "6-109",
+  "nombre": "pechuga",
+  "nombre_normalizado": "pechuga",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 64.0
+ },
+ {
+  "codigo": "6-11",
+  "nombre": "Cerdo, carne picada",
+  "nombre_normalizado": "cerdo carne picada",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 56.0
+ },
+ {
+  "codigo": "6-110",
+  "nombre": "corte redondo",
+  "nombre_normalizado": "corte redondo",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 61.0
+ },
+ {
+  "codigo": "6-111",
+  "nombre": "Pollo, trozo superior de",
+  "nombre_normalizado": "pollo trozo superior de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 78.0
+ },
+ {
+  "codigo": "6-112",
+  "nombre": "media",
+  "nombre_normalizado": "media",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 77.0
+ },
+ {
+  "codigo": "6-113",
+  "nombre": "pechuga de",
+  "nombre_normalizado": "pechuga de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 82.0
+ },
+ {
+  "codigo": "6-114",
+  "nombre": "Pollo, trozo",
+  "nombre_normalizado": "pollo trozo",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 80.0
+ },
+ {
+  "codigo": "6-115",
+  "nombre": "inferior de media",
+  "nombre_normalizado": "inferior de media",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 77.0
+ },
+ {
+  "codigo": "6-116",
+  "nombre": "pechuga de",
+  "nombre_normalizado": "pechuga de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 81.0
+ },
+ {
+  "codigo": "6-117",
+  "nombre": "pechuga de",
+  "nombre_normalizado": "pechuga de",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 59.0
+ },
+ {
+  "codigo": "6-118",
+  "nombre": "rabadilla de",
+  "nombre_normalizado": "rabadilla de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 69.0
+ },
+ {
+  "codigo": "6-119",
+  "nombre": "rabadilla de",
+  "nombre_normalizado": "rabadilla de",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 67.0
+ },
+ {
+  "codigo": "6-12",
+  "nombre": "unidad",
+  "nombre_normalizado": "unidad",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 60.0
+ },
+ {
+  "codigo": "6-121",
+  "nombre": "Res, bofe",
+  "nombre_normalizado": "res bofe",
+  "unidad": "Taza de fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-122",
+  "nombre": "de",
+  "nombre_normalizado": "de",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-123",
+  "nombre": "de",
+  "nombre_normalizado": "de",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-124",
+  "nombre": "de",
+  "nombre_normalizado": "de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-125",
+  "nombre": "Res, hígado de",
+  "nombre_normalizado": "res higado de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-126",
+  "nombre": "Res, hígado de",
+  "nombre_normalizado": "res higado de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-127",
+  "nombre": "Res, mondongo picado de",
+  "nombre_normalizado": "res mondongo picado de",
+  "unidad": "1/3 taza de acero",
+  "unidad_normalizada": "1 3 taza de acero",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-128",
+  "nombre": "Res, mondongo picado de",
+  "nombre_normalizado": "res mondongo picado de",
+  "unidad": "Filete pequeño",
+  "unidad_normalizada": "filete pequeno",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-129",
+  "nombre": "Res, mondongo picado de",
+  "nombre_normalizado": "res mondongo picado de",
+  "unidad": "Filete mediana",
+  "unidad_normalizada": "filete mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-13",
+  "nombre": "unidad",
+  "nombre_normalizado": "unidad",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 61.0
+ },
+ {
+  "codigo": "6-130",
+  "nombre": "Res, carne",
+  "nombre_normalizado": "res carne",
+  "unidad": "Filete grande",
+  "unidad_normalizada": "filete grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-131",
+  "nombre": "pulpa de",
+  "nombre_normalizado": "pulpa de",
+  "unidad": "Trozo pequeño",
+  "unidad_normalizada": "trozo pequeno",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-132",
+  "nombre": "pulpa de",
+  "nombre_normalizado": "pulpa de",
+  "unidad": "Trozo mediano",
+  "unidad_normalizada": "trozo mediano",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-133",
+  "nombre": "pulpa de",
+  "nombre_normalizado": "pulpa de",
+  "unidad": "Trozo grande",
+  "unidad_normalizada": "trozo grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-134",
+  "nombre": "Res, carne pulpa molida de",
+  "nombre_normalizado": "res carne pulpa molida de",
+  "unidad": "Porción para croqueta, hamburguesa o albóndiga",
+  "unidad_normalizada": "porcion para croqueta hamburguesa o albondiga",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-135",
+  "nombre": "Res, carne",
+  "nombre_normalizado": "res carne",
+  "unidad": "Taza de loza llena",
+  "unidad_normalizada": "taza de loza llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-136",
+  "nombre": "pulpa picada",
+  "nombre_normalizado": "pulpa picada",
+  "unidad": "Taza de plástico llena",
+  "unidad_normalizada": "taza de plastico llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-137",
+  "nombre": "de",
+  "nombre_normalizado": "de",
+  "unidad": "Taza de fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-138",
+  "nombre": "Res, riñón picado de",
+  "nombre_normalizado": "res rinon picado de",
+  "unidad": "1/3 taza de acero",
+  "unidad_normalizada": "1 3 taza de acero",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-139",
+  "nombre": "Jamonada",
+  "nombre_normalizado": "jamonada",
+  "unidad": "Rebanada",
+  "unidad_normalizada": "rebanada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-140",
+  "nombre": "Jamón del país",
+  "nombre_normalizado": "jamon del pais",
+  "unidad": "Rebanada",
+  "unidad_normalizada": "rebanada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-141",
+  "nombre": "Mortadela",
+  "nombre_normalizado": "mortadela",
+  "unidad": "Rebanada",
+  "unidad_normalizada": "rebanada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-142",
+  "nombre": "Hot dog",
+  "nombre_normalizado": "hot dog",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-143",
+  "nombre": "Chicharrón de cerdo (cocido)",
+  "nombre_normalizado": "chicharron de cerdo cocido",
+  "unidad": "Trozo pequeño",
+  "unidad_normalizada": "trozo pequeno",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-144",
+  "nombre": "Paté",
+  "nombre_normalizado": "pate",
+  "unidad": "2 cucharaditas",
+  "unidad_normalizada": "2 cucharaditas",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-145",
+  "nombre": "Relleno",
+  "nombre_normalizado": "relleno",
+  "unidad": "Tajada delgada",
+  "unidad_normalizada": "tajada delgada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-146",
+  "nombre": "Tocino",
+  "nombre_normalizado": "tocino",
+  "unidad": "Tajada delgada",
+  "unidad_normalizada": "tajada delgada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-147",
+  "nombre": "Carnero, carne seca (chalona)",
+  "nombre_normalizado": "carnero carne seca chalona",
+  "unidad": "Porción",
+  "unidad_normalizada": "porcion",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-15",
+  "nombre": "Conejo, brazuelo de",
+  "nombre_normalizado": "conejo brazuelo de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 75.0
+ },
+ {
+  "codigo": "6-16",
+  "nombre": "Conejo, brazuelo de",
+  "nombre_normalizado": "conejo brazuelo de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 71.0
+ },
+ {
+  "codigo": "6-17",
+  "nombre": "Conejo, brazuelo de",
+  "nombre_normalizado": "conejo brazuelo de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 10.0
+ },
+ {
+  "codigo": "6-18",
+  "nombre": "Conejo, cabeza de",
+  "nombre_normalizado": "conejo cabeza de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 10.0
+ },
+ {
+  "codigo": "6-19",
+  "nombre": "Conejo, cabeza de",
+  "nombre_normalizado": "conejo cabeza de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 13.0
+ },
+ {
+  "codigo": "6-2",
+  "nombre": "pulpa semigorda de",
+  "nombre_normalizado": "pulpa semigorda de",
+  "unidad": "1/3 taza de acero picada",
+  "unidad_normalizada": "1 3 taza de acero picada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-20",
+  "nombre": "Conejo, cabeza de",
+  "nombre_normalizado": "conejo cabeza de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-21",
+  "nombre": "Conejo, corazón de",
+  "nombre_normalizado": "conejo corazon de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-22",
+  "nombre": "Conejo, corazón de",
+  "nombre_normalizado": "conejo corazon de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-23",
+  "nombre": "Conejo, corazón de",
+  "nombre_normalizado": "conejo corazon de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 56.0
+ },
+ {
+  "codigo": "6-24",
+  "nombre": "Conejo, ½ espinazo de",
+  "nombre_normalizado": "conejo 1 2 espinazo de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 65.0
+ },
+ {
+  "codigo": "6-25",
+  "nombre": "Conejo, ½ espinazo de",
+  "nombre_normalizado": "conejo 1 2 espinazo de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 60.0
+ },
+ {
+  "codigo": "6-26",
+  "nombre": "Conejo, ½ espinazo de",
+  "nombre_normalizado": "conejo 1 2 espinazo de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-27",
+  "nombre": "Conejo, hígado de",
+  "nombre_normalizado": "conejo higado de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-28",
+  "nombre": "Conejo, hígado de",
+  "nombre_normalizado": "conejo higado de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-29",
+  "nombre": "Conejo, hígado de",
+  "nombre_normalizado": "conejo higado de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 77.0
+ },
+ {
+  "codigo": "6-3",
+  "nombre": "Cerdo, chuleta",
+  "nombre_normalizado": "cerdo chuleta",
+  "unidad": "Porción mediana",
+  "unidad_normalizada": "porcion mediana",
+  "parte_comestible_pct": 48.0
+ },
+ {
+  "codigo": "6-30",
+  "nombre": "Conejo, ½ lomo de",
+  "nombre_normalizado": "conejo 1 2 lomo de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 80.0
+ },
+ {
+  "codigo": "6-31",
+  "nombre": "Conejo, ½ lomo de",
+  "nombre_normalizado": "conejo 1 2 lomo de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 78.0
+ },
+ {
+  "codigo": "6-33",
+  "nombre": "Conejo, pescuezo de",
+  "nombre_normalizado": "conejo pescuezo de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 53.0
+ },
+ {
+  "codigo": "6-34",
+  "nombre": "Conejo, pescuezo de",
+  "nombre_normalizado": "conejo pescuezo de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 61.0
+ },
+ {
+  "codigo": "6-35",
+  "nombre": "Conejo, pescuezo de",
+  "nombre_normalizado": "conejo pescuezo de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 77.0
+ },
+ {
+  "codigo": "6-36",
+  "nombre": "Conejo, pierna de",
+  "nombre_normalizado": "conejo pierna de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 81.0
+ },
+ {
+  "codigo": "6-37",
+  "nombre": "Conejo, pierna de",
+  "nombre_normalizado": "conejo pierna de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 81.0
+ },
+ {
+  "codigo": "6-38",
+  "nombre": "Conejo, pierna de",
+  "nombre_normalizado": "conejo pierna de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 36.0
+ },
+ {
+  "codigo": "6-39",
+  "nombre": "unidad",
+  "nombre_normalizado": "unidad",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 40.0
+ },
+ {
+  "codigo": "6-4",
+  "nombre": "con hueso de",
+  "nombre_normalizado": "con hueso de",
+  "unidad": "Porción grande",
+  "unidad_normalizada": "porcion grande",
+  "parte_comestible_pct": 46.0
+ },
+ {
+  "codigo": "6-40",
+  "nombre": "unidad",
+  "nombre_normalizado": "unidad",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 35.0
+ },
+ {
+  "codigo": "6-41",
+  "nombre": "Cuy",
+  "nombre_normalizado": "cuy",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 67.0
+ },
+ {
+  "codigo": "6-42",
+  "nombre": "brazuelo de",
+  "nombre_normalizado": "brazuelo de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 47.0
+ },
+ {
+  "codigo": "6-43",
+  "nombre": "brazuelo de",
+  "nombre_normalizado": "brazuelo de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 64.0
+ },
+ {
+  "codigo": "6-44",
+  "nombre": "brazuelo de",
+  "nombre_normalizado": "brazuelo de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 21.0
+ },
+ {
+  "codigo": "6-45",
+  "nombre": "cabeza de",
+  "nombre_normalizado": "cabeza de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 21.0
+ },
+ {
+  "codigo": "6-46",
+  "nombre": "cabeza de",
+  "nombre_normalizado": "cabeza de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 20.0
+ },
+ {
+  "codigo": "6-47",
+  "nombre": "cabeza de",
+  "nombre_normalizado": "cabeza de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-48",
+  "nombre": "Cuy, corazón de",
+  "nombre_normalizado": "cuy corazon de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-49",
+  "nombre": "Cuy, corazón de",
+  "nombre_normalizado": "cuy corazon de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-5",
+  "nombre": "Cerdo, chuleta",
+  "nombre_normalizado": "cerdo chuleta",
+  "unidad": "Porción media sin grasa",
+  "unidad_normalizada": "porcion media sin grasa",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-50",
+  "nombre": "Cuy, corazón de",
+  "nombre_normalizado": "cuy corazon de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 58.0
+ },
+ {
+  "codigo": "6-51",
+  "nombre": "½ espinazo de",
+  "nombre_normalizado": "1 2 espinazo de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 64.0
+ },
+ {
+  "codigo": "6-52",
+  "nombre": "½ espinazo de",
+  "nombre_normalizado": "1 2 espinazo de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 57.0
+ },
+ {
+  "codigo": "6-53",
+  "nombre": "½ espinazo de",
+  "nombre_normalizado": "1 2 espinazo de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-54",
+  "nombre": "Cuy, hígado de",
+  "nombre_normalizado": "cuy higado de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-55",
+  "nombre": "Cuy, hígado de",
+  "nombre_normalizado": "cuy higado de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-57",
+  "nombre": "lomo de",
+  "nombre_normalizado": "lomo de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 73.0
+ },
+ {
+  "codigo": "6-58",
+  "nombre": "lomo de",
+  "nombre_normalizado": "lomo de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 67.0
+ },
+ {
+  "codigo": "6-59",
+  "nombre": "lomo de",
+  "nombre_normalizado": "lomo de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 63.0
+ },
+ {
+  "codigo": "6-6",
+  "nombre": "sin hueso de",
+  "nombre_normalizado": "sin hueso de",
+  "unidad": "Porción grande con grasa",
+  "unidad_normalizada": "porcion grande con grasa",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-60",
+  "nombre": "pescuezo de",
+  "nombre_normalizado": "pescuezo de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 65.0
+ },
+ {
+  "codigo": "6-61",
+  "nombre": "pescuezo de",
+  "nombre_normalizado": "pescuezo de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 74.0
+ },
+ {
+  "codigo": "6-62",
+  "nombre": "pescuezo de",
+  "nombre_normalizado": "pescuezo de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 69.0
+ },
+ {
+  "codigo": "6-63",
+  "nombre": "pierna de",
+  "nombre_normalizado": "pierna de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 69.0
+ },
+ {
+  "codigo": "6-64",
+  "nombre": "pierna de",
+  "nombre_normalizado": "pierna de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 74.0
+ },
+ {
+  "codigo": "6-68",
+  "nombre": "Llama/alpaca",
+  "nombre_normalizado": "llama alpaca",
+  "unidad": "Taza de loza llena",
+  "unidad_normalizada": "taza de loza llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-69",
+  "nombre": "charqui de",
+  "nombre_normalizado": "charqui de",
+  "unidad": "Taza de plástico al ras",
+  "unidad_normalizada": "taza de plastico al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-7",
+  "nombre": "Cerdo, pata semigorda de",
+  "nombre_normalizado": "cerdo pata semigorda de",
+  "unidad": "Unidad",
+  "unidad_normalizada": "unidad",
+  "parte_comestible_pct": 56.0
+ },
+ {
+  "codigo": "6-70",
+  "nombre": "charqui de",
+  "nombre_normalizado": "charqui de",
+  "unidad": "Taza de plástico llena",
+  "unidad_normalizada": "taza de plastico llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-71",
+  "nombre": "charqui de",
+  "nombre_normalizado": "charqui de",
+  "unidad": "Taza de fierro enlozado al ras",
+  "unidad_normalizada": "taza de fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-72",
+  "nombre": "charqui de",
+  "nombre_normalizado": "charqui de",
+  "unidad": "Taza de fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-73",
+  "nombre": "charqui de",
+  "nombre_normalizado": "charqui de",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-74",
+  "nombre": "charqui de",
+  "nombre_normalizado": "charqui de",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-75",
+  "nombre": "charqui de",
+  "nombre_normalizado": "charqui de",
+  "unidad": "Puño",
+  "unidad_normalizada": "puno",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-76",
+  "nombre": "charqui de",
+  "nombre_normalizado": "charqui de",
+  "unidad": "Puño",
+  "unidad_normalizada": "puno",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-77",
+  "nombre": "charqui de",
+  "nombre_normalizado": "charqui de",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 33.0
+ },
+ {
+  "codigo": "6-78",
+  "nombre": "ala de",
+  "nombre_normalizado": "ala de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 36.0
+ },
+ {
+  "codigo": "6-79",
+  "nombre": "ala de",
+  "nombre_normalizado": "ala de",
+  "unidad": "",
+  "unidad_normalizada": "",
+  "parte_comestible_pct": 43.0
+ },
+ {
+  "codigo": "6-8",
+  "nombre": "Cerdo, carne",
+  "nombre_normalizado": "cerdo carne",
+  "unidad": "Filete mediano",
+  "unidad_normalizada": "filete mediano",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-81",
+  "nombre": "brazuelo de",
+  "nombre_normalizado": "brazuelo de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 65.0
+ },
+ {
+  "codigo": "6-82",
+  "nombre": "brazuelo de",
+  "nombre_normalizado": "brazuelo de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 69.0
+ },
+ {
+  "codigo": "6-83",
+  "nombre": "brazuelo de",
+  "nombre_normalizado": "brazuelo de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 47.0
+ },
+ {
+  "codigo": "6-84",
+  "nombre": "de",
+  "nombre_normalizado": "de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 50.0
+ },
+ {
+  "codigo": "6-85",
+  "nombre": "de",
+  "nombre_normalizado": "de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 57.0
+ },
+ {
+  "codigo": "6-86",
+  "nombre": "de",
+  "nombre_normalizado": "de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 67.0
+ },
+ {
+  "codigo": "6-87",
+  "nombre": "Pollo, corazón de",
+  "nombre_normalizado": "pollo corazon de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 67.0
+ },
+ {
+  "codigo": "6-88",
+  "nombre": "Pollo, corazón de",
+  "nombre_normalizado": "pollo corazon de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 70.0
+ },
+ {
+  "codigo": "6-89",
+  "nombre": "Pollo",
+  "nombre_normalizado": "pollo",
+  "unidad": "Unidad mediana con menudencia",
+  "unidad_normalizada": "unidad mediana con menudencia",
+  "parte_comestible_pct": null
+ },
+ {
+  "codigo": "6-9",
+  "nombre": "sin hueso",
+  "nombre_normalizado": "sin hueso",
+  "unidad": "1 trozo mediano",
+  "unidad_normalizada": "1 trozo mediano",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-90",
+  "nombre": "entero",
+  "nombre_normalizado": "entero",
+  "unidad": "Unidad mediana sin menudencia",
+  "unidad_normalizada": "unidad mediana sin menudencia",
+  "parte_comestible_pct": 73.0
+ },
+ {
+  "codigo": "6-91",
+  "nombre": "espinazo de",
+  "nombre_normalizado": "espinazo de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 45.0
+ },
+ {
+  "codigo": "6-93",
+  "nombre": "entrepierna de",
+  "nombre_normalizado": "entrepierna de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 64.0
+ },
+ {
+  "codigo": "6-94",
+  "nombre": "entrepierna de",
+  "nombre_normalizado": "entrepierna de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 61.0
+ },
+ {
+  "codigo": "6-95",
+  "nombre": "entrepierna de",
+  "nombre_normalizado": "entrepierna de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-96",
+  "nombre": "Pollo, filete de",
+  "nombre_normalizado": "pollo filete de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-97",
+  "nombre": "Pollo, filete de",
+  "nombre_normalizado": "pollo filete de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "6-98",
+  "nombre": "Pollo, filete de",
+  "nombre_normalizado": "pollo filete de",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 97.0
+ },
+ {
+  "codigo": "6-99",
+  "nombre": "Pollo, hígado de",
+  "nombre_normalizado": "pollo higado de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 95.0
+ },
+ {
+  "codigo": "7-10",
+  "nombre": "de vaca",
+  "nombre_normalizado": "de vaca",
+  "unidad": "Vaso grande de vidrio al ras",
+  "unidad_normalizada": "vaso grande de vidrio al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-11",
+  "nombre": "de vaca",
+  "nombre_normalizado": "de vaca",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-12",
+  "nombre": "de vaca",
+  "nombre_normalizado": "de vaca",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-13",
+  "nombre": "de vaca",
+  "nombre_normalizado": "de vaca",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-14",
+  "nombre": "de vaca",
+  "nombre_normalizado": "de vaca",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-15",
+  "nombre": "Leche en",
+  "nombre_normalizado": "leche en",
+  "unidad": "Cucharada al ras",
+  "unidad_normalizada": "cucharada al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-16",
+  "nombre": "polvo entera de vaca",
+  "nombre_normalizado": "polvo entera de vaca",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-17",
+  "nombre": "polvo entera de vaca",
+  "nombre_normalizado": "polvo entera de vaca",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-18",
+  "nombre": "Leche condensada",
+  "nombre_normalizado": "leche condensada",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-19",
+  "nombre": "endulzada",
+  "nombre_normalizado": "endulzada",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-2",
+  "nombre": "Leche",
+  "nombre_normalizado": "leche",
+  "unidad": "Taza de plástico al ras",
+  "unidad_normalizada": "taza de plastico al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-20",
+  "nombre": "Queso edam",
+  "nombre_normalizado": "queso edam",
+  "unidad": "Cubo mediano",
+  "unidad_normalizada": "cubo mediano",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-22",
+  "nombre": "Queso fresco de vaca",
+  "nombre_normalizado": "queso fresco de vaca",
+  "unidad": "Tajada mediana delgada",
+  "unidad_normalizada": "tajada mediana delgada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-23",
+  "nombre": "Queso fresco de vaca",
+  "nombre_normalizado": "queso fresco de vaca",
+  "unidad": "Tajada grande delgada",
+  "unidad_normalizada": "tajada grande delgada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-24",
+  "nombre": "Queso fresco de cabra",
+  "nombre_normalizado": "queso fresco de cabra",
+  "unidad": "Tajada delgada",
+  "unidad_normalizada": "tajada delgada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-25",
+  "nombre": "Requesón",
+  "nombre_normalizado": "requeson",
+  "unidad": "Porción pequeña",
+  "unidad_normalizada": "porcion pequena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-26",
+  "nombre": "Queso",
+  "nombre_normalizado": "queso",
+  "unidad": "Tajada mediana delgada molde",
+  "unidad_normalizada": "tajada mediana delgada molde",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-27",
+  "nombre": "mantecoso",
+  "nombre_normalizado": "mantecoso",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-28",
+  "nombre": "mantecoso",
+  "nombre_normalizado": "mantecoso",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-29",
+  "nombre": "Queso parmesano",
+  "nombre_normalizado": "queso parmesano",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-3",
+  "nombre": "evaporada entera de",
+  "nombre_normalizado": "evaporada entera de",
+  "unidad": "Taza fierro enlozado al ras",
+  "unidad_normalizada": "taza fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-30",
+  "nombre": "(rallado)",
+  "nombre_normalizado": "rallado",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-31",
+  "nombre": "(rallado)",
+  "nombre_normalizado": "rallado",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-32",
+  "nombre": "(rallado)",
+  "nombre_normalizado": "rallado",
+  "unidad": "Taza de loza al ras",
+  "unidad_normalizada": "taza de loza al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-33",
+  "nombre": "(rallado)",
+  "nombre_normalizado": "rallado",
+  "unidad": "Taza de plástico al ras",
+  "unidad_normalizada": "taza de plastico al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-34",
+  "nombre": "(rallado)",
+  "nombre_normalizado": "rallado",
+  "unidad": "Taza Fierro enlozado al ras",
+  "unidad_normalizada": "taza fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-35",
+  "nombre": "Yogur frutado",
+  "nombre_normalizado": "yogur frutado",
+  "unidad": "Vaso pequeño de vidrio al ras",
+  "unidad_normalizada": "vaso pequeno de vidrio al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-36",
+  "nombre": "Yogur frutado",
+  "nombre_normalizado": "yogur frutado",
+  "unidad": "Vaso grande de vidrio al ras",
+  "unidad_normalizada": "vaso grande de vidrio al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-37",
+  "nombre": "Yogur frutado",
+  "nombre_normalizado": "yogur frutado",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-38",
+  "nombre": "Yogur frutado",
+  "nombre_normalizado": "yogur frutado",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-4",
+  "nombre": "vaca",
+  "nombre_normalizado": "vaca",
+  "unidad": "Vaso grande de vidrio al ras",
+  "unidad_normalizada": "vaso grande de vidrio al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-5",
+  "nombre": "vaca",
+  "nombre_normalizado": "vaca",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-6",
+  "nombre": "vaca",
+  "nombre_normalizado": "vaca",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-7",
+  "nombre": "vaca",
+  "nombre_normalizado": "vaca",
+  "unidad": "Taza de loza al ras",
+  "unidad_normalizada": "taza de loza al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-8",
+  "nombre": "vaca",
+  "nombre_normalizado": "vaca",
+  "unidad": "Taza de plástico al ras",
+  "unidad_normalizada": "taza de plastico al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "7-9",
+  "nombre": "Leche fresca",
+  "nombre_normalizado": "leche fresca",
+  "unidad": "Taza fierro enlozado al ras",
+  "unidad_normalizada": "taza fierro enlozado al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "8-1",
+  "nombre": "Codorniz, huevo de",
+  "nombre_normalizado": "codorniz huevo de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 84.0
+ },
+ {
+  "codigo": "8-2",
+  "nombre": "Gallina",
+  "nombre_normalizado": "gallina",
+  "unidad": "Unidad pequeña",
+  "unidad_normalizada": "unidad pequena",
+  "parte_comestible_pct": 87.0
+ },
+ {
+  "codigo": "8-3",
+  "nombre": "huevo de",
+  "nombre_normalizado": "huevo de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 88.0
+ },
+ {
+  "codigo": "8-4",
+  "nombre": "huevo de",
+  "nombre_normalizado": "huevo de",
+  "unidad": "Unidad grande",
+  "unidad_normalizada": "unidad grande",
+  "parte_comestible_pct": 88.0
+ },
+ {
+  "codigo": "8-5",
+  "nombre": "Gallina, clara de huevo",
+  "nombre_normalizado": "gallina clara de huevo",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "8-6",
+  "nombre": "Gallina, yema de huevo",
+  "nombre_normalizado": "gallina yema de huevo",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "8-7",
+  "nombre": "Pata, huevo de",
+  "nombre_normalizado": "pata huevo de",
+  "unidad": "Unidad mediana",
+  "unidad_normalizada": "unidad mediana",
+  "parte_comestible_pct": 90.0
+ },
+ {
+  "codigo": "9-10",
+  "nombre": "Azúcar rubia",
+  "nombre_normalizado": "azucar rubia",
+  "unidad": "Cucharadita ras",
+  "unidad_normalizada": "cucharadita ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "9-11",
+  "nombre": "Azúcar rubia",
+  "nombre_normalizado": "azucar rubia",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "9-12",
+  "nombre": "Azúcar rubia",
+  "nombre_normalizado": "azucar rubia",
+  "unidad": "Cucharadita colmada",
+  "unidad_normalizada": "cucharadita colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "9-13",
+  "nombre": "Azúcar rubia",
+  "nombre_normalizado": "azucar rubia",
+  "unidad": "Cucharada al ras",
+  "unidad_normalizada": "cucharada al ras",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "9-14",
+  "nombre": "Azúcar rubia",
+  "nombre_normalizado": "azucar rubia",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "9-15",
+  "nombre": "Azúcar rubia",
+  "nombre_normalizado": "azucar rubia",
+  "unidad": "Cucharada colmada",
+  "unidad_normalizada": "cucharada colmada",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "9-16",
+  "nombre": "Chancaca",
+  "nombre_normalizado": "chancaca",
+  "unidad": "Unidad tipo \"tapa\"",
+  "unidad_normalizada": "unidad tipo tapa",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "9-17",
+  "nombre": "Chancaca",
+  "nombre_normalizado": "chancaca",
+  "unidad": "Unidad tipo \"bola\"",
+  "unidad_normalizada": "unidad tipo bola",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "9-18",
+  "nombre": "Mermelada",
+  "nombre_normalizado": "mermelada",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "9-19",
+  "nombre": "de fresa",
+  "nombre_normalizado": "de fresa",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "9-20",
+  "nombre": "Miel de",
+  "nombre_normalizado": "miel de",
+  "unidad": "Cucharadita llena",
+  "unidad_normalizada": "cucharadita llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "9-21",
+  "nombre": "abeja",
+  "nombre_normalizado": "abeja",
+  "unidad": "Cucharada llena",
+  "unidad_normalizada": "cucharada llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "9-8",
+  "nombre": "Azúcar rubia",
+  "nombre_normalizado": "azucar rubia",
+  "unidad": "Taza de fierro enlozado llena",
+  "unidad_normalizada": "taza de fierro enlozado llena",
+  "parte_comestible_pct": 100.0
+ },
+ {
+  "codigo": "9-9",
+  "nombre": "Azúcar rubia",
+  "nombre_normalizado": "azucar rubia",
+  "unidad": "Taza de fierro enlozado colmada",
+  "unidad_normalizada": "taza de fierro enlozado colmada",
+  "parte_comestible_pct": 100.0
+ }
+]
