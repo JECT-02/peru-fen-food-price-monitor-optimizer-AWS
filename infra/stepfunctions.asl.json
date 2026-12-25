@@ -1,5 +1,5 @@
 {
-  "Comment": "Pipeline F2: ingesta por fuente, Silver via Athena MERGE, Gold y carga a DynamoDB",
+  "Comment": "Pipeline F2: ingesta por fuente, Silver, Athena, Gold con cambios y carga a DynamoDB",
   "StartAt": "Fuentes",
   "States": {
     "Fuentes": {
@@ -44,24 +44,98 @@
           }
         }
       },
+      "Next": "ProcesarSilver"
+    },
+    "ProcesarSilver": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName.$": "$.funciones.silver",
+        "Payload": {}
+      },
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.TemporaryFailure", "States.Timeout"],
+          "IntervalSeconds": 60,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "FalloPipeline"
+        }
+      ],
       "Next": "EjecutarMergeSilver"
     },
     "EjecutarMergeSilver": {
       "Type": "Task",
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
-        "QueryString.$": "$.consultas.silver_merge",
+        "QueryString": "${silver_merge_sql}",
         "WorkGroup.$": "$.athena.workgroup"
       },
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "FalloPipeline"
+        }
+      ],
+      "Next": "LimpiarGold"
+    },
+    "LimpiarGold": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": "${gold_limpieza_sql}",
+        "WorkGroup.$": "$.athena.workgroup"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "FalloPipeline"
+        }
+      ],
       "Next": "ConstruirGold"
     },
     "ConstruirGold": {
       "Type": "Task",
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
-        "QueryString.$": "$.consultas.gold",
+        "QueryString": "${gold_sql}",
         "WorkGroup.$": "$.athena.workgroup"
       },
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "FalloPipeline"
+        }
+      ],
+      "Next": "ConsultarGold"
+    },
+    "ConsultarGold": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": "${carga_sql}",
+        "WorkGroup.$": "$.athena.workgroup"
+      },
+      "ResultSelector": {
+        "queryExecutionId.$": "$.QueryExecutionId"
+      },
+      "ResultPath": "$.consulta",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "FalloPipeline"
+        }
+      ],
       "Next": "CargarDynamoDB"
     },
     "CargarDynamoDB": {
@@ -71,8 +145,24 @@
         "FunctionName.$": "$.funciones.cargador",
         "Payload": {
           "tabla.$": "$.dynamodb.tabla",
-          "query_execution_id.$": "$.queryExecutionId"
+          "query_execution_id.$": "$.consulta.queryExecutionId"
         }
+      },
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "FalloPipeline"
+        }
+      ],
+      "End": true
+    },
+    "FalloPipeline": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn.$": "$.topicos.alertas",
+        "Message.$": "$.error"
       },
       "End": true
     }

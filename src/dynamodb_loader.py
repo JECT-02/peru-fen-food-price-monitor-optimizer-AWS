@@ -13,17 +13,22 @@ def handler(evento, contexto) -> dict:
     escritos = 0
     for fila in filas:
         datos = {
-            col["Label"]: dato.get("VarCharValue", dato.get("NumericValue", ""))
+            col: dato.get("VarCharValue", dato.get("NumericValue", ""))
             for col, dato in zip(columnas, fila["Data"])
         }
         comida = datos["canonical_food_id"]
-        tabla.put_item(Item={
+        item = {
             "pk": f"PRICE#{comida}",
             "fecha": datos["fecha"],
             "precio_min": datos["precio_min"],
             "precio_max": datos["precio_max"],
             "precio_mediana": datos["precio_mediana"],
-            "fuente": datos.get("tienda", "sisap"),
-        })
+            "fuente": datos.get("fuente", "gold"),
+        }
+        for campo in ("cambio_7d", "cambio_30d"):
+            valor = datos.get(campo)
+            if valor not in (None, ""):
+                item[campo] = valor
+        tabla.put_item(Item=item)
         escritos += 1
     return {"escritos": escritos}

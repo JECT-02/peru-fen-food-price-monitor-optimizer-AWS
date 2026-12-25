@@ -51,13 +51,17 @@ resource "aws_sfn_state_machine" "pipeline" {
   name     = "${var.project}-${var.environment}-pipeline"
   role_arn = aws_iam_role.stepfunctions.arn
   definition = templatefile("${path.module}/stepfunctions.asl.json", {
-    lambda_vtex   = aws_lambda_function.scraper_vtex.arn
-    lambda_sisap  = aws_lambda_function.scraper_sisap.arn
-    lambda_silver = aws_lambda_function.silver.arn
-    lambda_carga  = aws_lambda_function.dynamodb_loader.arn
-    topico        = aws_sns_topic.alertas.arn
-    workgroup     = aws_athena_workgroup.principal.id
-    tabla_serving = aws_dynamodb_table.precios.name
+    lambda_vtex       = aws_lambda_function.scraper_vtex.arn
+    lambda_sisap      = aws_lambda_function.scraper_sisap.arn
+    lambda_silver     = aws_lambda_function.silver.arn
+    lambda_carga      = aws_lambda_function.dynamodb_loader.arn
+    topico            = aws_sns_topic.alertas.arn
+    workgroup         = aws_athena_workgroup.principal.id
+    tabla_serving     = aws_dynamodb_table.precios.name
+    silver_merge_sql  = file("${path.module}/../sql/silver_merge.sql")
+    gold_limpieza_sql = file("${path.module}/../sql/gold_limpieza.sql")
+    gold_sql          = file("${path.module}/../sql/gold.sql")
+    carga_sql         = file("${path.module}/../sql/carga_dynamodb.sql")
   })
 }
 
@@ -115,7 +119,7 @@ resource "aws_iam_role_policy" "stepfunctions" {
   })
 }
 
-resource "aws_eventbridge_rule" "fallos_pipeline" {
+resource "aws_cloudwatch_event_rule" "fallos_pipeline" {
   name        = "${var.project}-${var.environment}-fallos-pipeline"
   description = "Fallo de ejecucion del pipeline hacia SNS"
 
@@ -130,7 +134,7 @@ resource "aws_eventbridge_rule" "fallos_pipeline" {
 }
 
 resource "aws_cloudwatch_event_target" "fallos_pipeline" {
-  rule      = aws_eventbridge_rule.fallos_pipeline.name
+  rule      = aws_cloudwatch_event_rule.fallos_pipeline.name
   target_id = "alertas-fallos"
   arn       = aws_sns_topic.alertas.arn
 }
