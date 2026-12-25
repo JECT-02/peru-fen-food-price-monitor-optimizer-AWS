@@ -1,0 +1,147 @@
+import io
+import json
+import unittest
+from unittest import mock
+
+from src.chat_intake import extraer_json, extraer_texto, handler
+
+TRIGGER_VALIDO = {
+    "persona": {"edad": 30, "sexo": "varon", "peso_kg": 70.0,
+                "estatura_cm": 170.0, "actividad": "moderado"},
+    "objetivo": {"tipo": "min_costo"},
+    "presupuesto_semanal": 200.0,
+}
+
+
+class CuerpoFalso:
+    def __init__(self, datos):
+        self.datos = datos
+
+    def read(self):
+        return json.dumps(self.datos).encode()
+
+
+class ClienteFalso:
+    def __init__(self, respuesta):
+        self.respuesta = respuesta
+
+    def invoke_model(self, modelId, body):
+        return {"body": CuerpoFalso(self.respuesta)}
+
+
+class TablaFalsa:
+    def __init__(self, generados=1):
+        self.generados = generados
+
+    def update_item(self, **kwargs):
+        return {"Attributes": {"generados": self.generados}}
+
+
+class DynamoFalso:
+    def __init__(self, generados=1):
+        self.generados = generados
+
+    def Table(self, nombre):
+        return TablaFalsa(self.generados)
+
+
+def evento_con(mensaje, estado=None):
+    return {"body": json.dumps({"mensaje": mensaje,
+                                "estado": estado or {"mensajes": []}})}
+
+
+def invocar_chat(respuesta_modelo, generados=1):
+    with mock.patch.dict("os.environ", {"DYNAMODB_TABLE": "t"}), \
+         mock.patch("src.chat_intake.boto3.client",
+                    return_value=ClienteFalso(respuesta_modelo)), \
+         mock.patch("src.chat_intake.boto3.resource",
+                    return_value=DynamoFalso(generados)):
+        return handler(evento_con("tengo 30 anos"), None)
+
+
+class PruebasChatIntake(unittest.TestCase):
+    def test_extraer_texto_en_tres_formatos(self):
+        self.assertEqual(extraer_texto(
+            {"choices": [{"message": {"content": "a"}}]}), "a")
+        self.assertEqual(extraer_texto(
+            {"output": {"message": {"content": "b"}}}), "b")
+        self.assertEqual(extraer_texto(
+            {"content": [{"text": "c"}]}), "c")
+        self.assertIsNone(extraer_texto({}))
+
+    def test_extraer_json_directo_e_incrustado(self):
+        self.assertEqual(extraer_json('{"mensaje": "hola"}'),
+                         {"mensaje": "hola"})
+        self.assertEqual(extraer_json('Texto {"mensaje": "hola"} final'),
+                         {"mensaje": "hola"})
+        self.assertIsNone(extraer_json("no hay json"))
+        self.assertIsNone(extraer_json(""))
+
+    def test_turno_devuelve_pregunta_sin_trigger(self):
+        respuesta_modelo = {"choices": [{"message": {"content": json.dumps(
+            {"mensaje": "Cual es tu peso en kg?",
+             "trigger": None})}}]}
+        respuesta = invocar_chat(respuesta_modelo)
+        self.assertEqual(respuesta["statusCode"], 200)
+        cuerpo = json.loads(respuesta["body"])
+        self.assertEqual(cuerpo["respuesta"], "Cual es tu peso en kg?")
+        self.assertIsNone(cuerpo["trigger"])
+        self.assertEqual(cuerpo["turnos"], 1)
+        self.assertIsNone(cuerpo["revision"])
+
+    def test_turno_con_trigger_valido_incluye_revision(self):
+        respuesta_modelo = {"choices": [{"message": {"content": json.dumps(
+            {"mensaje": "Listo", "trigger": TRIGGER_VALIDO})}}]}
+        respuesta = invocar_chat(respuesta_modelo)
+        cuerpo = json.loads(respuesta["body"])
+        self.assertEqual(cuerpo["revision"]["estado"], "valido")
+        self.assertEqual(cuerpo["trigger"], TRIGGER_VALIDO)
+
+    def test_turno_con_trigger_declinado_incluye_motivo(self):
+        declinado = {**TRIGGER_VALIDO, "persona": {
+            **TRIGGER_VALIDO["persona"], "embarazo": True}}
+        respuesta_modelo = {"choices": [{"message": {"content": json.dumps(
+            {"mensaje": "No apto", "trigger": declinado})}}]}
+        respuesta = invocar_chat(respuesta_modelo)
+        cuerpo = json.loads(respuesta["body"])
+        self.assertEqual(cuerpo["revision"]["estado"], "declinado")
+        self.assertIn("motivo", cuerpo["revision"])
+
+    def test_respuesta_sin_json_se_mantiene_como_texto(self):
+        respuesta = invocar_chat(
+            {"choices": [{"message": {"content": "Cual es tu peso?"}}]})
+        cuerpo = json.loads(respuesta["body"])
+        self.assertEqual(cuerpo["respuesta"], "Cual es tu peso?")
+        self.assertIsNone(cuerpo["trigger"])
+
+    def test_limite_de_turnos_por_conversacion(self):
+        estado = {"mensajes": [{"role": "user", "content": "hola"}
+                               for _ in range(24)]}
+        with mock.patch.dict("os.environ", {"DYNAMODB_TABLE": "t"}), \
+             mock.patch("src.chat_intake.boto3.resource",
+                        return_value=DynamoFalso()):
+            resultado = handler(evento_con("mas", estado), None)
+        self.assertEqual(resultado["statusCode"], 429)
+
+    def test_cupo_diario_agotado(self):
+        with mock.patch.dict("os.environ", {"DYNAMODB_TABLE": "t"}), \
+             mock.patch("src.chat_intake.boto3.resource",
+                        return_value=DynamoFalso(201)):
+            with mock.patch("src.chat_intake.boto3.client",
+                            return_value=ClienteFalso({})):
+                resultado = handler(evento_con("hola"), None)
+        self.assertEqual(resultado["statusCode"], 429)
+
+    def test_falla_el_modelo_y_responde_texto_seguro(self):
+        with mock.patch.dict("os.environ", {"DYNAMODB_TABLE": "t"}), \
+             mock.patch("src.chat_intake.boto3.client",
+                        return_value=ClienteFalso({"formato": "raro"})), \
+             mock.patch("src.chat_intake.boto3.resource",
+                        return_value=DynamoFalso()):
+            resultado = handler(evento_con("hola"), None)
+        cuerpo = json.loads(resultado["body"])
+        self.assertIn("intenta de nuevo", cuerpo["respuesta"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -2,54 +2,31 @@ import json
 import os
 import time
 from datetime import date
+from pathlib import Path
 
 import boto3
 
 from src.cache_planes import clave_plan, item_cache
+from src.chat_intake import extraer_json, extraer_texto
+from src.quota import cargar_configuracion, contador_quota
+from src.requerimientos import KCAL_POR_GRASA
 from src.retrieval import cargar_recetario, filtrar_por_ingredientes
 from src.solver import resolver
 from src.validador_menu import validar_menu
+from src.validador_trigger import validar
 
-QUOTA_DIARIA = 200
 INTENTOS_BEDROCK = 2
-GRUPOS_ETARIOS = ("adulto_varon_30_59", "adulto_mujer_30_49",
-                  "nino_varon_7", "nina_mujer_5")
 
 
-def cargar_configuracion() -> dict:
-    configuracion = dict(os.environ)
-    raiz = os.environ.get("PARAM_ROOT")
-    if os.environ.get("AWS_LAMBDA_FUNCTION_NAME") and raiz:
-        cliente = boto3.client("ssm")
-        paginador = cliente.get_paginator("get_parameters_by_path")
-        for pagina in paginador.paginate(Path=raiz, Recursive=True):
-            for parametro in pagina["Parameters"]:
-                configuracion[parametro["Name"].split("/")[-1]] = parametro["Value"]
-    return configuracion
-
-
-def mapear_miembro(edad: int, sexo: str) -> str:
-    if edad >= 18:
-        return "adulto_varon_30_59" if sexo == "varon" else "adulto_mujer_30_49"
-    return "nino_varon_7" if sexo == "varon" else "nina_mujer_5"
-
-
-def requerimientos_del_hogar(dynamodb, tabla_nombre, hogar: list) -> dict:
-    tabla = dynamodb.Table(tabla_nombre)
-    totales = {}
-    for miembro in hogar:
-        grupo = mapear_miembro(int(miembro["edad"]), miembro["sexo"])
-        respuesta = tabla.query(
-            KeyConditionExpression="pk = :pk",
-            ExpressionAttributeValues={":pk": f"REQ#{grupo}"},
-        )
-        for item in respuesta.get("Items", []):
-            nutriente = item["nutriente"]
-            totales[nutriente] = (
-                totales.get(nutriente, 0.0) + float(item["cantidad_diaria"])
-            )
-    dias = int(hogar[0].get("dias", 7))
-    return {n: round(v * dias, 2) for n, v in totales.items()}
+def derivar_pisos_y_techos(requerimientos_dia: dict, config: dict,
+                           dias: int) -> tuple:
+    pisos = {
+        "carbohidrato": config["carbohidrato_piso_g_dia"] * dias,
+        "grasa": (config["grasa_pct_energia_min"]
+                  * requerimientos_dia["kcal"] * dias / KCAL_POR_GRASA),
+    }
+    techos = {n: v * dias for n, v in config["limites_superiores"].items()}
+    return pisos, techos
 
 
 def construir_alimentos(dynamodb, tabla_nombre, catalogo: list, tabla=None) -> tuple:
@@ -91,30 +68,60 @@ def construir_alimentos(dynamodb, tabla_nombre, catalogo: list, tabla=None) -> t
     return alimentos, excluidos
 
 
-def contador_quota(dynamodb, tabla_nombre, fecha) -> bool:
-    tabla = dynamodb.Table(tabla_nombre)
-    respuesta = tabla.update_item(
-        Key={"pk": f"QUOTA#{fecha}", "fecha": fecha},
-        UpdateExpression="ADD generados :uno",
-        ExpressionAttributeValues={":uno": 1},
-        ReturnValues="UPDATED_NEW",
-    )
-    return int(respuesta["Attributes"]["generados"]) <= QUOTA_DIARIA
+def ids_excluidos(alimentos: list, alergias: tuple, exclusiones: tuple) -> tuple:
+    alergias_texto = [a.lower() for a in alergias]
+    exclusiones_texto = [e.lower() for e in exclusiones]
+    ids = set()
+    for a in alimentos:
+        nombre = a["nombre"].lower()
+        grupo = a["grupo"].lower()
+        if any(t in nombre for t in alergias_texto if t):
+            ids.add(a["id"])
+        if any(t in nombre or t in grupo
+               for t in exclusiones_texto if t):
+            ids.add(a["id"])
+    return tuple(sorted(ids))
 
 
-def llamar_bedrock(config, prompt: str) -> dict | None:
+def requerimientos_semanales(requerimientos_dia: dict, dias: int) -> dict:
+    return {n: round(v * dias, 2) for n, v in requerimientos_dia.items()}
+
+
+def metas_semanales(metas_dia: dict, dias: int) -> dict:
+    return {n: (m["operador"], round(m["valor_dia"] * dias, 2))
+            for n, m in metas_dia.items()}
+
+
+def llamar_bedrock(config: dict, mensajes: list) -> str | None:
     if not config.get("BEDROCK_MODEL_ID"):
         return None
     cliente = boto3.client("bedrock-runtime")
     respuesta = cliente.invoke_model(
         modelId=config["BEDROCK_MODEL_ID"],
-        body=json.dumps({
-            "anthropic_version": "bedrock-2023-05-31",
-            "max_tokens": 2000,
-            "messages": [{"role": "user", "content": prompt}],
-        }),
+        body=json.dumps({"messages": mensajes, "max_tokens": 2000}),
     )
-    return json.loads(respuesta["body"].read())
+    return extraer_texto(json.loads(respuesta["body"].read()))
+
+
+def redactar_menu(config: dict, canasta: dict, recetas: list) -> dict | None:
+    instrucciones = (
+        "Solo puedes usar los ingredientes y gramos de la canasta. "
+        "No inventes cantidades, costos ni valores nutricionales. "
+        "Devuelve solo JSON con dias, comidas e ingredientes en gramos.")
+    for _ in range(INTENTOS_BEDROCK):
+        texto = llamar_bedrock(config, [
+            {"role": "system", "content": instrucciones},
+            {"role": "user", "content": json.dumps({
+                "canasta": canasta, "recetas": recetas[:10]})},
+        ])
+        if texto is None:
+            break
+        menu = extraer_json(texto)
+        if menu is None:
+            continue
+        if validar_menu(menu, canasta, recetas[:10])["valido"]:
+            return menu
+    return None
 
 
 def handler(evento, contexto) -> dict:
@@ -122,37 +129,56 @@ def handler(evento, contexto) -> dict:
     cuerpo = json.loads(evento.get("body") or "{}")
     dynamodb = boto3.resource("dynamodb")
     fecha_hoy = date.today().isoformat()
+    tabla = dynamodb.Table(config["DYNAMODB_TABLE"])
     if not contador_quota(dynamodb, config["DYNAMODB_TABLE"], fecha_hoy):
         return {"statusCode": 429, "body": json.dumps(
-            {"error": "quota diaria de planes agotada"})}
+            {"error": "cupo diario agotado"})}
+    revision = validar(cuerpo)
+    if revision["estado"] != "valido":
+        return {"statusCode": 400, "body": json.dumps(revision)}
 
-    catalogo = json.loads((
-        Path(__file__).resolve().parents[1] / "data" / "catalogo_nutricional.json"
-    ).read_text(encoding="utf-8"))
-    requerimientos = requerimientos_del_hogar(
-        dynamodb, config["DYNAMODB_TABLE"], cuerpo["hogar"])
-    alergias = tuple(cuerpo.get("alergias", ()))
+    dias = revision["dias"]
+    requerimientos = requerimientos_semanales(revision["requerimientos"], dias)
+    metas = metas_semanales(revision["metas"], dias)
+    pisos, techos = derivar_pisos_y_techos(
+        revision["requerimientos"], config, dias)
     version_precios = cuerpo.get("version_precios", fecha_hoy)
-    clave = clave_plan(requerimientos, cuerpo["perfil"],
-                       cuerpo.get("presupuesto"), alergias, version_precios)
-    tabla = dynamodb.Table(config["DYNAMODB_TABLE"])
+    alergias_total = (tuple(revision["alergias"])
+                      + tuple(revision["exclusiones"]))
+    clave = clave_plan(requerimientos, revision["objetivo"], metas,
+                       revision["presupuesto"], alergias_total,
+                       version_precios, dias)
     cacheada = tabla.get_item(Key={"pk": f"CACHE#{clave}",
                                    "fecha": fecha_hoy}).get("Item")
     ahora = int(time.time())
     if cacheada and cacheada.get("expira_en", 0) > ahora:
         return {"statusCode": 200, "body": cacheada["canasta"]}
 
+    catalogo = json.loads((
+        Path(__file__).resolve().parents[1] / "data" / "catalogo_nutricional.json"
+    ).read_text(encoding="utf-8"))
     alimentos, excluidos = construir_alimentos(
-        dynamodb, config["DYNAMODB_TABLE"], catalogo["alimentos"])
+        dynamodb, config["DYNAMODB_TABLE"], catalogo["alimentos"], tabla=tabla)
+    excluidos_por_usuario = ids_excluidos(
+        alimentos, revision["alergias"], revision["exclusiones"])
     canasta = resolver(
-        alimentos, requerimientos, cuerpo["perfil"],
-        presupuesto=cuerpo.get("presupuesto"),
-        alergias=alergias,
-        margen_abarrote=float(cuerpo.get("margen_abarrote", 0)),
-        escala_hogar=float(cuerpo.get("escala_hogar", 1)),
+        alimentos, requerimientos, "balanceado",
+        presupuesto=revision["presupuesto"],
+        alergias=excluidos_por_usuario,
+        margen_abarrote=float(config.get("MARGEN_ABARROTE", 0)),
+        objetivo=revision["objetivo"],
+        metas=metas,
+        pisos_minimos=pisos,
+        techos=techos,
     )
-    if not str(canasta["estado"]).startswith("optimo"):
-        canasta["excluidos"] = [e[0] for e in excluidos]
+    canasta["excluidos"] = [e[0] for e in excluidos]
+    canasta["clamps"] = revision["clamps"]
+    if canasta["estado"] == "infactible":
+        canasta["mensaje"] = (
+            "La canasta no alcanza con el presupuesto y las metas "
+            "declaradas; ajusta el objetivo en la conversacion.")
+        return {"statusCode": 200, "body": json.dumps(canasta)}
+    if canasta["estado"] not in ("optimo", "optimo_sin_presupuesto"):
         return {"statusCode": 200, "body": json.dumps(canasta)}
 
     recetas = filtrar_por_ingredientes(
@@ -160,30 +186,13 @@ def handler(evento, contexto) -> dict:
             Path(__file__).resolve().parents[1] / "data" / "recetario.json"),
         canasta["alimentos"],
     )
-    menu = None
-    for _ in range(INTENTOS_BEDROCK):
-        crudo = llamar_bedrock(config, json.dumps({
-            "instrucciones": (
-                "Solo puedes usar los ingredientes y gramos de la canasta. "
-                "No inventes cantidades, costos ni valores nutricionales. "
-                "Devuelve JSON con dias, comidas e ingredientes en gramos."
-            ),
-            "canasta": canasta,
-            "recetas": recetas[:10],
-        }))
-        if crudo is None:
-            break
-        menu = crudo
-        revision = validar_menu(menu, canasta, recetas[:10])
-        if revision["valido"]:
-            break
-        menu = None
+    menu = redactar_menu(config, canasta, recetas)
     if menu is None:
         canasta["menu"] = {
-            "nota": "plan sin narrativa: los intentos de redaccion no pasaron la validacion",
+            "nota": "plan sin narrativa: los intentos de redaccion no "
+                    "pasaron la validacion",
             "recetas_sugeridas": [r["nombre"] for r in recetas[:10]],
         }
-        canasta["excluidos"] = [e[0] for e in excluidos]
     else:
         canasta["menu"] = menu
 

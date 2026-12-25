@@ -1,0 +1,25 @@
+{
+  "estado": "propuesto",
+  "fuente": "Rangos estandar IOM/FAO y decisiones del producto; pendiente de validacion nutricional (gate F1)",
+  "proteina_basal_g_por_kg": 0.8,
+  "proteina_meta_g_por_kg_min": 0.8,
+  "proteina_meta_g_por_kg_max": 2.2,
+  "grasa_pct_energia_min": 0.2,
+  "grasa_pct_energia_max": 0.35,
+  "carbohidrato_piso_g_dia": 130.0,
+  "deficit_maximo_pct": 0.2,
+  "superavit_maximo_pct": 0.2,
+  "limites_superiores": {
+    "hierro": 45.0,
+    "calcio": 2500.0,
+    "vitamina_a": 3000.0,
+    "vitamina_c": 2000.0
+  },
+  "unidades_limites_superiores": {
+    "hierro": "mg/dia",
+    "calcio": "mg/dia",
+    "vitamina_a": "mcg/dia",
+    "vitamina_c": "mg/dia"
+  },
+  "fuente_limites_superiores": "IOM Tolerable Upper Intake Levels para adultos; vitamina A preformada"
+}
