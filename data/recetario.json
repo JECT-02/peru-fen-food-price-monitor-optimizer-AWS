@@ -1,30 +1,208 @@
 {
-  "recetas": [
-    {"nombre": "Guiso de papa con pollo", "ingredientes": {"Arroz grano blanco": 500, "Pollo eviscerado": 600, "Papa blanca": 800, "Cebolla de cabeza": 150, "Tomate": 150, "Aceite vegetal": 30}, "pasos": "Sofreir cebolla y tomate; anadir pollo en presas; agregar papa y agua; servir con arroz."},
-    {"nombre": "Lentejas guisadas", "ingredientes": {"Lentejas": 500, "Cebolla de cabeza": 150, "Tomate": 150, "Ajo": 10, "Aceite vegetal": 30}, "pasos": "Remojar lentejas; sofrie`r ajo y cebolla; cocinar con tomate y agua; servir."},
-    {"nombre": "Arroz con huevo y platanos fritos", "ingredientes": {"Arroz grano blanco": 400, "Huevos": 4, "Platano": 300, "Aceite vegetal": 30}, "pasos": "Preparar arroz; freir huevos y platanos en tajadas; servir junto."},
-    {"nombre": "Sopa de camote y zanahoria", "ingredientes": {"Camote": 400, "Zanahoria": 300, "Cebolla de cabeza": 100, "Aceite vegetal": 20}, "pasos": "Hervir camote y zanahoria; licuar con sofrito; servir caliente."},
-    {"nombre": "Frejoles con arroz", "ingredientes": {"Frijol grano seco": 500, "Arroz grano blanco": 400, "Cebolla de cabeza": 100, "Ajo": 10, "Aceite vegetal": 30}, "pasos": "Cocinar frejoles remojados; sofrie`r aderezo; mezclar; servir con arroz."},
-    {"nombre": "Tallarines con atun casero", "ingredientes": {"Fideos tallarin": 400, "Pescado bonito": 300, "Tomate": 200, "Aceite vegetal": 30}, "pasos": "Cocinar fideos; desmenuzar bonito sancochado; mezclar con salsa de tomate."},
-    {"nombre": "Papa a la huancaina sencilla", "ingredientes": {"Papa amarilla": 800, "Queso fresco": 150, "Aj fresco": 30, "Leche evaporada": 100}, "pasos": "Sancochar papas; licuar queso con aji y leche; servir baado."},
-    {"nombre": "Olluco saltado", "ingredientes": {"Olluco": 500, "Cebolla de cabeza": 100, "Aj fresco": 20, "Aceite vegetal": 25}, "pasos": "Cortar olluco en juliana; saltar con cebolla y aj; servir."},
-    {"nombre": "Ensalada de beterraga", "ingredientes": {"Beterraga": 500, "Limn": 30, "Aceite vegetal": 15}, "pasos": "Sancochar beterragas; cortar; aderezar con limn y aceite."},
-    {"nombre": "Choclo con queso", "ingredientes": {"Choclo": 600, "Queso fresco": 200}, "pasos": "Sancochar choclos; servir con trozos de queso."},
-    {"nombre": "Trucha de campo no incluida: variante con bonito", "ingredientes": {"Pescado bonito": 500, "Papa blanca": 500, "Limn": 30}, "pasos": "Sancochar papa; dorar bonito; servir con limn."},
-    {"nombre": "Arroz tapado sencillo", "ingredientes": {"Arroz grano blanco": 400, "Huevos": 4, "Platano": 200, "Aceite vegetal": 25}, "pasos": "Moldear arroz; cubrir con huevo frito y platano."},
-    {"nombre": "Yuca sancochada con aceite de aj", "ingredientes": {"Yuca": 600, "Aj fresco": 20, "Aceite vegetal": 25}, "pasos": "Sancochar yuca; servir con aceite de aj."},
-    {"nombre": "Habanas verdes guisadas", "ingredientes": {"Haba grano verde": 500, "Cebolla de cabeza": 100, "Aceite vegetal": 25}, "pasos": "Guisar habas con aderezo; servir con arroz."},
-    {"nombre": "Arroz con leche casero", "ingredientes": {"Arroz grano blanco": 200, "Leche evaporada": 400, "Azucar comercial": 120}, "pasos": "Cocinar arroz en agua; aadir leche y azcar; espesar."},
-    {"nombre": "Pur de zapallo", "ingredientes": {"Zapallo macre": 600, "Leche evaporada": 100, "Aceite vegetal": 15}, "pasos": "Hervir zapallo; hacer pure con leche; servir."},
-    {"nombre": "Palta rellena con verduras", "ingredientes": {"Palta fuerte": 400, "Tomate": 150, "Zanahoria": 150, "Limn": 20}, "pasos": "Partir paltas; rellenar con verdura picada y limn."},
-    {"nombre": "Vainitas en ensalada", "ingredientes": {"Vainita": 500, "Tomate": 150, "Limn": 20, "Aceite vegetal": 15}, "pasos": "Sancochar vainitas; mezclar con tomate y aderezo."},
-    {"nombre": "Espinaca salteada con ajo", "ingredientes": {"Espinaca": 400, "Ajo": 10, "Aceite vegetal": 20}, "pasos": "Saltar espinaca con ajo; servir de guarnicin."},
-    {"nombre": "Manzana asada con canela", "ingredientes": {"Manzana": 500, "Azucar comercial": 40}, "pasos": "Hornear manzanas con azcar; servir tibias."},
-    {"nombre": "Pan con palta y huevo", "ingredientes": {"Pan frances": 300, "Palta fuerte": 200, "Huevos": 3}, "pasos": "Tostar pan; untar palta; cubrir con huevo."},
-    {"nombre": "Quinua con leche", "ingredientes": {"Quinua": 200, "Leche evaporada": 300, "Azucar comercial": 80}, "pasos": "Cocinar quinua; agregar leche y azcar; servir."},
-    {"nombre": "Naranjada casera", "ingredientes": {"Naranja": 400, "Azucar comercial": 60}, "pasos": "Exprimir naranjas; diluir con agua y azcar."},
-    {"nombre": "Caf con leche", "ingredientes": {"Cafe": 30, "Leche evaporada": 100, "Azucar comercial": 20}, "pasos": "Preparar infusin; agregar leche y azcar."},
-    {"nombre": "Apio y camote al vapor", "ingredientes": {"Apio": 200, "Camote": 400}, "pasos": "Cocinar al vapor; servir como guarnicin."},
-    {"nombre": "Tortilla de espinaca", "ingredientes": {"Espinaca": 300, "Huevos": 3, "Aceite vegetal": 20}, "pasos": "Mezclar espinaca picada con huevo; cuajar en sartn."}
-  ]
+ "recetas": [
+  {
+   "nombre": "Guiso de papa con pollo",
+   "ingredientes": {
+    "Arroz grano blanco": 500,
+    "Pollo eviscerado": 600,
+    "Papa blanca": 800,
+    "Cebolla de cabeza": 150,
+    "Tomate": 150,
+    "Aceite vegetal": 30
+   },
+   "pasos": "Sofreir cebolla y tomate; anadir pollo en presas; agregar papa y agua; servir con arroz."
+  },
+  {
+   "nombre": "Lentejas guisadas",
+   "ingredientes": {
+    "Cebolla de cabeza": 150,
+    "Tomate": 150,
+    "Ajo": 10,
+    "Aceite vegetal": 30,
+    "Lenteja": 500
+   },
+   "pasos": "Remojar lentejas; sofrie`r ajo y cebolla; cocinar con tomate y agua; servir."
+  },
+  {
+   "nombre": "Arroz con platano frito",
+   "ingredientes": {
+    "Arroz grano blanco": 400,
+    "Platano": 300,
+    "Aceite vegetal": 40
+   },
+   "pasos": "Preparar arroz; freir huevos y platanos en tajadas; servir junto."
+  },
+  {
+   "nombre": "Sopa de camote y zanahoria",
+   "ingredientes": {
+    "Camote": 400,
+    "Zanahoria": 300,
+    "Cebolla de cabeza": 100,
+    "Aceite vegetal": 20
+   },
+   "pasos": "Hervir camote y zanahoria; licuar con sofrito; servir caliente."
+  },
+  {
+   "nombre": "Frejoles con arroz",
+   "ingredientes": {
+    "Frijol grano seco": 500,
+    "Arroz grano blanco": 400,
+    "Cebolla de cabeza": 100,
+    "Ajo": 10,
+    "Aceite vegetal": 30
+   },
+   "pasos": "Cocinar frejoles remojados; sofrie`r aderezo; mezclar; servir con arroz."
+  },
+  {
+   "nombre": "Tallarines con pollo y tomate",
+   "ingredientes": {
+    "Fideos tallarin": 400,
+    "Pollo eviscerado": 300,
+    "Tomate": 200,
+    "Aceite vegetal": 30
+   },
+   "pasos": "Cocinar fideos; desmenuzar bonito sancochado; mezclar con salsa de tomate."
+  },
+  {
+   "nombre": "Papa a la huancaina sencilla",
+   "ingredientes": {
+    "Papa amarilla": 800,
+    "Queso fresco": 200,
+    "Aji fresco": 30
+   },
+   "pasos": "Sancochar papas; licuar queso con aji y leche; servir baado."
+  },
+  {
+   "nombre": "Olluco saltado",
+   "ingredientes": {
+    "Olluco": 500,
+    "Cebolla de cabeza": 100,
+    "Aceite vegetal": 25,
+    "Aji fresco": 20
+   },
+   "pasos": "Cortar olluco en juliana; saltar con cebolla y aj; servir."
+  },
+  {
+   "nombre": "Ensalada de beterraga",
+   "ingredientes": {
+    "Beterraga": 500,
+    "Aceite vegetal": 15,
+    "Limon": 30
+   },
+   "pasos": "Sancochar beterragas; cortar; aderezar con limn y aceite."
+  },
+  {
+   "nombre": "Choclo con queso",
+   "ingredientes": {
+    "Choclo": 600,
+    "Queso fresco": 200
+   },
+   "pasos": "Sancochar choclos; servir con trozos de queso."
+  },
+  {
+   "nombre": "Yuca sancochada con aceite de aj",
+   "ingredientes": {
+    "Yuca": 600,
+    "Aceite vegetal": 25,
+    "Aji fresco": 20
+   },
+   "pasos": "Sancochar yuca; servir con aceite de aj."
+  },
+  {
+   "nombre": "Habanas verdes guisadas",
+   "ingredientes": {
+    "Haba grano verde": 500,
+    "Cebolla de cabeza": 100,
+    "Aceite vegetal": 25
+   },
+   "pasos": "Guisar habas con aderezo; servir con arroz."
+  },
+  {
+   "nombre": "Pur de zapallo",
+   "ingredientes": {
+    "Zapallo macre": 600,
+    "Aceite vegetal": 30
+   },
+   "pasos": "Hervir zapallo; hacer pure con leche; servir."
+  },
+  {
+   "nombre": "Palta rellena con verduras",
+   "ingredientes": {
+    "Palta fuerte": 400,
+    "Tomate": 150,
+    "Zanahoria": 150,
+    "Limon": 20
+   },
+   "pasos": "Partir paltas; rellenar con verdura picada y limn."
+  },
+  {
+   "nombre": "Vainitas en ensalada",
+   "ingredientes": {
+    "Vainita": 500,
+    "Tomate": 150,
+    "Aceite vegetal": 15,
+    "Limon": 20
+   },
+   "pasos": "Sancochar vainitas; mezclar con tomate y aderezo."
+  },
+  {
+   "nombre": "Espinaca salteada con ajo",
+   "ingredientes": {
+    "Espinaca": 400,
+    "Ajo": 10,
+    "Aceite vegetal": 20
+   },
+   "pasos": "Saltar espinaca con ajo; servir de guarnicin."
+  },
+  {
+   "nombre": "Manzana asada con canela",
+   "ingredientes": {
+    "Manzana": 500,
+    "Azucar comercial": 40
+   },
+   "pasos": "Hornear manzanas con azcar; servir tibias."
+  },
+  {
+   "nombre": "Pan con palta",
+   "ingredientes": {
+    "Pan frances": 300,
+    "Palta fuerte": 200
+   },
+   "pasos": "Tostar pan; untar palta; cubrir con huevo."
+  },
+  {
+   "nombre": "Quinua con platano",
+   "ingredientes": {
+    "Quinua": 200,
+    "Platano": 300,
+    "Azucar comercial": 50
+   },
+   "pasos": "Cocinar quinua; agregar leche y azcar; servir."
+  },
+  {
+   "nombre": "Naranjada casera",
+   "ingredientes": {
+    "Naranja": 400,
+    "Azucar comercial": 60
+   },
+   "pasos": "Exprimir naranjas; diluir con agua y azcar."
+  },
+  {
+   "nombre": "Apio y camote al vapor",
+   "ingredientes": {
+    "Apio": 200,
+    "Camote": 400
+   },
+   "pasos": "Cocinar al vapor; servir como guarnicin."
+  },
+  {
+   "nombre": "Espinaca al ajo",
+   "ingredientes": {
+    "Espinaca": 300,
+    "Aceite vegetal": 30,
+    "Ajo": 10
+   },
+   "pasos": "Mezclar espinaca picada con huevo; cuajar en sartn."
+  }
+ ]
 }
