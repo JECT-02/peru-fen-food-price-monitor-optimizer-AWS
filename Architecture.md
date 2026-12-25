@@ -2,20 +2,20 @@
 
 ## 1. Scope and Assumptions
 
-Problem: El Niño (ENSO) events drive up staple food prices (for example, potato +300%). Vulnerable households cut portions or substitute foods without nutritional criteria.
+Problem: El Niño (ENSO) events drive sharp staple food price increases. Vulnerable people cut portions or substitute foods without nutritional criteria, and generic dietary guidance does not adapt to what each person can afford or to personal goals.
 
-Solution: A platform that monitors daily prices, mathematically optimizes the household food basket (minimum cost, nutrition covered), and presents plans in natural language using Peruvian cuisine.
+Solution: A platform that monitors daily prices, understands each user's data and goal through a controlled conversational LLM, and optimizes a personal food basket: minimum cost covering nutritional requirements by default, or the user's explicit objective (for example more protein, fewer carbohydrates, more iron) through declared constraints. Plans are presented in natural language using Peruvian cuisine.
 
 Product decisions:
 - Geography: Metropolitan Lima.
-- Unit: household (sum of each member's requirements).
-- Users: healthy adults and children. Pregnancy, breastfeeding, and medical conditions are excluded.
-- No login in the MVP. The household profile is not persisted: it travels in the request and is discarded (Law 29733, Peru's Personal Data Protection Law). Plan history exists only with an account (Cognito, F5).
+- Unit: one person. Multi-member household aggregation is postponed (open future item).
+- Users: healthy adults, and children whose data is entered by an adult. Pregnancy, breastfeeding, and medical conditions are excluded; the conversation screens them and declines with the disclaimer.
+- No login in the MVP. Personal data (age, sex, weight, height, activity) and the conversation are not persisted: they travel in the request and are discarded (Law 29733, Peru's Personal Data Protection Law). Conversation state lives in the frontend memory and is resent on every turn. Plan history exists only with an account (Cognito, F5).
 - Visible disclaimer: guidance tool, not medical advice.
 - Portfolio constraint: 100% AWS, with infrastructure as code from day one.
 - No custom domain. The frontend is served from the default Amplify subdomain.
 
-Core principle: the optimizer calculates, the LLM only writes, a validator verifies.
+Core principle: the LLM understands and writes; a deterministic validator decides; the optimizer calculates.
 
 ## 2. Architecture
 
@@ -29,11 +29,11 @@ Core principle: the optimizer calculates, the LLM only writes, a validator verif
 | Gold | S3 + Iceberg, Glue Data Catalog, Athena | Built with Athena SQL from Silver. Metrics and history |
 | Data validation | Rules in the Silver Lambda (Polars) | Declarative rules in code. Failed records go to `quarantine/` |
 | Serving | DynamoDB on-demand | Current prices, indicators, nutritional catalog, plan cache, and daily quota counter (no personal data) |
-| Optimizer | Lambda, ZIP package (PuLP + `highspy`) | On-demand per request |
+| Optimizer | Lambda, ZIP package (PuLP + `highspy`) | On-demand per request, after the trigger validates |
 | Recipes | S3 (Parquet or JSON) | 100 to 300 recipes, ingredient filtering, no vector DB |
-| LLM | Bedrock (Claude Haiku) | Receives only the solver JSON and filtered recipes |
-| API | API Gateway HTTP API + Lambda | Throttling, global daily cap on plan generation, CORS restricted to the frontend origin |
-| Frontend | Next.js static export on Amplify Hosting (alternative: S3 + CloudFront) | Dashboard and planner, default subdomain |
+| LLM | Bedrock (DeepSeek V3.2, model ID `deepseek.v3.2`) | Two roles with the same model: conversational intake that produces a structured request (trigger), and menu narrative from the solver JSON |
+| API | API Gateway HTTP API + Lambda | `POST /conversacion` (intake turns) and `POST /planes` (plan generation). Throttling, global daily cap that counts chat turns and generated plans, CORS restricted to the frontend origin |
+| Frontend | Next.js static export on Amplify Hosting (alternative: S3 + CloudFront) | Conversational planner with confirmation screen, dashboard, default subdomain |
 | Observability | CloudWatch Logs, EventBridge rules, SNS, AWS Budgets | Log retention of 14 days. No custom dashboards or custom metrics |
 | IaC / CI-CD | Terraform + GitHub Actions | `dev` and `prod` environments |
 
@@ -70,7 +70,7 @@ Steps:
    - Out-of-stock products are flagged `available = false` and excluded.
    - A change in presentation triggers an alert.
 2. Entity resolution: EAN or SKU, then alias dictionary, then fuzzy matching, then a manual review queue for low-confidence cases. Result: `canonical_food_id`.
-3. Validation rules in Polars: nulls, negative prices, abnormal jumps (above 300%), and per-product outliers. Failed records go to `quarantine/` and trigger an SNS alert without stopping the flow.
+3. Validation rules in Polars: nulls, negative prices, and robust per-product outliers on a rolling window (IQR fences or a modified z-score with MAD; thresholds live in configuration, not as a fixed percentage). Failed records go to `quarantine/` and trigger an SNS alert without stopping the flow. This rule replaces the former fixed 300% jump threshold.
 
 ### 3.4 Gold
 Built with Athena SQL (`INSERT` or `MERGE`) from validated Silver data:
@@ -87,67 +87,80 @@ A final step in the state machine loads the latest Gold results into DynamoDB.
 - `NUTRI#{food_id}`: composition per 100 g, waste factor, cooking yield, food group, portion limits.
 - `META#freshness`: date of the last successful ingestion per source.
 - `CACHE#{hash}`: cached plan (see section 6).
-- `QUOTA#{yyyy-mm-dd}`: daily counter of generated plans, with TTL.
-- Household profiles are not stored.
+- `QUOTA#{yyyy-mm-dd}`: daily counter of chat turns and generated plans, with TTL.
+- Requirement formulas and constants are versioned configuration shipped with the Lambda; they are not stored per person, and no requirement rows live in DynamoDB.
+- Personal data and conversations are not stored.
 
 ## 4. Reference Data
 
 - Food composition: Peruvian Food Composition Tables (CENAN/INS). Verify version and license in F0.
-- Requirements: Minsa/INS, with FAO, WHO, or EFSA as backup.
+- Requirements are computed per person from anthropometric data; formulas and constants live in versioned configuration:
+  - Adults (18+): Mifflin-St Jeor basal energy (weight, height, age, sex) times a PAL activity factor (sedentary, light, moderate, high).
+  - Minors: FAO/WHO/UNU 2004 age-band equations (weight and sex).
+  - Protein baseline 0.8 g/kg/day; goal ranges per objective (for example 1.6 to 2.2 g/kg for muscle gain) with safety caps.
+  - Fat 20 to 35 percent of energy; carbohydrate minimum 130 g/day for adults (IOM reference).
+  - Micronutrients: Minsa/INS by age and sex, with FAO, WHO, or EFSA as backup. The current four age/sex requirement groups must be expanded to cover all ages (open item).
+  - Every constant, range, and cap is pending nutritionist approval; nothing is invented ad hoc.
 - MVP nutrients: kcal, protein, fat, carbohydrate, iron, calcium, vitamin A, vitamin C.
 - Waste and cooking: the optimizer works with purchased grams. They are converted to edible and cooked grams using catalog factors.
-- Validation: advisory nutritionist from F1.
+- Validation: advisory nutritionist from F1, covering the formulas, activity factors, goal ranges, and safety caps.
 
 ## 5. Optimizer (MILP)
 
 Variables:
 - $x_i \ge 0$: purchased grams of food $i$.
 - $y_i \in \{0,1\}$: food selected.
-- Activation: $m_i y_i \le x_i \le M_i y_i$ ($m_i$: minimum practical portion, $M_i$: weekly palatability cap).
+- Activation: $m_i y_i \le x_i \le M_i y_i$ ($m_i$: minimum practical portion, $M_i$: palatability cap).
 
-Single objective: $\min \sum p_i x_i$
+Objective: one objective per run, selected from a whitelist:
+- `min_costo` (default): minimize cost subject to all constraints.
+- `max_proteina`, `max_hierro`, `max_calcio`, `max_vitamina_a`, `max_vitamina_c`: maximize that nutrient, subject to a budget cap (mandatory) and a safety cap on the maximized nutrient.
+- `min_carbohidrato`, `min_grasa`: minimize that macro, subject to safety floors and a budget cap.
 
 Constraints:
-- Household nutrition with tolerances: each nutrient between 90% and 110% of the requirement (upper caps only where there is real risk, for example vitamin A). For kcal, a range around the requirement.
+- Baseline nutrition with tolerances: each nutrient between 90% and 110% of the requirement (upper caps only where there is real risk, for example vitamin A). For kcal, a range around the requirement.
+- Goal constraints from the validated trigger are hard constraints: for example protein ≥ weight × factor, carbohydrate ≤ cap, iron ≥ target. The trigger validator derives the numbers from body weight and clamps them to approved safety configuration; the solver never receives raw LLM figures.
+- Goal constraints may move a band edge (protein above 110%, carbohydrate below 90%) but never below safety floors.
 - Diversity: $\sum y_i \ge k_g$ per group (minimum 2 protein sources and 3 vegetables).
 - Limits per food and per group. They prevent solutions such as 20 kg of lentils.
-- Allergy exclusions.
+- Allergy exclusions and declared exclusions by food or group.
 - Pantry staples (oil, salt, garlic, seasonings): fixed prorated margin, outside the solver.
 - Maximum budget declared by the user.
 
-User options:
-- Profiles (Savings, Balanced, High protein): epsilon-constraint or changed floors (protein, diversity). One objective per run.
+Options:
 - Variety: integer cuts only on $y_i$ to exclude the previous combination. K=3.
 
-Infeasible case: a second run without the budget cap. The minimum viable cost of the day is reported.
+Infeasible case: a second run without the budget cap reports the minimum viable cost. If the model is still infeasible because of a goal constraint, the conflict is returned without narrative and the chat asks the user to adjust.
 
 Operating rules:
 - If a food's price is missing, it is excluded and logged.
 - If data is stale, the last price is used and its age is shown.
-- Dynamic means recompute with new prices. If a price rises more than X%, it is flagged for an alert on the dashboard.
+- Dynamic means recompute with new prices. If a price rises sharply, it is flagged for an alert on the dashboard.
 - HiGHS is used explicitly via `highspy` (PuLP ships with CBC by default).
+
+Future: lexicographic or epsilon-constraint multi-objective optimization is the candidate revision of the method; not implemented.
 
 ## 6. Controlled Generative AI
 
-1. Retrieval: filter by basket ingredients (at least N matches). In-memory semantic search only if needed.
-2. Prompt: Haiku receives only the solver JSON (foods, grams, costs) and the filtered recipes.
-3. Hard rules: only solver ingredients plus basic pantry items. No invented figures.
-4. Structured output (JSON): meals per day, ingredients, grams, steps.
-5. Deterministic validator: checks ingredients and grams against the solver, recalculates cost and nutrition using the tables. If they do not match, it rejects and regenerates (maximum 2 attempts). If it still fails, it returns the solver plan without narrative text.
+1. Role 1 (intake): DeepSeek V3.2 converses with the user, collects data (age, sex, weight, height, activity, allergies, budget) and the goal, and returns either a structured trigger JSON or a follow-up question. It never states costs, quantities, or nutritional figures, and it never decides to run the solver.
+2. Trigger contract: fixed schema with whitelisted enums only: person (age, sex, weight kg, height cm, activity level), objective type, goal (nutrient, operator, value, base such as g per kg of body weight or absolute), weekly budget, allergies, exclusions, days.
+3. Trigger validator (deterministic, no LLM): validates schema and enums, checks plausible physiological ranges, and screens out of scope (pregnancy, breastfeeding, medical conditions: decline with the disclaimer, no solver call). It derives numeric constraints from body weight and clamps them to approved safety configuration. Only a valid trigger reaches the solver: the decision to optimize is the validator's.
+4. Role 2 (narrative): the same model receives only the solver JSON (foods, grams, costs) and the filtered recipes, and returns a structured menu JSON.
+5. Menu validator: checks ingredients and grams against the solver, and recalculates cost and nutrition using the tables. If they do not match, it rejects and regenerates (maximum 2 attempts). If it still fails, it returns the solver plan without narrative text.
 6. The frontend displays the shopping list, quantities, and spending range directly from the solver JSON, never from the LLM text.
 7. Plan cache (no personal data):
-   - Household parameters are grouped into buckets (5 to 10% or narrower, always narrower than the nutritional tolerance). The solver runs with the bucket value, not the user's exact value.
-   - The key includes all parameters that enter the solver (kcal, protein, iron, calcium, vitamin A and C, profile, goal, budget, sorted allergies) plus the price version (ingestion date).
-   - Key is the SHA-256 of those values. Privacy comes from the bucketing; the hash only serves as a key.
+   - The normalized request is grouped into buckets (5 to 10% or narrower, always narrower than the nutritional tolerance): derived requirements, objective type, goal constraints, budget, sorted allergies, days. The solver runs with the bucket value, not the user's exact value.
+   - The key includes every parameter that enters the solver plus the price version (ingestion date). Key is the SHA-256 of those values. Privacy comes from the bucketing; the hash only serves as a key.
    - TTL of 24 h. DynamoDB can take up to 48 h to delete, so `expires_at` is filtered on read.
    - Allergies are health data: aggregated into buckets and unlinked from any person, they should not be personal data. Recorded in the ADR.
-8. Cost control: API Gateway throttling, a global daily cap on plan generation (counter in DynamoDB, no IP address stored), and the plan cache.
+   - The conversation is never cached or stored.
+8. Cost control: API Gateway throttling, a global daily cap counting chat turns and generated plans (counter in DynamoDB, no IP address stored), a per-conversation turn limit, and the plan cache.
 
 ## 7. Frontend
 
 Price dashboard (Lima): biggest increases, trends, low-cost substitutes, data age ("prices from N days ago" if ingestion fails).
 
-Household planner: members (age, sex, weight, height), goal, weekly budget, allergies. Output: 3 baskets, shopping list with min-max range, weekly recipe plan, non-medical disclaimer.
+Planner: conversational intake (chat) with a form fallback. Collects person data (age, sex, weight, height, activity), goal, weekly budget, allergies. Before optimizing, shows a confirmation screen with the derived targets (kcal range, protein g/day, and other declared constraints). Output: plan, shopping list with min-max range, weekly recipe plan, non-medical disclaimer.
 
 Delivery: Next.js static export hosted on Amplify under the default `amplifyapp.com` subdomain. Verify the current Amplify free tier conditions in F0.
 
@@ -155,43 +168,48 @@ Delivery: Next.js static export hosted on Amplify under the default `amplifyapp.
 
 - Least-privilege IAM per function, Parameter Store, encryption at rest and in transit.
 - Legal: sources' terms of use, Law 29733 (no personal data persisted), health disclaimer.
+- No conversation content, personal data, or request bodies are logged or stored.
 - CloudWatch Logs retention of 14 days. No custom dashboards or custom metrics. Failure alerts through EventBridge rules to SNS.
 - AWS Budgets with an alert at 10 USD from day one. No VPC or NAT.
 - Athena uses a dedicated workgroup with a per-query data scan limit.
-- Estimated fixed cost with 0 to 1 users: 0.50 to 3 USD per month (S3, Athena, Glue Data Catalog, CloudWatch Logs, Amplify). Bedrock is pay-per-use, costs 0 without traffic, and is the main variable cost. These figures are estimates: validate them in the AWS Pricing Calculator in F0 and adjust.
+- Estimated fixed cost with 0 to 1 users: 0.50 to 3 USD per month (S3, Athena, Glue Data Catalog, CloudWatch Logs, Amplify). Bedrock DeepSeek V3.2 is pay-per-use and the main variable cost; chat turns multiply the calls. Verify pricing in the AWS Pricing Calculator in F0 (standard about 0.62 / 1.85 USD per million tokens in/out in us-east-1; flex and batch about half; figures to verify).
 
 ## 9. Testing
 
-- Solver: 2000 kcal adult, household of 4 (2 adults, 2 children), infeasible case, allergies, minimum budget.
+- Solver: 2000 kcal adult, infeasible case, allergies, minimum budget, protein floor from a weight-based goal, carbohydrate cap with a safety floor. Legacy household-of-4 tests remain as regression until the solver migrates to person-level scope.
+- Requirements: adult path (Mifflin-St Jeor with PAL) and minor path (FAO/WHO/UNU age band).
+- Trigger validator: schema and enum violations, implausible ranges, out-of-scope declines (pregnancy, medical condition), clamping of goal values, missing data.
+- Objectives: minimum cost with a protein floor, maximum nutrient with a budget, minimum carbohydrate with a floor, infeasible goal reported without narrative.
 - Normalization: labeled set of presentations (mesh bag, bag, bulk).
-- Data: validation rules execute on every Silver run, and failed records are confirmed in `quarantine/`.
-- Validator: induced hallucination cases.
-- Cache: verify that two different households in the same bucket receive a plan that meets both requirements.
-- API: verify throttling and the global daily cap.
+- Data: validation rules (including the robust outlier rule) execute on every Silver run, and failed records are confirmed in `quarantine/`.
+- Menu validator: induced hallucination cases.
+- Cache: verify that two different persons in the same bucket receive a plan that meets both requirements, with the objective type in the key.
+- API: verify the chat turn limit, throttling, and the global daily cap.
 - Scraper: alert if a source returns 0 rows or the schema changes.
 
 ## 10. Roadmap (12 to 14 weeks, each phase delivers something usable)
 
 F0: Validation in AWS `dev` (weeks 1-2)
-`dev` environment with Terraform: S3, IAM, 2 Lambdas (ZIP). Real run against MIDAGRI and 1 VTEX chain (5 to 10 products) for 7 days. Deliverables: success and block rate, MIDAGRI format, presentation normalization rules, nutritional licenses and sources, Amplify free tier conditions, cost estimate, Plan B decision.
+`dev` environment with Terraform: S3, IAM, 2 Lambdas (ZIP). Real run against MIDAGRI and 1 VTEX chain (5 to 10 products) for 7 days. Deliverables: success and block rate, MIDAGRI format, presentation normalization rules, nutritional licenses and sources, DeepSeek V3.2 model access and pricing, Amplify free tier conditions, cost estimate, Plan B decision.
 Advance criterion: success of at least 90% or Plan B defined.
 
 F1: Optimizer and nutritional criteria (weeks 3-5)
-Solver in a ZIP Lambda (PuLP + `highspy`) with package size verification, tolerances, alternatives, infeasible case, test cases. Review with the nutritionist.
+Solver in a ZIP Lambda (PuLP + `highspy`) with package size verification, tolerances, alternatives, infeasible case, test cases. Objective whitelist and trigger contract defined. Requirement formulas and safety configuration proposed for nutritionist review.
 
 F2: Lakehouse and serving (weeks 6-9)
-EventBridge, Step Functions, Bronze to Silver to Gold (Iceberg written through Athena SQL), validation rules in Silver, quarantine, Iceberg maintenance, Athena, DynamoDB, SNS alerts through EventBridge rules, CI/CD with GitHub Actions.
+EventBridge, Step Functions, Bronze to Silver to Gold (Iceberg written through Athena SQL), validation rules in Silver (robust outlier rule), quarantine, Iceberg maintenance, Athena, DynamoDB, SNS alerts through EventBridge rules, CI/CD with GitHub Actions.
 
-F3: Bedrock, recipes, validator, and cache (weeks 10-11)
-Recipe catalog in S3, ingredient-based retrieval, Haiku, validator, bucketed cache, throttling, and daily cap.
+F3: Bedrock DeepSeek, conversation, recipes, validator, and cache (weeks 10-11)
+Recipe catalog in S3, ingredient-based retrieval, DeepSeek V3.2 for intake and narrative, trigger validator, menu validator, bucketed cache, throttling, and daily cap covering chat turns.
 
 F4: Frontend and production (weeks 12-14)
-Dashboard and planner, end-to-end tests, Budgets alerts, promotion to `prod`.
+Conversational planner, dashboard, end-to-end tests, Budgets alerts, promotion to `prod`.
 
 F5: Later
 - Price increase forecasting (ETS or seasonal naive) with at least 3 to 6 months of history.
 - Email or WhatsApp alerts.
 - Cognito and plan history.
+- Multi-member household aggregation and group needs.
 - Geographic expansion.
 - Formal content review with a nutritionist.
 
@@ -202,8 +220,8 @@ F5: Later
 | No Aurora or pgvector | About 200 rows per day and about 300 recipes. DynamoDB with S3 and Athena cover serving and analytics at lower cost. Aurora requires VPC and NAT (about 30 USD per month) |
 | No OpenSearch or Kinesis | Volume and latency do not justify them |
 | MILP instead of evolutionary algorithms | Classic diet problem (Stigler), exact and auditable |
-| Profile not persisted | Personal data of minors, no login and no need |
-| LLM only writes | Deterministic, validated, and auditable calculation |
+| Profile not persisted | Personal data, no login and no need |
+| LLM understands and writes, validators gate | Deterministic, validated, and auditable calculation. The LLM proposes the conversational trigger and the menu narrative; deterministic validators gate both and the solver stays the only calculator |
 | Lambda outside VPC | No fixed costs or network cold starts |
 | Iceberg written through Athena SQL | Real lakehouse (upserts, time travel) without PyIceberg, which keeps Lambdas within the ZIP limit |
 | Custom validation in Polars instead of Glue Data Quality | Glue Data Quality bills per DPU-hour for each evaluated table and was the only relevant fixed cost. About 200 rows per day do not justify it. Glue Data Catalog is kept because Athena and Iceberg require it |
@@ -215,8 +233,15 @@ F5: Later
 | Bucketed cache, hash, and TTL | Saves Bedrock calls without storing personal data. Privacy comes from bucketing |
 | Allergies aggregated in the cache key | Health data, but unlinked from any person. Revisit if login is introduced |
 | Lima first | Statistical consistency of prices |
-| Household scale on portion caps | The per-person palatability caps m_i and M_i scale with household size; without it, a household of 4 was infeasible in tests |
+| Household scale on portion caps | The per-person palatability caps m_i and M_i scale with household size; without it, a household of 4 was infeasible in tests. Superseded by person-level scope; revisit with multi-member aggregation |
 | highspy 1.11.0 pinned | Only HiGHS wheel published for arm64 Lambda packages; local tests run the same version |
-| Profiles change protein floors | Savings/Balanced/High protein set the protein floor at 90/100/110 percent and 2-3 protein sources, one objective per run |
+| Profiles replaced by objective whitelist | Savings/Balanced/High protein presets are superseded by the user goal as validated hard constraints on a whitelisted objective. One objective per run remains |
 | Waste factors at 0 temporarily | The TAFERA edible-portion extraction is pending reliable per-row alignment; the solver underestimates purchased grams for peel foods until then |
 | Portion limits proposed at 50/3500 g | Practical minimum and palatability cap per person per week, proposed state pending nutritionist validation (F1 gate) |
+| DeepSeek V3.2 on Bedrock instead of Claude Haiku | Requested model DeepSeek-V4.1-Flash-1214 is not served by Amazon Bedrock (Bedrock offers R1, V3.1, and V3.2; V4.1-Flash exists only self-hosted on SageMaker or EC2, which breaks the fixed-cost serverless constraint). `deepseek.v3.2` is the cheapest DeepSeek Bedrock serves to new customers (about 0.62/1.85 USD per million tokens standard, about half in flex and batch; V3.1 is slightly cheaper but closed to new adoption and EOL March 2027; R1 costs more than double). Supports structured outputs and streaming. Verify model access and pricing in F0. If the 1214 checkpoint is a hard requirement, it needs user approval plus a new ADR |
+| Person-level scope | Goals such as protein per kg of body weight are personal; requirement formulas need weight, height, age, and sex per person. Multi-member aggregation is postponed to F5 |
+| Validated trigger before the solver | The LLM proposes a structured request; a deterministic validator gates solver execution, derives numeric constraints from body weight, and clamps them to safety configuration. Prevents arbitrary numbers, unsafe goals, and out-of-scope requests from reaching the optimizer |
+| Objective whitelist, goals as hard constraints | One objective per run keeps the MILP auditable. User goals enter as validated constraints instead of a second objective; lexicographic or epsilon-constraint multi-objective is the future candidate |
+| Anthropometric requirement formulas | Mifflin-St Jeor for adults and FAO/WHO/UNU 2004 age bands for minors, versioned in configuration and pending nutritionist approval. Replaces static four-group requirement rows |
+| Robust outlier rule in Silver | IQR fences or modified z-score with MAD on a rolling window replaces the fixed 300% jump threshold; thresholds live in configuration and are validated in F0 |
+| Chat without persistence | Conversation state lives in frontend memory and is resent each turn; nothing personal is stored or logged (Law 29733). Chat turns count against the global daily cap to bound Bedrock cost |
