@@ -109,3 +109,16 @@ Conclusión de la rama hasta ahora: ingesta estable (128/129), transform reprodu
 ## Alternativa para histórico minorista
 
 VTEX expone solo el precio vigente por consulta; no hay serie histórica pública. El histórico minorista se construirá con las corridas diarias propias. Para histórico mensual de referencia existe el boletín de precios del INEI (canasta del IPC de Lima).
+
+## 2026-12-21 a 2026-12-25. Ramas F2-F4 integradas y correcciones de pipeline
+
+- Rama 2/lakehouse (merge #7): Silver/Gold Iceberg via Athena SQL, Lambda Silver con Polars, Step Functions, DynamoDB serving, alertas SNS y CI en GitHub Actions.
+- Rama 3-f4/producto (merge #8): recetario, retrieval, validador de menu, cache bucketed, API de planes y frontend Next.js con export estatico.
+- Rama ix/integracion-servidor (merge #9): el catalogo de precios y nutrientes se sirve desde el servidor (DynamoDB PRICE#/NUTRI#); el cliente deja de enviar datos de precios; loader de catalogo.
+- Rama docs/objetivo-conversacional (merge #10): nuevo modelo de producto persona-individual con trigger validado por el LLM, lista blanca de objetivos y DeepSeek V3.2 en Bedrock.
+- Rama 3-f4/objetivos-persona (merge #11): requerimientos por persona (Mifflin/Schofield), validador de trigger, solver con lista blanca (min_costo, max_*, min_*), chat intake sin estado, rutas /conversacion y /planes, regla IQR en Silver.
+- Rama 1/datos-referencia (merge #12): desperdicio TAFERA real para 24 alimentos (tabla de unidades, pymupdf) y energia por edad exacta CENAN-INS (264 filas).
+- Rama 4/dashboard (merge #13): endpoint GET /precios y dashboard con edad de datos, mas caros y sustitutos baratos.
+- Rama 2/cambios-gold (merge #14): hallazgos del pipeline corregidos: Gold reconstruido con cambio_7d/30d reales (lag), ProcesarSilver invoca al Lambda Silver, ConsultarGold captura el queryExecutionId, cargador con bug latente de col[\"Label\"] arreglado, ws_eventbridge_rule corregido a ws_cloudwatch_event_rule; 	erraform validate pasa por primera vez.
+- Rama 1/verificacion-real (merge #15): verificacion de extremo a extremo con catalogo real y precios vigentes de la cadena local: canasta base S/ 54.15/semana por persona con cobertura >= 90% y los 8 objetivos bajo 0.15 s.
+- Rama 1/micronutrientes-edad (esta rama): requerimientos de hierro/calcio/vitamina A y C por edad y sexo desde el portal CENAN-INS Alimentacion Saludable (22 grupos nuevos, 88 filas, hierro a 10% de biodisponibilidad), pipeline mayorista completo (SISAP a silver_mayorista con staging, mapeo explicito de 29 variedades a canonicos y recha_mayorista_min calculada en Gold), y exclusion documentada de las presentaciones SISAP que no cotizan por kilogramo.
