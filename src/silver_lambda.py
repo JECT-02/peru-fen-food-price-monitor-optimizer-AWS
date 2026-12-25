@@ -1,4 +1,5 @@
 import hashlib
+import io
 import json
 import os
 from datetime import datetime, timezone
@@ -101,6 +102,18 @@ def validar(registros: list, factor_iqr: float = FACTOR_IQR,
     return validos, cuarentena
 
 
+def llaves_del_dia(s3, bucket: str) -> list:
+    hoy = datetime.now(timezone.utc).date()
+    prefijo = f"year={hoy.year}/month={hoy.month:02d}/day={hoy.day:02d}/"
+    paginador = s3.get_paginator("list_objects_v2")
+    llaves = []
+    for pagina in paginador.paginate(Bucket=bucket, Prefix="bronze/"):
+        for objeto in pagina.get("Contents", []):
+            if prefijo in objeto["Key"]:
+                llaves.append(objeto["Key"])
+    return llaves
+
+
 def handler(evento, contexto) -> dict:
     config = cargar_configuracion()
     factor_iqr = float(config.get("FACTOR_IQR", FACTOR_IQR))
@@ -109,8 +122,8 @@ def handler(evento, contexto) -> dict:
     bucket = config["BRONZE_BUCKET"]
     staging = config["STAGING_BUCKET"]
     procesados = {"validos": 0, "cuarentena": 0}
-    for registro in evento.get("Records", []):
-        clave = registro["s3"]["object"]["key"]
+    llaves = evento.get("llaves") or llaves_del_dia(s3, bucket)
+    for clave in llaves:
         cuerpo = s3.get_object(Bucket=bucket, Key=clave)["Body"].read()
         fuente = clave.split("/")[1]
         if fuente.startswith("vtex"):
@@ -122,7 +135,7 @@ def handler(evento, contexto) -> dict:
         validos, cuarentena = validar(registros, factor_iqr, min_muestras)
         fecha = datetime.now(timezone.utc).strftime("%Y/%m/%d/%H")
         if len(validos):
-            cuerpo_validos = validos.write_parquet()
+            cuerpo_validos = parquet_en_memoria(validos)
             s3.put_object(
                 Bucket=staging,
                 Key=f"staging/{fuente}/{fecha}/{hashlib.sha256(cuerpo_validos).hexdigest()}.parquet",
@@ -130,7 +143,7 @@ def handler(evento, contexto) -> dict:
             )
             procesados["validos"] += len(validos)
         if len(cuarentena):
-            cuerpo_cuarentena = cuarentena.write_parquet()
+            cuerpo_cuarentena = parquet_en_memoria(cuarentena)
             s3.put_object(
                 Bucket=staging,
                 Key=f"quarantine/{fuente}/{fecha}/{hashlib.sha256(cuerpo_cuarentena).hexdigest()}.parquet",
@@ -138,3 +151,9 @@ def handler(evento, contexto) -> dict:
             )
             procesados["cuarentena"] += len(cuarentena)
     return procesados
+
+
+def parquet_en_memoria(df: pl.DataFrame) -> bytes:
+    destino = io.BytesIO()
+    df.write_parquet(destino)
+    return destino.getvalue()
