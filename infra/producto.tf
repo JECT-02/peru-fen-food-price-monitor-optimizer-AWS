@@ -103,7 +103,7 @@ resource "aws_iam_role_policy" "planes" {
     Statement = [
       {
         Effect   = "Allow"
-        Action   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"]
+        Action   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Scan"]
         Resource = [aws_dynamodb_table.precios.arn]
       },
       {
@@ -144,6 +144,12 @@ resource "aws_apigatewayv2_integration" "planes" {
 resource "aws_apigatewayv2_route" "planes" {
   api_id    = aws_apigatewayv2_api.planes.id
   route_key = "POST /planes"
+  target    = "integrations/${aws_apigatewayv2_integration.planes.id}"
+}
+
+resource "aws_apigatewayv2_route" "precios" {
+  api_id    = aws_apigatewayv2_api.planes.id
+  route_key = "GET /precios"
   target    = "integrations/${aws_apigatewayv2_integration.planes.id}"
 }
 
