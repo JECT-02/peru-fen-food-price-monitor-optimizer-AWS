@@ -1,0 +1,173 @@
+## Project
+
+Serverless platform on AWS that monitors daily staple food prices in Metropolitan Lima, understands each user's data and goal through a controlled conversational LLM, computes the minimum-cost personal food basket that covers nutritional requirements (or the user's explicit objective through validated constraints), and presents plans in natural language using Peruvian cuisine. The LLM proposes the conversational trigger and the narrative; the optimizer calculates; deterministic validators gate both.
+
+## Source of Truth
+
+- `Architecture.md` is the single source of truth for scope, architecture, phases, and decisions.
+- Do not add services, features, or dependencies that `Architecture.md` does not include.
+- If a task conflicts with `Architecture.md`, stop and ask the user before proceeding. Do not decide silently.
+- Any approved deviation must be recorded as a new row in the Architecture Decision Records table of `Architecture.md`.
+- When this file and `Architecture.md` disagree, report the inconsistency to the user and follow `Architecture.md` until it is resolved.
+
+## Working Rules
+
+1. Work step by step. Complete only what the user requests in the current message. Do not anticipate later phases or generate extra deliverables.
+2. Before starting a task, state in one or two sentences what will be done and which phase it belongs to.
+3. If requirements are ambiguous or missing, ask one concise question instead of assuming.
+4. Keep responses short and direct. No filler, no summaries of what the user already knows.
+5. Tone and formatting are strictly professional. No emojis, no decorative separators (such as lines of equals signs, asterisks, or dots), no informal language, in responses, documents, and commit messages.
+6. Do not write comments in code. Express intent through clear names and small functions.
+7. Do not invent data, URLs, endpoints, schemas, prices, nutritional values, or formula constants. If something must be verified, say so and list it as an open item.
+8. Do not generate files that were not requested.
+
+## Phase Gating
+
+Work follows the roadmap phases in order. Do not start a phase until the previous phase meets its advance criterion.
+
+| Phase | Scope | Advance criterion |
+|---|---|---|
+| F0 | Terraform dev environment (S3, IAM, 2 ZIP Lambdas). Seven-day real run against MIDAGRI and one VTEX chain for 5 to 10 products. Verify Amplify free tier conditions, DeepSeek V3.2 model access and pricing, cost estimate | Success rate at or above 90 percent, or Plan B defined |
+| F1 | Optimizer in a ZIP Lambda (PuLP with highspy) with package size verification, tolerances, alternatives, infeasible case, tests. Objective whitelist and trigger contract. Requirement formulas and safety configuration proposed for nutritionist review | Test cases pass and nutritionist review done |
+| F2 | EventBridge, Step Functions, Bronze to Silver to Gold on Iceberg written through Athena SQL, validation rules in Silver (robust outlier rule), quarantine, Iceberg maintenance, DynamoDB, SNS alerts through EventBridge rules, GitHub Actions | Pipeline runs unattended with alerts |
+| F3 | Recipes in S3, ingredient retrieval, DeepSeek V3.2 intake and narrative, trigger validator, menu validator, bucketed cache, throttling, global daily cap counting chat turns | Validator rejects induced hallucinations and invalid triggers |
+| F4 | Conversational frontend, planner, end-to-end tests, Budgets alerts, promotion to prod | End-to-end tests pass |
+| F5 | Forecasting, alerts, Cognito, multi-member household aggregation, geographic expansion, formal nutritionist review | Out of MVP scope |
+
+Current phase: F0.
+
+## Fixed Technical Decisions
+
+- Cloud: 100 percent AWS. Infrastructure as code with Terraform. CI/CD with GitHub Actions. Environments: dev and prod.
+- Lambdas run outside a VPC. Do not introduce VPC, NAT Gateway, Aurora, pgvector, OpenSearch, or Kinesis.
+- Scheduling: EventBridge Scheduler at 05:00 and 21:00 Lima time, which is cron 10:00 and 02:00 in UTC.
+- Orchestration: Step Functions with a Map state per source, retries, and native Athena integration. Data alerts are published to SNS. Execution failures are routed by an EventBridge rule to SNS.
+- Ingestion: Python with httpx.
+- Packaging: all Lambdas are ZIP packages. Verify the deployment package size in F1 against the 250 MB unzipped limit, layers included. If a Lambda exceeds the limit, reduce dependencies first. Do not provision ECR or container images unless a Lambda cannot fit the limit or Plan B option 1 (Fargate) is activated, and record the change in the ADR.
+- Pin the architecture (arm64 or x86) in every Lambda and dependency build.
+- Storage: S3 Bronze (raw, immutable). Silver and Gold are Iceberg tables registered in the Glue Data Catalog and queried with Athena.
+- Iceberg writes go through Athena SQL (`INSERT` and `MERGE`). Do not add PyIceberg.
+- Do not use Glue Data Quality, Glue ETL jobs, or Spark.
+- Athena uses a dedicated workgroup with a per-query data scan limit.
+- Serving: DynamoDB on-demand.
+- Solver: PuLP with HiGHS through highspy. PuLP defaults to CBC, so HiGHS must be selected explicitly.
+- LLM: Amazon Bedrock with DeepSeek V3.2, model ID `deepseek.v3.2`, for both conversational intake and menu narrative. The requested DeepSeek-V4.1-Flash-1214 is not served by Bedrock; self-hosting on SageMaker or EC2 is out of scope. Verify model access and pricing in F0.
+- Requirements are computed per person from anthropometric data with versioned configuration: Mifflin-St Jeor for adults with PAL activity factors, FAO/WHO/UNU 2004 age-band equations for minors, micronutrients from Minsa/INS by age and sex. Constants and ranges pending nutritionist approval.
+- Objectives: whitelist only. `min_costo` (default); `max_proteina`, `max_hierro`, `max_calcio`, `max_vitamina_a`, `max_vitamina_c` with mandatory budget and safety cap; `min_carbohidrato`, `min_grasa` with safety floors. One objective per run. User goals enter as hard constraints derived and clamped by the trigger validator.
+- API: API Gateway HTTP API with `POST /conversacion` and `POST /planes`, throttling, a global daily cap counting chat turns and generated plans, and CORS restricted to the frontend origin.
+
+## Data Rules
+
+- Bronze stores the exact source response untransformed, with metadata: source, timestamp, HTTP status code, hash. Path: `bronze/{source}/year=/month=/day=/hour=/`.
+- Silver flow: the Lambda reads Bronze, normalizes, resolves entities, and validates. Valid records are written as Parquet to `staging/`, exposed as an Athena external table. Step Functions then runs an Athena SQL `MERGE` into the Silver Iceberg table.
+- Gold is built with Athena SQL from validated Silver data.
+- Schedule Iceberg maintenance (`OPTIMIZE` and `VACUUM`) periodically.
+- Silver normalizes presentations to real price per kg or L. Never assume weight per unit. Handle mesh bag, bag, bulk, unit, and pack with explicit rules.
+- Store regular and promotional prices in separate columns. The optimizer uses the effective current price.
+- Out-of-stock products are flagged `available = false` and excluded.
+- Entity resolution order: EAN or SKU, alias dictionary, fuzzy matching, manual review queue for low confidence. The output key is `canonical_food_id`.
+- Validation rules run in the Silver Lambda with Polars: nulls, negative prices, and robust per-product outliers on a rolling window (IQR fences or modified z-score with MAD; configurable thresholds, no fixed percentage). Failed records go to `quarantine/` and trigger an SNS alert without stopping the flow.
+- Wholesale (MIDAGRI) and retail prices are stored separately and compared only with explicit presentation and margin factors.
+- Sources in scope: MIDAGRI (SISAP) and VTEX retail chains verified one by one. Tottus and any non-VTEX source are out of scope until a technical and legal route is validated.
+- Traffic control for scrapers: restricted basket categories, batches of 50, realistic headers, 2 to 5 second jitter, exponential backoff, and review of terms of use and robots.txt.
+- Plan B trigger: success rate below 90 percent sustained for 7 days. Options: Fargate with a paid proxy (requires a container image in ECR), or reduce scope to MIDAGRI and open sources. Document the decision and its cost.
+
+## DynamoDB Keys
+
+- `PRICE#{food_id}`: current min and max price, date, source, change.
+- `NUTRI#{food_id}`: composition per 100 g, waste factor, cooking yield, food group, portion limits.
+- `META#freshness`: date of the last successful ingestion per source.
+- `CACHE#{hash}`: cached plan.
+- `QUOTA#{yyyy-mm-dd}`: daily counter of chat turns and generated plans, with TTL.
+- Requirement formulas and constants are versioned configuration in the Lambda package. No requirement, profile, or conversation rows are stored.
+
+## Optimizer Rules
+
+- Single objective per run, from the whitelist in Fixed Technical Decisions. Default `min_costo`.
+- Variables: continuous `x_i >= 0` in purchased grams, binary `y_i` for selection, linked by `m_i * y_i <= x_i <= M_i * y_i`.
+- MVP nutrients: kcal, protein, fat, carbohydrate, iron, calcium, vitamin A, vitamin C.
+- Baseline nutritional tolerance: each nutrient between 90 and 110 percent of the person's requirement. Upper caps only where there is real risk. kcal uses a range around the requirement.
+- Goal constraints from the validated trigger are hard constraints and may move a band edge (protein above 110 percent, carbohydrate below 90 percent) but never below safety floors.
+- Safety floors: kcal range, fat at 20 to 35 percent of energy, carbohydrate at 130 g/day minimum for adults, safety caps for goal nutrients. All in versioned configuration pending nutritionist approval.
+- Goals are expressed per kg of body weight or absolute (for example protein >= weight * 2.2 g/kg for gain goals). The trigger validator derives grams from weight and clamps to safety ranges; the solver never receives raw LLM figures.
+- Diversity: minimum 2 protein sources and 3 vegetables through group constraints on `y_i`.
+- Apply per-food and per-group limits to prevent unrealistic solutions.
+- Apply allergy exclusions and declared exclusions by food or group as hard constraints.
+- Pantry staples (oil, salt, garlic, seasonings) are a fixed prorated margin outside the solver.
+- Infeasible budget: run a second time without the budget cap and report the minimum viable cost of the day. If still infeasible because of a goal constraint, return the conflict without narrative and let the chat ask the user to adjust.
+- A food with a missing price is excluded and logged. Stale data uses the last price and exposes its age.
+- Convert purchased grams to edible and cooked grams only through catalog waste and cooking factors.
+- Lexicographic or epsilon-constraint multi-objective is the future candidate method; do not implement it without approval.
+
+## Generative AI Rules
+
+- One model, two roles: DeepSeek V3.2 on Bedrock (`deepseek.v3.2`) for conversational intake and for menu narrative.
+- Intake role: the model converses, collects person data, goal, budget, and allergies, and returns either a structured trigger JSON or a follow-up question. It never produces costs, quantities, or nutritional figures, and it never decides to run the solver.
+- Trigger contract: fixed schema with whitelisted enums: person (age, sex, weight kg, height cm, activity level), objective type, goal (nutrient, operator, value, base in g/kg or absolute), weekly budget, allergies, exclusions, days.
+- Trigger validator (deterministic, no LLM): validates schema and enums, checks plausible physiological ranges, screens out of scope (pregnancy, breastfeeding, medical conditions: decline with the disclaimer, no solver call), derives numeric constraints from body weight, and clamps them to safety configuration. Only a valid trigger reaches the solver.
+- Narrative role: the model receives only the solver JSON and the filtered recipes, and returns structured JSON: meals per day, ingredients, grams, steps.
+- The model may use only solver ingredients plus basic pantry items. It must not produce any cost, quantity, or nutritional figure of its own.
+- The menu validator checks ingredients and grams against the solver output and recomputes cost and nutrition from the tables. On mismatch, reject and regenerate, maximum 2 attempts. If it still fails, return the solver plan without narrative text.
+- The frontend renders the shopping list, quantities, and spending range from the solver JSON, never from model text.
+- Recipe retrieval is an ingredient filter over S3 data. No vector database.
+- The conversation is never cached or stored. Only the final normalized plan enters the bucketed cache.
+
+## Privacy and Compliance
+
+- Law 29733 applies. Personal data (age, sex, weight, height, activity, allergies, conversation content) is never persisted, logged, or placed in any storage. It travels in the request and is discarded.
+- Conversation state lives in the frontend memory and is resent on every turn; the chat Lambda is stateless. Plan history exists only with user accounts (Cognito, F5).
+- Do not log request bodies or conversation transcripts.
+- Do not store IP addresses. Cost protection uses throttling, a global daily counter in DynamoDB (chat turns and plans), and the plan cache.
+- Plan cache keys use bucketed parameters narrower than the nutritional tolerance (5 to 10 percent). The solver runs with the bucket value. The key includes every solver input (derived requirements, objective type, goal constraints, budget, sorted allergies, days) plus the price version. The key is the SHA-256 of those values. Privacy comes from bucketing, not from the hash.
+- Cache TTL is 24 hours. Filter by `expires_at` on read because DynamoDB deletion can take up to 48 hours.
+- The product shows a visible disclaimer: guidance tool, not medical advice. Pregnancy, breastfeeding, and medical conditions are out of scope; the conversation screens and declines them.
+- Nutritional sources: Peruvian Food Composition Tables (CENAN/INS) with license verified in F0. Requirement formulas (Mifflin-St Jeor, FAO/WHO/UNU 2004) and Minsa/INS micronutrient tables, with FAO, WHO, or EFSA as backup, pending nutritionist validation.
+
+## Cost Controls
+
+- Estimated fixed cost with 0 to 1 users: 0.50 to 3 USD per month. Bedrock DeepSeek V3.2 is pay-per-use and the main variable cost; chat turns multiply the calls. Validate these figures with the AWS Pricing Calculator in F0.
+- Per-conversation turn limit and global daily cap include chat turns.
+- Do not add a paid service without user approval and an ADR entry.
+- Keep Athena queries partition-filtered and within the workgroup scan limit.
+
+## Testing Requirements
+
+- Trigger validator: schema and enum violations, implausible ranges, out-of-scope declines, clamping of goal values, missing data.
+- Requirements: adult path (Mifflin-St Jeor with PAL) and minor path (FAO/WHO/UNU age band).
+- Objectives: minimum cost with a protein floor, maximum nutrient with a budget, minimum carbohydrate with a floor, infeasible goal reported without narrative.
+- Solver: 2000 kcal adult, infeasible case, allergies, minimum budget, protein floor from a weight-based goal, carbohydrate cap with a safety floor. Legacy household-of-4 tests remain as regression until the solver migrates to person-level scope.
+- Normalization: labeled set covering mesh bag, bag, and bulk.
+- Data: validation rules, including the robust outlier rule, execute on every Silver run and failed records are confirmed in `quarantine/`.
+- Menu validator: induced hallucination cases.
+- Cache: two different persons in the same bucket both receive a plan that meets their requirements, with the objective type in the key.
+- API: chat turn limit, throttling, and the global daily cap behave as configured.
+- Scraper: alert when a source returns 0 rows or the schema changes.
+
+## Decision Table
+
+| Situation | Action |
+|---|---|
+| Request falls outside the current phase | State the phase conflict and ask for confirmation |
+| Request adds a service not in Architecture.md | Decline and ask for approval plus an ADR entry |
+| Source data format is unverified | Mark it as an open F0 item, do not assume |
+| LLM returns an incomplete or invalid trigger | The validator rejects it, the chat asks again, and the solver is not called |
+| Goal outside approved safety ranges | Clamp to configuration or decline and ask the user to adjust; never pass the raw value to the solver |
+| Pregnancy, breastfeeding, or a medical condition | Decline with the disclaimer; no solver call |
+| Objective outside the whitelist | Reject the trigger; map to `min_costo` or ask the user |
+| Max-nutrient objective without a budget | Use `min_costo` with the goals or request a budget |
+| Infeasible due to a goal constraint | Second pass without the budget cap; if still infeasible, report the conflict without narrative |
+| Personal data or IP addresses would be stored or logged | Refuse and propose a non-persistent alternative |
+| Model output fails validation twice | Return the solver plan without narrative |
+| A Lambda exceeds the 250 MB ZIP limit | Reduce dependencies first. Use a container image in ECR only with user approval and an ADR entry |
+| Request to use Glue Data Quality, Glue ETL, or PyIceberg | Decline. Use Polars validation in the Silver Lambda and Athena SQL for Iceberg writes |
+| Request to add a custom domain or Route 53 | Decline. Use the default Amplify subdomain |
+| Request to add CloudWatch dashboards or custom metrics | Decline. Use logs with 14 days retention and EventBridge rules to SNS |
+
+## Definition of Done
+
+1. The change matches `Architecture.md` and the current phase.
+2. Infrastructure is defined in Terraform, with no manual console changes.
+3. Relevant tests from the Testing Requirements section pass.
+4. Lambda package size is verified against the ZIP limit.
+5. No code comments, no personal data or IP addresses stored, no unapproved services added.
+6. Open items and deviations are reported to the user.
