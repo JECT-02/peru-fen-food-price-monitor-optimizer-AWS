@@ -74,6 +74,7 @@ Todo el trabajo es local/teorico. Nada de despliegue: credenciales, terraform ap
 - [x] 36. ASL del pipeline completo: paso `ProcesarSilver` (el Lambda Silver ahora lista las particiones de Bronze del dia si no recibe llaves), pasos Athena `LimpiarGold`/`ConstruirGold`, `ConsultarGold` con `ResultSelector` que captura el `QueryExecutionId` para el cargador (antes `$.queryExecutionId` nunca se definia), y `FalloPipeline` a SNS en cada estado.
 - [x] 37. Terraform: `templatefile` inyecta el SQL desde `sql/`; los schedules ya no requieren el mapa `consultas` (que no existia); `aws_eventbridge_rule` corregido a `aws_cloudwatch_event_rule` (provider 5.x); `terraform validate` pasa por primera vez.
 - [x] 38. Cargador DynamoDB: lleva `cambio_7d`/`cambio_30d` cuando existen y `fuente` por defecto `gold`; corregido bug latente de `col["Label"]` tras el zip (nunca habia corrido contra AWS). El endpoint `GET /precios` expone el cambio semanal y el dashboard muestra "Mayores alzas de la semana".
+- [x] 39. Verificacion real de extremo a extremo (rama `f1/verificacion-real`): `scripts/prueba_solver_real.py` con catálogo real (desperdicio TAFERA incluido) y precios vigentes de la cadena local: canasta base min_costo de S/ 54.15 semanales (S/ 44.15 + margen abarrote) con cobertura >= 90%, y los 8 objetivos de la lista blanca resuelven en menos de 0.15 s. 9 alimentos excluidos con motivo. Tests deterministas con datos reales en `tests/test_real_catalogo.py`. Items `tasks_fase3.md` 18 y 21 cerrados.
 
 ## Puntos que solo el usuario puede ejecutar o aprobar
 

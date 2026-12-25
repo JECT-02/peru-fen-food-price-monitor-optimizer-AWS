@@ -1,53 +1,31 @@
+import json
 import sys
+import time
+from pathlib import Path
 
+RAIZ = Path(__file__).resolve().parents[1]
 sys.stdout.reconfigure(encoding="utf-8")
-sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(RAIZ))
 
+from src.api_planes import derivar_pisos_y_techos
 from src.db import conectar
-from src.solver import NUTRIENTES, resolver
+from src.requerimientos import requerimientos_persona
+from src.solver import (
+    NUTRIENTES,
+    OBJETIVOS_MAX,
+    OBJETIVOS_MIN,
+    resolver,
+)
 
-GRUPOS = {
-    "Cereales y derivados": "cereal",
-    "Tuberculos y raices": "tuberculo",
-    "Hortalizas": "verdura",
-    "Frutas": "fruta",
-    "Carnes y pescados": "proteina",
-    "Lacteos y huevos": "proteina",
-    "Legumbres": "proteina",
-    "Aceites y otros": "otro",
-}
 GRUPOS_PROTEINA = ("Carnes y pescados", "Lacteos y huevos", "Legumbres")
 GRUPOS_VERDURA = ("Hortalizas",)
-HOGAR = ("adulto_varon_30_59", "adulto_mujer_30_49", "nino_varon_7", "nina_mujer_5")
-DIAS_SEMANA = 7
+PERSONA = {"edad": 30, "sexo": "varon", "peso_kg": 70.0,
+           "estatura_cm": 170.0, "actividad": "moderado"}
+DIAS = 7
 
 
-def requerimientos_hogar(cn) -> dict:
+def precios_vigentes(cn) -> dict:
     cursor = cn.cursor()
-    marcadores = ",".join("?" for _ in HOGAR)
-    cursor.execute(
-        f"SELECT nutriente, SUM(cantidad_diaria) FROM dbo.requerimiento_diario "
-        f"WHERE grupo_etario IN ({marcadores}) GROUP BY nutriente",
-        HOGAR,
-    )
-    diarios = dict(cursor.fetchall())
-    return {n: round(float(diarios[n]) * DIAS_SEMANA, 2) for n in NUTRIENTES}
-
-
-def cargar_alimentos(cn) -> list:
-    cursor = cn.cursor()
-    cursor.execute(
-        "SELECT p.producto_id, p.nombre_canonico, p.grupo, n.nutriente, n.valor_por_100g "
-        "FROM dbo.producto p "
-        "JOIN dbo.nutriente_alimento n ON n.producto_id = p.producto_id"
-    )
-    nutrientes = {}
-    for pid, nombre, grupo, nutriente, valor in cursor.fetchall():
-        entrada = nutrientes.setdefault(pid, {
-            "id": pid, "nombre": nombre, "grupo": grupo, "nutrientes": {},
-        })
-        if valor is not None:
-            entrada["nutrientes"][nutriente] = float(valor)
     cursor.execute(
         "WITH recientes AS ("
         "  SELECT producto_id, cadena, MAX(fecha_hora_consulta) AS ultima "
@@ -60,49 +38,107 @@ def cargar_alimentos(cn) -> list:
         "WHERE n.precio_por_kg IS NOT NULL OR n.precio_por_l IS NOT NULL "
         "GROUP BY n.producto_id"
     )
-    precios = dict(cursor.fetchall())
+    return {pid: float(p) for pid, p in cursor.fetchall()}
+
+
+def cargar_alimentos(cn) -> tuple:
+    catalogo = json.loads(
+        (RAIZ / "data" / "catalogo_nutricional.json").read_text(
+            encoding="utf-8"))
+    precios = precios_vigentes(cn)
     alimentos = []
     excluidos = []
-    for pid, datos in nutrientes.items():
-        precio = precios.get(pid)
-        if precio is None:
-            excluidos.append((datos["nombre"], "sin precio vigente"))
+    for entrada in catalogo["alimentos"]:
+        precio = precios.get(entrada["id"])
+        if precio is None or precio <= 0:
+            excluidos.append((entrada["nombre"], "sin precio vigente"))
             continue
-        if any(datos["nutrientes"].get(n) is None for n in NUTRIENTES):
-            faltantes = [n for n in NUTRIENTES if datos["nutrientes"].get(n) is None]
-            excluidos.append((datos["nombre"], f"sin valor CENAN: {faltantes}"))
+        if any(entrada["nutrientes"].get(n) is None for n in NUTRIENTES):
+            excluidos.append((entrada["nombre"], "composicion incompleta"))
             continue
-        datos["precio_por_gramo"] = round(float(precio) / 1000.0, 5)
-        datos["desperdicio"] = 0.0
-        datos["m_gramos"] = 50.0
-        datos["M_gramos"] = 3500.0
-        alimentos.append(datos)
+        alimentos.append({
+            "id": entrada["id"],
+            "nombre": entrada["nombre"],
+            "grupo": entrada["grupo"],
+            "precio_por_gramo": round(precio / 1000.0, 5),
+            "desperdicio": float(entrada.get("desperdicio") or 0.0),
+            "m_gramos": float(entrada.get("porcion_minima_g") or 50.0),
+            "M_gramos": float(entrada.get("porcion_maxima_g") or 3500.0),
+            "nutrientes": entrada["nutrientes"],
+        })
     return alimentos, excluidos
+
+
+def ejecutar(alimentos, requerimientos, objetivo, metas=None,
+             presupuesto=None, pisos=None, techos=None) -> dict:
+    inicio = time.perf_counter()
+    solucion = resolver(
+        alimentos, requerimientos, "balanceado",
+        margen_abarrote=10.0,
+        grupos_proteina=GRUPOS_PROTEINA, grupos_verdura=GRUPOS_VERDURA,
+        objetivo=objetivo, metas=metas,
+        pisos_minimos=pisos, techos=techos,
+        presupuesto=presupuesto,
+    )
+    return {"solucion": solucion,
+            "segundos": round(time.perf_counter() - inicio, 3)}
+
+
+def reportar(etiqueta: str, resultado: dict, requerimientos: dict) -> None:
+    solucion = resultado["solucion"]
+    estado = solucion["estado"]
+    linea = (f"{etiqueta:16s} {estado:26s} {resultado['segundos']:5.3f} s")
+    if str(estado).startswith("optimo"):
+        linea += (f" | S/ {solucion['costo_alimentos']:7.2f} "
+                  f"(total S/ {solucion['costo_total']:7.2f})")
+        cobertura = min(
+            round(100 * solucion["nutrientes"][n] / requerimientos[n], 1)
+            for n in NUTRIENTES)
+        linea += f" | cobertura minima {cobertura}%"
+    print(linea)
+    if estado == "infactible":
+        return
+    if etiqueta == "min_costo" and str(estado).startswith("optimo"):
+        for alimento in solucion["alimentos"]:
+            print(f"    {alimento['nombre']}: {alimento['gramos']} g | "
+                  f"S/ {alimento['costo']}")
 
 
 def main() -> None:
     cn = conectar()
     alimentos, excluidos = cargar_alimentos(cn)
-    requerimientos = requerimientos_hogar(cn)
     cn.close()
-    print(f"alimentos con data completa: {len(alimentos)} | excluidos: {excluidos}")
-    print(f"requerimientos semanales del hogar: {requerimientos}")
-    solucion = resolver(
-        alimentos, requerimientos, "balanceado",
-        margen_abarrote=10.0, escala_hogar=4.0,
-        grupos_proteina=GRUPOS_PROTEINA, grupos_verdura=GRUPOS_VERDURA,
-    )
-    print(f"estado: {solucion['estado']} | perfil: {solucion['perfil']}")
-    if solucion["estado"].startswith("optimo"):
-        print(f"costo alimentos: S/ {solucion['costo_alimentos']} | "
-              f"costo total: S/ {solucion['costo_total']}")
-        for alimento in solucion["alimentos"]:
-            print(f"  {alimento['nombre']}: {alimento['gramos']} g | "
-                  f"S/ {alimento['costo']}")
-        for nutriente, valor in solucion["nutrientes"].items():
-            requerido = requerimientos[nutriente]
-            pct = round(100 * valor / requerido, 1)
-            print(f"  {nutriente}: {valor} ({pct}% del requerimiento)")
+    config = json.loads((RAIZ / "data" / "seguridad_config.json").read_text(
+        encoding="utf-8"))
+    requerimientos = requerimientos_persona(PERSONA)
+    semana = {n: round(v * DIAS, 2) for n, v in requerimientos.items()}
+    pisos, techos = derivar_pisos_y_techos(requerimientos, config, DIAS)
+    print(f"persona: {PERSONA}")
+    print(f"requerimientos diarios: {requerimientos}")
+    print(f"alimentos utilizables: {len(alimentos)} | excluidos: {excluidos}")
+
+    base = ejecutar(alimentos, semana, "min_costo")
+    reportar("min_costo", base, semana)
+    solucion = base["solucion"]
+    if not str(solucion["estado"]).startswith("optimo"):
+        print("canasta base infactible: se detiene la verificacion")
+        return
+    costo_min = solucion["costo_alimentos"]
+    presupuesto = round(costo_min * 1.5, 2)
+    print(f"presupuesto para objetivos de maximizacion: S/ {presupuesto}")
+
+    for objetivo, nutriente in OBJETIVOS_MAX.items():
+        resultado = ejecutar(
+            alimentos, semana, objetivo,
+            metas={nutriente: (">=", semana[nutriente])},
+            presupuesto=presupuesto, pisos=pisos, techos=techos)
+        reportar(objetivo, resultado, semana)
+    for objetivo, nutriente in OBJETIVOS_MIN.items():
+        resultado = ejecutar(
+            alimentos, semana, objetivo,
+            metas={nutriente: ("<=", semana[nutriente])},
+            presupuesto=presupuesto, pisos=pisos, techos=techos)
+        reportar(objetivo, resultado, semana)
 
 
 if __name__ == "__main__":
