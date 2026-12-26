@@ -33,6 +33,9 @@ OBJETIVOS_MAX = {
 OBJETIVOS_MIN = {"min_carbohidrato": "carbohidrato", "min_grasa": "grasa"}
 OBJETIVOS = {"min_costo", *OBJETIVOS_MAX, *OBJETIVOS_MIN}
 
+MGA_DELTA_DEFAULT = 0.10
+MGA_K_DEFAULT = 3
+
 
 def aporte_nutriente(alimentos, nutriente, x):
     return pulp.lpSum(
@@ -42,32 +45,19 @@ def aporte_nutriente(alimentos, nutriente, x):
     )
 
 
-def construir_problema(alimentos, requerimientos, perfil, presupuesto,
-                       alergias, cortes, grupos_proteina, grupos_verdura,
-                       escala_hogar=1.0, objetivo="min_costo", metas=None,
-                       pisos_minimos=None, techos=None):
-    if objetivo not in OBJETIVOS:
-        raise ValueError("objetivo fuera de la lista blanca")
-    if objetivo in OBJETIVOS_MAX and presupuesto is None:
-        raise ValueError("el objetivo de maximizacion requiere presupuesto")
+def construir_base(alimentos, requerimientos, perfil, presupuesto,
+                   alergias, cortes, grupos_proteina, grupos_verdura,
+                   escala_hogar=1.0, metas=None, pisos_minimos=None,
+                   techos=None, tope_costo=None):
+    if presupuesto is not None and tope_costo is not None:
+        tope_costo = min(tope_costo, presupuesto)
     metas = metas or {}
     pisos_minimos = pisos_minimos or {}
     techos = techos or {}
     pisos = PERFILES[perfil]
-    problema = pulp.LpProblem(
-        "canasta",
-        pulp.LpMaximize if objetivo in OBJETIVOS_MAX else pulp.LpMinimize,
-    )
+    problema = pulp.LpProblem("canasta", pulp.LpMinimize)
     x = {a["id"]: pulp.LpVariable(f"x_{a['id']}", lowBound=0) for a in alimentos}
     y = {a["id"]: pulp.LpVariable(f"y_{a['id']}", cat="Binary") for a in alimentos}
-
-    if objetivo in OBJETIVOS_MAX:
-        problema += aporte_nutriente(alimentos, OBJETIVOS_MAX[objetivo], x)
-    elif objetivo in OBJETIVOS_MIN:
-        problema += aporte_nutriente(alimentos, OBJETIVOS_MIN[objetivo], x)
-    else:
-        problema += pulp.lpSum(
-            a["precio_por_gramo"] * x[a["id"]] for a in alimentos)
 
     for a in alimentos:
         problema += x[a["id"]] >= a["m_gramos"] * escala_hogar * y[a["id"]]
@@ -106,11 +96,36 @@ def construir_problema(alimentos, requerimientos, perfil, presupuesto,
     for corte in cortes:
         problema += pulp.lpSum(y[i] for i in corte) <= len(corte) - 1
 
+    costo = pulp.lpSum(a["precio_por_gramo"] * x[a["id"]] for a in alimentos)
     if presupuesto is not None:
-        problema += pulp.lpSum(
-            a["precio_por_gramo"] * x[a["id"]] for a in alimentos
-        ) <= presupuesto
+        problema += costo <= presupuesto
+    if tope_costo is not None:
+        problema += costo <= tope_costo
 
+    return problema, x, y, costo
+
+
+def construir_problema(alimentos, requerimientos, perfil, presupuesto,
+                       alergias, cortes, grupos_proteina, grupos_verdura,
+                       escala_hogar=1.0, objetivo="min_costo", metas=None,
+                       pisos_minimos=None, techos=None):
+    if objetivo not in OBJETIVOS:
+        raise ValueError("objetivo fuera de la lista blanca")
+    if objetivo in OBJETIVOS_MAX and presupuesto is None:
+        raise ValueError("el objetivo de maximizacion requiere presupuesto")
+    problema, x, y, costo = construir_base(
+        alimentos, requerimientos, perfil, presupuesto,
+        alergias, cortes, grupos_proteina, grupos_verdura,
+        escala_hogar, metas, pisos_minimos, techos,
+    )
+    problema.sense = (pulp.LpMaximize if objetivo in OBJETIVOS_MAX
+                      else pulp.LpMinimize)
+    if objetivo in OBJETIVOS_MAX:
+        problema.setObjective(aporte_nutriente(alimentos, OBJETIVOS_MAX[objetivo], x))
+    elif objetivo in OBJETIVOS_MIN:
+        problema.setObjective(aporte_nutriente(alimentos, OBJETIVOS_MIN[objetivo], x))
+    else:
+        problema.setObjective(costo)
     return problema, x, y
 
 
@@ -169,7 +184,13 @@ def resolver_con_presupuesto(alimentos, requerimientos, perfil, presupuesto,
             "costo_total": None,
             "perfil": perfil,
         }
+    return extraer_solucion(x, alimentos, objetivo, margen_abarrote, perfil,
+                            "optimo_sin_presupuesto" if rerun_sin_presupuesto
+                            else "optimo")
 
+
+def extraer_solucion(x, alimentos, objetivo, margen_abarrote, perfil,
+                     estado):
     seleccion = []
     for a in alimentos:
         gramos = round(x[a["id"]].value() or 0.0, 1)
@@ -191,8 +212,8 @@ def resolver_con_presupuesto(alimentos, requerimientos, perfil, presupuesto,
         ), 2)
 
     costo_alimentos = round(sum(s["costo"] for s in seleccion), 2)
-    resultado = {
-        "estado": "optimo_sin_presupuesto" if rerun_sin_presupuesto else "optimo",
+    return {
+        "estado": estado,
         "objetivo": objetivo,
         "costo_alimentos": costo_alimentos,
         "alimentos": seleccion,
@@ -201,4 +222,62 @@ def resolver_con_presupuesto(alimentos, requerimientos, perfil, presupuesto,
         "costo_total": round(costo_alimentos + margen_abarrote, 2),
         "perfil": perfil,
     }
-    return resultado
+
+
+def gramos_previos(solucion: dict) -> dict:
+    return {a["id"]: a["gramos"] for a in solucion["alimentos"]}
+
+
+def resolver_mga(alimentos, requerimientos, perfil, presupuesto, alergias,
+                 cortes, margen_abarrote, grupos_proteina, grupos_verdura,
+                 escala_hogar, metas, pisos_minimos, techos, base, paso,
+                 previas, delta):
+    tope = base["costo_alimentos"] * (1.0 + delta)
+    problema, x, y, costo = construir_base(
+        alimentos, requerimientos, perfil, presupuesto,
+        alergias, [], grupos_proteina, grupos_verdura,
+        escala_hogar, metas, pisos_minimos, techos, tope_costo=tope,
+    )
+    previos = [gramos_previos(solucion) for solucion in previas]
+    usados = {a_id for previo in previos for a_id in previo}
+    if paso % 2 == 1:
+        problema.setObjective(pulp.lpSum(
+            x[a["id"]] / a["M_gramos"] for a in alimentos if a["id"] in usados
+        ))
+    else:
+        problema.sense = pulp.LpMaximize
+        problema.setObjective(costo)
+    problema.solve(pulp.HiGHS(msg=False))
+    estado = pulp.LpStatus[problema.status]
+    if estado != "Optimal":
+        return None
+    return extraer_solucion(x, alimentos, "min_costo", margen_abarrote,
+                            perfil, f"alternativa_{paso}")
+
+
+def resolver_alternativas(alimentos, requerimientos, perfil, presupuesto=None,
+                          alergias=(), cortes=(), margen_abarrote=0.0,
+                          grupos_proteina=GRUPOS_PROTEINA_DEFAULT,
+                          grupos_verdura=GRUPOS_VERDURA_DEFAULT,
+                          escala_hogar=1.0, objetivo="min_costo", metas=None,
+                          pisos_minimos=None, techos=None,
+                          K=MGA_K_DEFAULT, delta=MGA_DELTA_DEFAULT):
+    base = resolver(alimentos, requerimientos, perfil, presupuesto, alergias,
+                    cortes, margen_abarrote, grupos_proteina, grupos_verdura,
+                    escala_hogar, objetivo, metas, pisos_minimos, techos)
+    if not str(base["estado"]).startswith("optimo") or K <= 1:
+        return [base]
+    previas = [base]
+    alternativas = [base]
+    for paso in range(1, K):
+        alternativa = resolver_mga(
+            alimentos, requerimientos, perfil, presupuesto, alergias,
+            cortes, margen_abarrote, grupos_proteina, grupos_verdura,
+            escala_hogar, metas, pisos_minimos, techos, base, paso, previas,
+            delta,
+        )
+        if alternativa is None:
+            break
+        alternativas.append(alternativa)
+        previas.append(alternativa)
+    return alternativas
