@@ -16,8 +16,11 @@ resource "aws_iam_role" "scrapers" {
 
 data "aws_iam_policy_document" "scrapers" {
   statement {
-    actions   = ["s3:PutObject"]
-    resources = ["${aws_s3_bucket.bronze.arn}/*"]
+    actions = ["s3:PutObject"]
+    resources = [
+      "${aws_s3_bucket.bronze.arn}/*",
+      "${aws_s3_bucket.staging.arn}/*",
+    ]
   }
 
   statement {
@@ -26,8 +29,7 @@ data "aws_iam_policy_document" "scrapers" {
       "logs:PutLogEvents",
     ]
     resources = [
-      "${aws_cloudwatch_log_group.scraper_vtex.arn}:*",
-      "${aws_cloudwatch_log_group.scraper_sisap.arn}:*",
+      "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${var.project}-${var.environment}-*",
     ]
   }
 
@@ -43,6 +45,11 @@ data "aws_iam_policy_document" "scrapers" {
   statement {
     actions   = ["sns:Publish"]
     resources = [aws_sns_topic.alertas.arn]
+  }
+
+  statement {
+    actions   = ["dynamodb:PutItem"]
+    resources = [aws_dynamodb_table.precios.arn]
   }
 
   statement {

@@ -93,6 +93,12 @@ def metas_semanales(metas_dia: dict, dias: int) -> dict:
             for n, m in metas_dia.items()}
 
 
+def presupuesto_del_horizonte(presupuesto, dias: int) -> float | None:
+    if presupuesto is None:
+        return None
+    return round(float(presupuesto) * escala_temporal(dias), 2)
+
+
 def llamar_bedrock(config: dict, mensajes: list) -> str | None:
     if not config.get("BEDROCK_MODEL_ID"):
         return None
@@ -102,6 +108,10 @@ def llamar_bedrock(config: dict, mensajes: list) -> str | None:
         body=json.dumps({"messages": mensajes, "max_tokens": 2000}),
     )
     return extraer_texto(json.loads(respuesta["body"].read()))
+
+
+def escala_temporal(dias: int) -> float:
+    return dias / 7.0
 
 
 def redactar_menu(config: dict, canasta: dict, recetas: list) -> dict | None:
@@ -195,13 +205,14 @@ def plan(evento, contexto) -> dict:
     dias = revision["dias"]
     requerimientos = requerimientos_semanales(revision["requerimientos"], dias)
     metas = metas_semanales(revision["metas"], dias)
+    presupuesto = presupuesto_del_horizonte(revision["presupuesto"], dias)
     pisos, techos = derivar_pisos_y_techos(
         revision["requerimientos"], config, dias)
     version_precios = cuerpo.get("version_precios", fecha_hoy)
     alergias_total = (tuple(revision["alergias"])
                       + tuple(revision["exclusiones"]))
     clave = clave_plan(requerimientos, revision["objetivo"], metas,
-                       revision["presupuesto"], alergias_total,
+                       presupuesto, alergias_total,
                        version_precios, dias)
     cacheada = tabla.get_item(Key={"pk": f"CACHE#{clave}",
                                    "fecha": fecha_hoy}).get("Item")
@@ -218,13 +229,14 @@ def plan(evento, contexto) -> dict:
         alimentos, revision["alergias"], revision["exclusiones"])
     canasta = resolver(
         alimentos, requerimientos, "balanceado",
-        presupuesto=revision["presupuesto"],
+        presupuesto=presupuesto,
         alergias=excluidos_por_usuario,
         margen_abarrote=float(config.get("MARGEN_ABARROTE", 0)),
         objetivo=revision["objetivo"],
         metas=metas,
         pisos_minimos=pisos,
         techos=techos,
+        escala_hogar=escala_temporal(dias),
     )
     canasta["excluidos"] = [e[0] for e in excluidos]
     canasta["clamps"] = revision["clamps"]

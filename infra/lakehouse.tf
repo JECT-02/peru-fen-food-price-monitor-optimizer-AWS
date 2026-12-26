@@ -157,6 +157,7 @@ resource "aws_lambda_function" "silver" {
       PARAM_ROOT     = "/${var.project}/${var.environment}"
       BRONZE_BUCKET  = aws_s3_bucket.bronze.bucket
       STAGING_BUCKET = aws_s3_bucket.staging.bucket
+      DYNAMODB_TABLE = aws_dynamodb_table.precios.name
     }
   }
 
