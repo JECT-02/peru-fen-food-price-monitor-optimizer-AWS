@@ -1,4 +1,5 @@
 import json
+from datetime import date
 
 import boto3
 
@@ -6,10 +7,12 @@ import boto3
 def handler(evento, contexto) -> dict:
     catalogo = evento["catalogo"]
     tabla = boto3.resource("dynamodb").Table(evento["tabla"])
+    fecha = date.today().isoformat()
     escritos = 0
     for entrada in catalogo["alimentos"]:
         tabla.put_item(Item={
             "pk": f"NUTRI#{entrada['nombre']}",
+            "fecha": fecha,
             "composicion": entrada["nutrientes"],
             "grupo": entrada["grupo"],
             "desperdicio": entrada.get("desperdicio", 0.0),

@@ -74,6 +74,17 @@ resource "aws_iam_role_policy" "chat" {
       {
         Effect = "Allow"
         Action = [
+          "ssm:GetParameter",
+          "ssm:GetParameters",
+          "ssm:GetParametersByPath"
+        ]
+        Resource = [
+          "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/${var.project}/${var.environment}/*"
+        ]
+      },
+      {
+        Effect = "Allow"
+        Action = [
           "logs:CreateLogStream",
           "logs:PutLogEvents"
         ]
@@ -103,13 +114,24 @@ resource "aws_iam_role_policy" "planes" {
     Statement = [
       {
         Effect   = "Allow"
-        Action   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Scan"]
+        Action   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Scan", "dynamodb:Query"]
         Resource = [aws_dynamodb_table.precios.arn]
       },
       {
         Effect   = "Allow"
         Action   = ["bedrock:InvokeModel"]
         Resource = ["*"]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "ssm:GetParameter",
+          "ssm:GetParameters",
+          "ssm:GetParametersByPath"
+        ]
+        Resource = [
+          "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/${var.project}/${var.environment}/*"
+        ]
       },
       {
         Effect = "Allow"
@@ -127,7 +149,9 @@ resource "aws_apigatewayv2_api" "planes" {
   name          = "${var.project}-${var.environment}-api"
   protocol_type = "HTTP"
   cors_configuration {
-    allow_origins = ["${aws_amplify_app.frontend.default_domain}"]
+    allow_origins = [
+      "https://${replace(aws_amplify_app.frontend.default_domain, "/^https?:///", "")}"
+    ]
     allow_methods = ["POST", "GET", "OPTIONS"]
     allow_headers = ["content-type"]
     max_age       = 300

@@ -1,6 +1,7 @@
 import hashlib
 import json
 import time
+from datetime import date
 
 TTL_SEGUNDOS = 24 * 3600
 FACTOR_BUCKET = 0.07
@@ -36,6 +37,7 @@ def item_cache(clave: str, canasta: dict) -> dict:
     ahora = int(time.time())
     return {
         "pk": f"CACHE#{clave}",
+        "fecha": date.today().isoformat(),
         "canasta": json.dumps(canasta),
         "expira_en": ahora + TTL_SEGUNDOS,
     }
