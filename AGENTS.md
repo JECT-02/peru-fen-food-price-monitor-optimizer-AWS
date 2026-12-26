@@ -54,7 +54,7 @@ Current phase: F0.
 - LLM: Amazon Bedrock with DeepSeek V3.2, model ID `deepseek.v3.2`, for both conversational intake and menu narrative. The requested DeepSeek-V4.1-Flash-1214 is not served by Bedrock; self-hosting on SageMaker or EC2 is out of scope. Verify model access and pricing in F0.
 - Requirements are computed per person from anthropometric data with versioned configuration: Mifflin-St Jeor for adults with PAL activity factors, FAO/WHO/UNU 2004 age-band equations for minors, micronutrients from Minsa/INS by age and sex. Constants and ranges pending nutritionist approval.
 - Objectives: whitelist only. `min_costo` (default); `max_proteina`, `max_hierro`, `max_calcio`, `max_vitamina_a`, `max_vitamina_c` with mandatory budget and safety cap; `min_carbohidrato`, `min_grasa` with safety floors. One objective per run. User goals enter as hard constraints derived and clamped by the trigger validator.
-- API: API Gateway HTTP API with `POST /conversacion` and `POST /planes`, throttling, a global daily cap counting chat turns and generated plans, and CORS restricted to the frontend origin.
+- API: API Gateway HTTP API with `POST /conversacion`, `POST /planes` and `GET /precios`, throttling, a global daily cap counting chat turns and generated plans, and CORS restricted to the frontend origin.
 
 ## Data Rules
 
