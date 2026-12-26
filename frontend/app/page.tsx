@@ -41,9 +41,19 @@ type Canasta = {
   mensaje?: string;
   excluidos?: string[];
   clamps?: string[];
+  narrada?: number;
+  alternativas?: Alternativa[];
   alimentos?: { nombre: string; gramos: number; costo: number }[];
   nutrientes?: Record<string, number>;
   menu?: unknown;
+};
+
+type Alternativa = {
+  estado: string;
+  costo_alimentos?: number;
+  costo_total?: number;
+  alimentos?: { nombre: string; gramos: number; costo: number }[];
+  nutrientes?: Record<string, number>;
 };
 
 const DISCLAIMER =
@@ -56,6 +66,28 @@ export default function Planificador() {
   const [revision, setRevision] = useState<Revision | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [canasta, setCanasta] = useState<Canasta | null>(null);
+  const [notaRedaccion, setNotaRedaccion] = useState("");
+
+  async function pedirPlan(indiceAlternativa: number) {
+    if (!trigger || enviando) {
+      return;
+    }
+    setEnviando(true);
+    try {
+      const respuesta = await fetch(`${API}/planes`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          ...trigger,
+          narrar_alternativa: indiceAlternativa,
+          nota_redaccion: notaRedaccion,
+        }),
+      });
+      setCanasta(await respuesta.json());
+    } finally {
+      setEnviando(false);
+    }
+  }
 
   async function enviarMensaje(texto: string) {
     if (!texto.trim() || enviando) {
@@ -96,20 +128,7 @@ export default function Planificador() {
   }
 
   async function confirmarPlan() {
-    if (!trigger || enviando) {
-      return;
-    }
-    setEnviando(true);
-    try {
-      const respuesta = await fetch(`${API}/planes`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(trigger),
-      });
-      setCanasta(await respuesta.json());
-    } finally {
-      setEnviando(false);
-    }
+    await pedirPlan(0);
   }
 
   async function planDirecto(evento: React.FormEvent<HTMLFormElement>) {
@@ -137,17 +156,8 @@ export default function Planificador() {
     };
     setTrigger(disparador);
     setRevision({ estado: "valido" });
-    setEnviando(true);
-    try {
-      const respuesta = await fetch(`${API}/planes`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(disparador),
-      });
-      setCanasta(await respuesta.json());
-    } finally {
-      setEnviando(false);
-    }
+    setCanasta(null);
+    await pedirPlan(0);
   }
 
   return (
@@ -200,6 +210,15 @@ export default function Planificador() {
           {(revision.clamps ?? []).map((c, i) => (
             <p key={i}>{c}</p>
           ))}
+          <label>
+            Indicaciones para el menu (opcional)
+            <input
+              value={notaRedaccion}
+              onChange={(e) => setNotaRedaccion(e.target.value)}
+              maxLength={500}
+              placeholder="Ej: sin picante, mas desayunos"
+            />
+          </label>
           <button type="button" onClick={confirmarPlan} disabled={enviando}>
             Optimizar con estos datos
           </button>
@@ -269,12 +288,15 @@ export default function Planificador() {
         </form>
       </section>
 
-      {canasta && <CanastaVista canasta={canasta} />}
+      {canasta && <CanastaVista canasta={canasta} elegir={pedirPlan} />}
     </main>
   );
 }
 
-function CanastaVista({ canasta }: { canasta: Canasta }) {
+function CanastaVista({ canasta, elegir }: {
+  canasta: Canasta;
+  elegir: (indice: number) => void;
+}) {
   if (canasta.estado === "infactible") {
     return (
       <section>
@@ -283,6 +305,7 @@ function CanastaVista({ canasta }: { canasta: Canasta }) {
       </section>
     );
   }
+  const narrada = canasta.narrada ?? 0;
   return (
     <section>
       <h2>Plan</h2>
@@ -308,6 +331,24 @@ function CanastaVista({ canasta }: { canasta: Canasta }) {
           </li>
         ))}
       </ul>
+      {(canasta.alternativas ?? []).length > 0 && (
+        <>
+          <h3>Otras canastas casi iguales de baratas</h3>
+          <ul>
+            {(canasta.alternativas ?? []).map((alt, i) => (
+              <li key={i}>
+                Canasta alternativa {i + 1}: S/ {alt.costo_alimentos} |{" "}
+                {(alt.alimentos ?? []).length} alimentos |{" "}
+                <button type="button" onClick={() => elegir(
+                  narrada === 0 ? i + 1 : i
+                )}>
+                  Ver menu de esta canasta
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {(canasta.excluidos ?? []).length > 0 && (
         <>
           <h3>Excluidos por precio o composicion</h3>
