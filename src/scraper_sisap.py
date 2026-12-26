@@ -88,6 +88,12 @@ def procesar(config: dict) -> dict:
                 print(json.dumps({"evento": "fallo_sisap", "mercado": mercado,
                                   "error": error}))
                 continue
+            registros = parsear_tabla(respuesta.text)
+            if not registros:
+                publicar_alerta(
+                    "sisap", {"sin_resultados": True, "mercado": mercado,
+                              "fecha": fecha_texto}, config)
+                continue
             clave = poner_en_bronze(s3, bucket, mercado, fecha_texto, respuesta)
             resumen["escritos"] += 1
             print(json.dumps({"evento": "bronze_escrito", "clave": clave}))
@@ -104,7 +110,7 @@ def publicar_alerta(fuente: str, resumen: dict, config: dict) -> None:
         return
     boto3.client("sns").publish(
         TopicArn=tema_arn,
-        Subject=f"[{fuente}] fallo de ingesta",
+        Subject=f"[{fuente}] alerta de ingesta",
         Message=json.dumps(resumen, ensure_ascii=False),
     )
 

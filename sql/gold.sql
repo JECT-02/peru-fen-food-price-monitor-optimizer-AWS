@@ -5,6 +5,7 @@ SELECT
     g.precio_min,
     g.precio_max,
     g.precio_mediana,
+    g.fuente,
     CAST(g.precio_min / NULLIF(lag(g.precio_min, 7) OVER (PARTITION BY g.canonical_food_id ORDER BY g.fecha), 0) - 1 AS decimal(8,4)) AS cambio_7d,
     CAST(g.precio_min / NULLIF(lag(g.precio_min, 30) OVER (PARTITION BY g.canonical_food_id ORDER BY g.fecha), 0) - 1 AS decimal(8,4)) AS cambio_30d,
     CAST(var_samp(g.precio_min) OVER (PARTITION BY g.canonical_food_id ORDER BY g.fecha ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS decimal(12,6)) AS varianza_movil,
@@ -14,10 +15,13 @@ FROM (
     SELECT
         canonical_food_id,
         date(fecha_ingesta) AS fecha,
-        min(precio_actual) AS precio_min,
-        max(precio_actual) AS precio_max,
-        approx_percentile(precio_actual, 0.5) AS precio_mediana
+        min(COALESCE(precio_por_kg, precio_por_l)) AS precio_min,
+        max(COALESCE(precio_por_kg, precio_por_l)) AS precio_max,
+        approx_percentile(COALESCE(precio_por_kg, precio_por_l), 0.5) AS precio_mediana,
+        min_by(tienda, COALESCE(precio_por_kg, precio_por_l)) AS fuente
     FROM silver_precios
+    WHERE disponible = true
+      AND COALESCE(precio_por_kg, precio_por_l) IS NOT NULL
     GROUP BY canonical_food_id, date(fecha_ingesta)
 ) g
 LEFT JOIN (

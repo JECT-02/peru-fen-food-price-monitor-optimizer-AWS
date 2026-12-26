@@ -7,9 +7,11 @@ USING (
         from_iso8601_timestamp(fecha_ingesta) AS fecha_ingesta,
         CAST(precio_actual AS decimal(10,2)) AS precio_actual,
         CAST(precio_normal AS decimal(10,2)) AS precio_normal,
+        CAST(precio_por_kg AS decimal(10,2)) AS precio_por_kg,
+        CAST(precio_por_l AS decimal(10,2)) AS precio_por_l,
+        tipo_presentacion,
         presentacion,
         sku,
-        ean,
         disponible,
         year,
         month,
@@ -18,20 +20,26 @@ USING (
     WHERE year = CAST(year(current_date) AS string)
       AND month = CAST(month(current_date) AS string)
       AND day = CAST(day(current_date) AS string)
+      AND disponible = true
 ) s
 ON t.canonical_food_id = s.canonical_food_id
    AND t.tienda = s.tienda
    AND t.fecha_ingesta = s.fecha_ingesta
+   AND t.sku = s.sku
 WHEN MATCHED THEN UPDATE SET
     precio_actual = s.precio_actual,
     precio_normal = s.precio_normal,
-    presentacion = s.presentacion,
-    disponible = s.disponible
+    precio_por_kg = s.precio_por_kg,
+    precio_por_l = s.precio_por_l,
+    tipo_presentacion = s.tipo_presentacion,
+    presentacion = s.presentacion
 WHEN NOT MATCHED THEN INSERT (
     canonical_food_id, fuente, tienda, fecha_ingesta, precio_actual,
-    precio_normal, moneda, presentacion, sku, disponible, year, month, day
+    precio_normal, precio_por_kg, precio_por_l, tipo_presentacion, moneda,
+    presentacion, sku, disponible, year, month, day
 ) VALUES (
     s.canonical_food_id, s.fuente, s.tienda, s.fecha_ingesta, s.precio_actual,
-    s.precio_normal, 'PEN', s.presentacion, s.sku, s.disponible,
+    s.precio_normal, s.precio_por_kg, s.precio_por_l, s.tipo_presentacion,
+    'PEN', s.presentacion, s.sku, s.disponible,
     s.year, s.month, s.day
 );

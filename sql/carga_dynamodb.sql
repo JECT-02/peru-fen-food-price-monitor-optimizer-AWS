@@ -4,6 +4,7 @@ SELECT
     precio_min,
     precio_max,
     precio_mediana,
+    fuente,
     cambio_7d,
     cambio_30d
 FROM gold_metricas_diarias

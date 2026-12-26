@@ -5,13 +5,16 @@ from src.silver_lambda import validar
 
 def registro(producto: str, precio) -> dict:
     return {
-        "canonical_food_id": None,
+        "canonical_food_id": "Arroz grano blanco",
         "producto_encontrado": producto,
         "fuente": "VTEX",
         "tienda": "plazavea",
         "fecha_ingesta": "2026-12-25T00:00:00",
         "precio_actual": precio,
         "precio_normal": precio,
+        "precio_por_kg": precio,
+        "precio_por_l": None,
+        "tipo_presentacion": "peso_fijo",
         "moneda": "PEN",
         "presentacion": "und",
         "sku": f"sku-{producto}-{precio}",
