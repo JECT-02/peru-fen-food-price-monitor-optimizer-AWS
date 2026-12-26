@@ -138,7 +138,20 @@ Constraints:
 Open policy question: a `min_carbohidrato` or `min_grasa` objective without a budget is allowed today; because it maximizes the complementary macros without a cost cap, the basket price can inflate. Whether these objectives must also require a budget is pending the product/nutritionist decision.
 
 Options:
-- Variety: integer cuts only on $y_i$ to exclude the previous combination. K=3.
+- Variety through Modeling to Generate Alternatives (MGA). This mechanism is documented and approved for implementation; the code still ships the superseded integer-cut path until it lands.
+
+  Procedure (Brill 1982 Hop-Skip-Jump; DeCarolis 2011 for near-optimal exploration):
+  1. Solve `min_costo` under all constraints; the result is `c*` and alternative 0.
+  2. Add the slack constraint `cost <= (1 + delta) * c*` (delta default 10 percent, configurable; the literature range is 2 to 20 percent). Every alternative keeps all nutritional bands, goal constraints, diversity, exclusions, and portion caps: alternatives are valid plans, not relaxations.
+  3. Repeat K times with a rotated distance objective so the sequence cannot collapse into near-duplicates:
+     - Iteration 2 uses the Hop-Skip-Jump objective: minimize the total use of foods that appeared in previous alternatives (favors discovering unused foods).
+     - Iterations 3 to K maximize the L1 distance to the set of previous alternatives, computed exactly with auxiliary absolute-deviation variables over grams normalized by each food cap.
+  4. Determinism: HiGHS with the pinned version and the fixed variable order; the same trigger always yields the same K alternatives. One objective per run is preserved: each MGA iteration is a single-objective MILP.
+  5. Response: the API returns all K alternatives as solver JSON (shopping lists, quantities, cost). The narrative menu is generated only for the chosen alternative (default: the optimal one) and can be requested on demand for another one, so Bedrock cost does not scale with K.
+  6. Rejection paths that reuse existing mechanisms: "I do not want this food" adds it to the trigger exclusions and re-solves (the exclusions are already hard constraints); "I do not want this dish" asks the narrative role for another dish with the same canasta ingredients, which the deterministic menu validator reviews without touching the solver.
+  7. Superseded mechanism: integer cuts on `y_i` (exclude the previous combination, K=3) produce near-duplicates because the minimum-cost structure dominates; they are removed when MGA lands.
+
+  Future direction (post-MVP): a recipe-level model where the solver chooses dishes instead of foods. It becomes feasible with the current data: CENAN composition per food plus recipes with grams yield per-portion nutrition computed deterministically. It requires the recipe catalog to carry group and preparation metadata and is out of the current MVP scope.
 
 Infeasible case: a second run without the budget cap reports the minimum viable cost. If the model is still infeasible because of a goal constraint, the conflict is returned without narrative and the chat asks the user to adjust.
 
@@ -157,14 +170,15 @@ Future: lexicographic or epsilon-constraint multi-objective optimization is the 
 3. Trigger validator (deterministic, no LLM): validates schema and enums, checks plausible physiological ranges, and screens out of scope (pregnancy, breastfeeding, medical conditions: decline with the disclaimer, no solver call). It derives numeric constraints from body weight and clamps them to approved safety configuration. Only a valid trigger reaches the solver: the decision to optimize is the validator's.
 4. Role 2 (narrative): the same model receives only the solver JSON (foods, grams, costs) and the filtered recipes, and returns a structured menu JSON.
 5. Menu validator: checks ingredients and grams against the solver, and recalculates cost and nutrition using the tables. If they do not match, it rejects and regenerates (maximum 2 attempts). If it still fails, it returns the solver plan without narrative text.
-6. The frontend displays the shopping list, quantities, and spending range directly from the solver JSON, never from the LLM text.
-7. Plan cache (no personal data):
+6. Dish re-proposal without solver: the user may ask for another dish that uses the same canasta ingredients; the narrative role proposes it and the deterministic menu validator reviews it against the solver output exactly as a full regeneration. No extra solver runs.
+7. The frontend displays the shopping list, quantities, and spending range directly from the solver JSON, never from the LLM text. When MGA is implemented, it displays every alternative from the solver JSON and requests the narrative for the chosen one only.
+8. Plan cache (no personal data):
    - The normalized request is grouped into buckets (5 to 10% or narrower, always narrower than the nutritional tolerance): derived requirements, objective type, goal constraints, budget, sorted allergies, days. The solver runs with the bucket value, not the user's exact value.
    - The key includes every parameter that enters the solver plus the price version (ingestion date). Key is the SHA-256 of those values. Privacy comes from the bucketing; the hash only serves as a key.
    - TTL of 24 h. DynamoDB can take up to 48 h to delete, so `expires_at` is filtered on read.
    - Allergies are health data: aggregated into buckets and unlinked from any person, they should not be personal data. Recorded in the ADR.
    - The conversation is never cached or stored.
-8. Cost control: API Gateway throttling, a global daily cap counting chat turns and generated plans (counter in DynamoDB, no IP address stored), a per-conversation turn limit, and the plan cache.
+9. Cost control: API Gateway throttling, a global daily cap counting chat turns and generated plans (counter in DynamoDB, no IP address stored), a per-conversation turn limit, and the plan cache.
 
 ## 7. Frontend
 
@@ -260,6 +274,8 @@ F5: Later
 | IAM least privilege audit gap | The shared scrapers role lacked the staging bucket write, DynamoDB put, and CloudWatch groups used by the Silver Lambda and the loader; the policy now grants staging and bronze writes, the serving table, and the project log-group pattern. The deployer reviews the full IAM set when creating the project user |
 | Budget scales with the horizon | The declared budget is weekly like the portion caps; the API scales it by days/7 so a 3-day plan cannot spend a full weekly budget |
 | Chat turn limit is advisory | The per-conversation turn limit runs on client-supplied state, so a manipulated client can exceed it; the global daily quota is the binding cost control. Stateless design (Law 29733) prevents server-side turn persistence |
+| Variety by MGA instead of integer cuts | Integer cuts on y_i exclude only the previous combination and produce near-duplicates because the minimum-cost structure dominates. Modeling to Generate Alternatives (Brill 1982 Hop-Skip-Jump; DeCarolis 2011) explores the whole near-optimal space under cost slack delta (default 10 percent, literature 2-20 percent) with rotated distance objectives, keeping every nutritional constraint. Approved for implementation; the integer-cut path ships until then. Narrative cost stays constant because only the chosen alternative gets a menu |
+| Dish re-proposal without solver | Users dislike specific dishes; the narrative role proposes an alternative dish from the same canasta and the deterministic validator reviews it. No extra solver runs and no extra LLM role |
 | Protein per age pending | The code applies a flat 0.8 g/kg baseline to the real body weight at every age; the INS report distinguishes 0.83 g/kg adults and 0.95 g/kg children against reference weights. The per-age protein decision is pending the nutritionist gate |
 | Adult safety caps pending pediatric review | The upper limits (iron 45 mg, calcium 2500 mg, vitamin A 3000 mcg, vitamin C 2000 mg) are adult values; children need age-specific upper limits before serving plans to minors. Pending the nutritionist gate |
 | Energy activity taxonomy pending | The trigger offers four PAL levels while the CENAN-INS energy table by age splits light/non-light by urban and rural area; the table is loaded as review reference and the four-level PAL drives the formulas until the nutritionist decides the mapping |

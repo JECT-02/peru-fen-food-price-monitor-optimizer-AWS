@@ -98,9 +98,12 @@ Current phase: F0.
 - Apply allergy exclusions and declared exclusions by food or group as hard constraints.
 - Pantry staples (oil, salt, garlic, seasonings) are a fixed prorated margin outside the solver.
 - Infeasible budget: run a second time without the budget cap and report the minimum viable cost of the day. If still infeasible because of a goal constraint, return the conflict without narrative and let the chat ask the user to adjust.
+- Variety: Modeling to Generate Alternatives (MGA) is the approved variety mechanism, documented in `Architecture.md` section 5 and pending implementation; until it lands, the solver keeps the superseded integer-cut path (`cortes_variedad`, K=3). MGA rules: solve `min_costo` to get `c*`, add the cost slack `(1 + delta) * c*` with delta default 10 percent, rotate the distance objective (Hop-Skip-Jump, then L1 distance with auxiliary deviation variables), keep every nutritional constraint, stay deterministic, and return all K alternatives as solver JSON. Narrative only for the chosen alternative.
+- Rejection paths: "I do not want this food" adds a trigger exclusion and re-solves; "I do not want this dish" asks the narrative role for another dish from the same canasta, reviewed by the deterministic validator without solver runs.
 - A food with a missing price is excluded and logged. Stale data uses the last price and exposes its age.
-- Convert purchased grams to edible and cooked grams only through catalog waste and cooking factors.
+- Convert purchased grams to edible grams through the catalog waste factor (applied in the solver); the cooking yield is loaded as reference for the menu layer and its application is a pending decision (ADR).
 - Lexicographic or epsilon-constraint multi-objective is the future candidate method; do not implement it without approval.
+- Recipe-level model (solver chooses dishes instead of foods) is the post-MVP direction documented in `Architecture.md` section 5; it needs per-portion nutrition from the recipe catalog and stays out of scope until the nutritionist gate and F0 land.
 
 ## Generative AI Rules
 
@@ -111,6 +114,7 @@ Current phase: F0.
 - Narrative role: the model receives only the solver JSON and the filtered recipes, and returns structured JSON: meals per day, ingredients, grams, steps.
 - The model may use only solver ingredients plus basic pantry items. It must not produce any cost, quantity, or nutritional figure of its own.
 - The menu validator checks ingredients and grams against the solver output and recomputes cost and nutrition from the tables. On mismatch, reject and regenerate, maximum 2 attempts. If it still fails, return the solver plan without narrative text.
+- Dish re-proposal: the user may ask for another dish that uses the same canasta ingredients; the narrative role proposes it and the deterministic validator reviews it against the solver output without solver runs.
 - The frontend renders the shopping list, quantities, and spending range from the solver JSON, never from model text.
 - Recipe retrieval is an ingredient filter over S3 data. No vector database.
 - The conversation is never cached or stored. Only the final normalized plan enters the bucketed cache.
@@ -145,6 +149,7 @@ Current phase: F0.
 - Cache: two different persons in the same bucket both receive a plan that meets their requirements, with the objective type in the key.
 - API: chat turn limit, throttling, and the global daily cap behave as configured.
 - Temporal scale: portion caps scale by days/7 and a 1-day plan cannot exceed one seventh of the weekly cap of a food.
+- MGA (when implemented): the deterministic sequence yields K alternatives that all meet the bands, goals, and caps; the minimum food-set difference between consecutive alternatives is verified against real data; the optimal alternative keeps the minimum cost and the others stay within the declared slack.
 - Scraper: alert when a source returns 0 rows or the schema changes.
 
 ## Decision Table
