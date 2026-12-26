@@ -1,6 +1,6 @@
 import unittest
 
-from src.solver import NUTRIENTES, resolver
+from src.solver import NUTRIENTES, resolver, resolver_alternativas
 
 GRUPOS_PROTEINA = ("Carnes y pescados", "Lacteos y huevos", "Legumbres")
 GRUPOS_VERDURA = ("Hortalizas",)
@@ -115,12 +115,15 @@ class PruebasSolver(unittest.TestCase):
         self.assertEqual(solucion["estado"], "optimo")
         self.assertLessEqual(solucion["costo_alimentos"], 100.0)
 
-    def test_corte_de_variedad_cambia_seleccion(self):
+    def test_corte_de_variedad_reemplazado_por_mga(self):
         inicial = self.resolver_adulto()
         seleccion = [a["id"] for a in inicial["alimentos"]]
-        solucion = self.resolver_adulto(cortes=(tuple(seleccion),))
-        self.assertEqual(solucion["estado"], "optimo")
-        nueva = [a["id"] for a in solucion["alimentos"]]
+        alternativas = resolver_alternativas(
+            ALIMENTOS, REQUERIMIENTOS_ADULTO, "balanceado",
+            margen_abarrote=5.0,
+            grupos_proteina=GRUPOS_PROTEINA, grupos_verdura=GRUPOS_VERDURA,
+            K=2, delta=0.10)
+        nueva = [a["id"] for a in alternativas[1]["alimentos"]]
         self.assertNotEqual(tuple(nueva), tuple(seleccion))
 
     def test_determinismo(self):

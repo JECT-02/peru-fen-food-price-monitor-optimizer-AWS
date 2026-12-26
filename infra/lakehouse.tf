@@ -27,6 +27,26 @@ resource "aws_s3_bucket_public_access_block" "lakehouse_results" {
   restrict_public_buckets = true
 }
 
+resource "aws_s3_bucket_server_side_encryption_configuration" "staging" {
+  bucket = aws_s3_bucket.staging.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "lakehouse_results" {
+  bucket = aws_s3_bucket.lakehouse_results.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
 resource "aws_dynamodb_table" "precios" {
   name         = "${var.project}-${var.environment}-serving"
   billing_mode = "PAY_PER_REQUEST"
@@ -168,11 +188,11 @@ resource "aws_lambda_function" "silver" {
 
   environment {
     variables = {
-      PARAM_ROOT        = "/${var.project}/${var.environment}"
-      BRONZE_BUCKET     = aws_s3_bucket.bronze.bucket
-      STAGING_BUCKET    = aws_s3_bucket.staging.bucket
-      DYNAMODB_TABLE    = aws_dynamodb_table.precios.name
-      ALERTS_TOPIC_ARN  = aws_sns_topic.alertas.arn
+      PARAM_ROOT       = "/${var.project}/${var.environment}"
+      BRONZE_BUCKET    = aws_s3_bucket.bronze.bucket
+      STAGING_BUCKET   = aws_s3_bucket.staging.bucket
+      DYNAMODB_TABLE   = aws_dynamodb_table.precios.name
+      ALERTS_TOPIC_ARN = aws_sns_topic.alertas.arn
     }
   }
 

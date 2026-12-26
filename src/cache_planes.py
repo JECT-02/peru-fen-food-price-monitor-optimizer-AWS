@@ -12,6 +12,12 @@ def bucket(valor: float, factor: float) -> float:
     return round(round(valor / paso) * paso, 2)
 
 
+def token_alergias(alergias: tuple) -> list:
+    return sorted(
+        "a" + hashlib.sha256(a.lower().strip().encode()).hexdigest()[:10]
+        for a in alergias if a and a.strip())
+
+
 def clave_plan(requerimientos: dict, objetivo: str, metas: dict,
                presupuesto, alergias: tuple, version_precios: str,
                dias: int = 7) -> str:
@@ -24,8 +30,9 @@ def clave_plan(requerimientos: dict, objetivo: str, metas: dict,
             n: [m[0], bucket(m[1], FACTOR_BUCKET)]
             for n, m in metas.items()
         },
-        "presupuesto": round(float(presupuesto), 0) if presupuesto else None,
-        "alergias": sorted(alergias),
+        "presupuesto": (bucket(float(presupuesto), FACTOR_BUCKET)
+                        if presupuesto else None),
+        "alergias": token_alergias(alergias),
         "dias": dias,
         "version_precios": version_precios,
     }

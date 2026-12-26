@@ -30,7 +30,12 @@ def revisar_persona(persona: dict) -> dict | None:
     for campo, (minimo, maximo) in RANGOS_PERSONA.items():
         if campo not in persona:
             return rechazo("invalido", f"persona sin {campo}")
-        valor = float(persona[campo])
+        try:
+            valor = float(persona[campo])
+        except (TypeError, ValueError):
+            return rechazo("invalido", f"{campo} no numerico")
+        if valor != valor or valor in (float("inf"), float("-inf")):
+            return rechazo("invalido", f"{campo} fuera de rango")
         if valor < minimo or valor > maximo:
             return rechazo("invalido",
                            f"{campo} fuera del rango plausible {minimo}-{maximo}")
@@ -157,7 +162,10 @@ def validar(cuerpo: dict) -> dict:
         "estatura_cm": float(persona["estatura_cm"]),
         "actividad": persona["actividad"],
     }
-    requerimientos = requerimientos_persona(persona_normalizada)
+    try:
+        requerimientos = requerimientos_persona(persona_normalizada)
+    except (KeyError, TypeError, ValueError):
+        return rechazo("invalido", "persona no procesable")
 
     revision = validar_metas(cuerpo, objetivo, persona_normalizada,
                              requerimientos, config)
@@ -171,11 +179,18 @@ def validar(cuerpo: dict) -> dict:
         return rechazo("invalido",
                        "objetivo de maximizacion requiere presupuesto")
     if presupuesto is not None:
-        presupuesto = float(presupuesto)
+        try:
+            presupuesto = float(presupuesto)
+        except (TypeError, ValueError):
+            return rechazo("invalido", "presupuesto no numerico")
         if presupuesto < 0:
             return rechazo("invalido", "presupuesto negativo")
 
-    dias = int(cuerpo.get("dias", 7))
+    dias = cuerpo.get("dias", 7)
+    try:
+        dias = int(dias)
+    except (TypeError, ValueError):
+        return rechazo("invalido", "dias no numericos")
     if dias < DIAS_RANGO[0] or dias > DIAS_RANGO[1]:
         return rechazo("invalido", "dias fuera del rango permitido")
 

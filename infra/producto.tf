@@ -15,6 +15,11 @@ resource "aws_lambda_function" "planes" {
       PARAM_ROOT       = "/${var.project}/${var.environment}"
       DYNAMODB_TABLE   = aws_dynamodb_table.precios.name
       BEDROCK_MODEL_ID = "deepseek.v3.2"
+      RECETARIO_BUCKET = aws_s3_bucket.recetario.bucket
+      MARGEN_ABARROTE  = var.config.MARGEN_ABARROTE
+      QUOTA_DIARIA     = var.config.QUOTA_DIARIA
+      MGA_K            = var.config.MGA_K
+      MGA_DELTA        = var.config.MGA_DELTA
     }
   }
 
@@ -116,6 +121,11 @@ resource "aws_iam_role_policy" "planes" {
         Effect   = "Allow"
         Action   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Scan", "dynamodb:Query"]
         Resource = [aws_dynamodb_table.precios.arn]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = ["${aws_s3_bucket.recetario.arn}/*"]
       },
       {
         Effect   = "Allow"
