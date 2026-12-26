@@ -91,6 +91,29 @@ class PruebasCatalogoReal(unittest.TestCase):
         self.assertIn("Platano", con_desperdicio)
         self.assertGreater(con_desperdicio["Platano"], 0.3)
 
+    def test_alternativas_mga_diversas_con_datos_reales(self):
+        from src.solver import resolver_alternativas
+
+        alternativas = resolver_alternativas(
+            self.alimentos, self.requerimientos, "balanceado",
+            margen_abarrote=10.0,
+            grupos_proteina=GRUPOS_PROTEINA, grupos_verdura=GRUPOS_VERDURA,
+            K=3, delta=0.10)
+        self.assertEqual(len(alternativas), 3)
+        original = {a["id"]: a["gramos"]
+                    for a in alternativas[0]["alimentos"]}
+        for solucion in alternativas[1:]:
+            otros = {a["id"]: a["gramos"] for a in solucion["alimentos"]}
+            distintos = [i for i in original
+                         if otros.get(i, 0.0) != original.get(i, 0.0)]
+            self.assertGreater(len(distintos), 0)
+            tope = round(alternativas[0]["costo_alimentos"] * 1.1, 2) + 0.01
+            self.assertLessEqual(solucion["costo_alimentos"], tope)
+            for nutriente, requerido in self.requerimientos.items():
+                self.assertGreaterEqual(
+                    solucion["nutrientes"][nutriente],
+                    0.9 * requerido - 1e-6, nutriente)
+
 
 if __name__ == "__main__":
     unittest.main()

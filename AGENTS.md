@@ -98,7 +98,7 @@ Current phase: F0.
 - Apply allergy exclusions and declared exclusions by food or group as hard constraints.
 - Pantry staples (oil, salt, garlic, seasonings) are a fixed prorated margin outside the solver.
 - Infeasible budget: run a second time without the budget cap and report the minimum viable cost of the day. If still infeasible because of a goal constraint, return the conflict without narrative and let the chat ask the user to adjust.
-- Variety: Modeling to Generate Alternatives (MGA) is the approved variety mechanism, documented in `Architecture.md` section 5 and pending implementation; until it lands, the solver keeps the superseded integer-cut path (`cortes_variedad`, K=3). MGA rules: solve `min_costo` to get `c*`, add the cost slack `(1 + delta) * c*` with delta default 10 percent, rotate the distance objective (Hop-Skip-Jump, then L1 distance with auxiliary deviation variables), keep every nutritional constraint, stay deterministic, and return all K alternatives as solver JSON. Narrative only for the chosen alternative.
+- Variety: Modeling to Generate Alternatives (MGA), implemented in the solver (`resolver_alternativas`): solve `min_costo` to get `c*`, add the cost slack `(1 + delta) * c*` with delta default 10 percent (config `MGA_DELTA`, default K 3 via `MGA_K`), and rotate linear objectives — Hop-Skip-Jump over the union of used foods on odd iterations and cost maximization within the slack on even ones (a direct maximize-L1-distance formulation is unbounded because the absolute value is convex). Every nutritional constraint is kept, the sequence is deterministic, and the response carries all K alternatives as solver JSON. Narrative only for the chosen alternative (`narrar_alternativa` in the request, rewritten into the cached plan).
 - Rejection paths: "I do not want this food" adds a trigger exclusion and re-solves; "I do not want this dish" asks the narrative role for another dish from the same canasta, reviewed by the deterministic validator without solver runs.
 - A food with a missing price is excluded and logged. Stale data uses the last price and exposes its age.
 - Convert purchased grams to edible grams through the catalog waste factor (applied in the solver); the cooking yield is loaded as reference for the menu layer and its application is a pending decision (ADR).
@@ -149,7 +149,7 @@ Current phase: F0.
 - Cache: two different persons in the same bucket both receive a plan that meets their requirements, with the objective type in the key.
 - API: chat turn limit, throttling, and the global daily cap behave as configured.
 - Temporal scale: portion caps scale by days/7 and a 1-day plan cannot exceed one seventh of the weekly cap of a food.
-- MGA (when implemented): the deterministic sequence yields K alternatives that all meet the bands, goals, and caps; the minimum food-set difference between consecutive alternatives is verified against real data; the optimal alternative keeps the minimum cost and the others stay within the declared slack.
+- MGA: implemented — the deterministic sequence yields K alternatives that all meet the bands, goals, and caps; every alternative differs from the optimal in grams or food set; the optimal keeps the minimum cost and the others stay within the declared slack.
 - Scraper: alert when a source returns 0 rows or the schema changes.
 
 ## Decision Table

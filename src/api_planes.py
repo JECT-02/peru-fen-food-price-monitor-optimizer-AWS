@@ -12,7 +12,11 @@ from src.chat_intake import extraer_json, extraer_texto
 from src.quota import cargar_configuracion, contador_quota
 from src.requerimientos import KCAL_POR_GRASA
 from src.retrieval import cargar_recetario, filtrar_por_ingredientes
-from src.solver import resolver
+from src.solver import (
+    MGA_DELTA_DEFAULT,
+    MGA_K_DEFAULT,
+    resolver_alternativas,
+)
 from src.validador_menu import validar_menu
 from src.validador_trigger import validar
 
@@ -114,16 +118,22 @@ def escala_temporal(dias: int) -> float:
     return dias / 7.0
 
 
-def redactar_menu(config: dict, canasta: dict, recetas: list) -> dict | None:
+def redactar_menu(config: dict, canasta: dict, recetas: list,
+                  nota_redaccion: str = "") -> dict | None:
     instrucciones = (
         "Solo puedes usar los ingredientes y gramos de la canasta. "
         "No inventes cantidades, costos ni valores nutricionales. "
         "Devuelve solo JSON con dias, comidas e ingredientes en gramos.")
+    preferencias = ""
+    if nota_redaccion.strip():
+        preferencias = ("Preferencia del usuario para este plan: "
+                        + nota_redaccion.strip())
     for _ in range(INTENTOS_BEDROCK):
         texto = llamar_bedrock(config, [
             {"role": "system", "content": instrucciones},
             {"role": "user", "content": json.dumps({
-                "canasta": canasta, "recetas": recetas[:10]})},
+                "canasta": canasta, "recetas": recetas[:10],
+                "preferencia": preferencias})},
         ])
         if texto is None:
             break
@@ -209,6 +219,8 @@ def plan(evento, contexto) -> dict:
     pisos, techos = derivar_pisos_y_techos(
         revision["requerimientos"], config, dias)
     version_precios = cuerpo.get("version_precios", fecha_hoy)
+    narrar_alternativa = max(0, int(cuerpo.get("narrar_alternativa", 0) or 0))
+    nota_redaccion = str(cuerpo.get("nota_redaccion") or "")[:500]
     alergias_total = (tuple(revision["alergias"])
                       + tuple(revision["exclusiones"]))
     clave = clave_plan(requerimientos, revision["objetivo"], metas,
@@ -218,7 +230,16 @@ def plan(evento, contexto) -> dict:
                                    "fecha": fecha_hoy}).get("Item")
     ahora = int(time.time())
     if cacheada and cacheada.get("expira_en", 0) > ahora:
-        return {"statusCode": 200, "body": cacheada["canasta"]}
+        plan_cacheado = json.loads(cacheada["canasta"])
+        alternativas = plan_cacheado.get("alternativas", [])
+        narrada = plan_cacheado.get("narrada", 0)
+        if (narrar_alternativa == narrada
+                or narrar_alternativa >= len(alternativas)
+                or not config.get("BEDROCK_MODEL_ID")):
+            return {"statusCode": 200, "body": cacheada["canasta"]}
+        return renarrar_alternativa(
+            config, tabla, clave, cacheada, plan_cacheado,
+            narrar_alternativa)
 
     catalogo = json.loads((
         Path(__file__).resolve().parents[1] / "data" / "catalogo_nutricional.json"
@@ -227,7 +248,7 @@ def plan(evento, contexto) -> dict:
         dynamodb, config["DYNAMODB_TABLE"], catalogo["alimentos"], tabla=tabla)
     excluidos_por_usuario = ids_excluidos(
         alimentos, revision["alergias"], revision["exclusiones"])
-    canasta = resolver(
+    alternativas = resolver_alternativas(
         alimentos, requerimientos, "balanceado",
         presupuesto=presupuesto,
         alergias=excluidos_por_usuario,
@@ -237,7 +258,16 @@ def plan(evento, contexto) -> dict:
         pisos_minimos=pisos,
         techos=techos,
         escala_hogar=escala_temporal(dias),
+        K=int(config.get("MGA_K", MGA_K_DEFAULT)),
+        delta=float(config.get("MGA_DELTA", MGA_DELTA_DEFAULT)),
     )
+    narrada = min(narrar_alternativa, len(alternativas) - 1)
+    canasta = dict(alternativas[narrada])
+    alternativas_sin_elegida = [
+        a for i, a in enumerate(alternativas) if i != narrada
+    ]
+    canasta["alternativas"] = alternativas_sin_elegida
+    canasta["narrada"] = narrada
     canasta["excluidos"] = [e[0] for e in excluidos]
     canasta["clamps"] = revision["clamps"]
     if canasta["estado"] == "infactible":
@@ -253,7 +283,7 @@ def plan(evento, contexto) -> dict:
             Path(__file__).resolve().parents[1] / "data" / "recetario.json"),
         canasta["alimentos"],
     )
-    menu = redactar_menu(config, canasta, recetas)
+    menu = redactar_menu(config, canasta, recetas, nota_redaccion)
     if menu is None:
         canasta["menu"] = {
             "nota": "plan sin narrativa: los intentos de redaccion no "
@@ -265,3 +295,38 @@ def plan(evento, contexto) -> dict:
 
     tabla.put_item(Item=item_cache(clave, canasta))
     return {"statusCode": 200, "body": json.dumps(canasta)}
+
+
+def renarrar_alternativa(config: dict, tabla, clave: str, cacheada: dict,
+                         plan_cacheado: dict, narrar_alternativa: int) -> dict:
+    alternativas = plan_cacheado.get("alternativas", [])
+    if narrar_alternativa >= len(alternativas):
+        return {"statusCode": 200, "body": cacheada["canasta"]}
+    elegida = alternativas[narrar_alternativa]
+    recetas = filtrar_por_ingredientes(
+        cargar_recetario(
+            Path(__file__).resolve().parents[1] / "data" / "recetario.json"),
+        elegida["alimentos"],
+    )
+    menu = redactar_menu(config, elegida, recetas, "")
+    elegida["menu"] = menu or {
+        "nota": "plan sin narrativa: los intentos de redaccion no "
+                "pasaron la validacion",
+        "recetas_sugeridas": [r["nombre"] for r in recetas[:10]],
+    }
+    plan_cacheado["narrada"] = narrar_alternativa
+    plan_cacheado["alternativas"] = [
+        a for i, a in enumerate(alternativas) if i != narrar_alternativa
+    ]
+    plan_cacheado.update({
+        "estado": elegida["estado"],
+        "objetivo": elegida.get("objetivo"),
+        "costo_alimentos": elegida.get("costo_alimentos"),
+        "costo_total": elegida.get("costo_total"),
+        "alimentos": elegida["alimentos"],
+        "nutrientes": elegida.get("nutrientes", {}),
+        "margen_abarrote": elegida.get("margen_abarrote"),
+        "menu": elegida["menu"],
+    })
+    tabla.put_item(Item=item_cache(clave, plan_cacheado))
+    return {"statusCode": 200, "body": json.dumps(plan_cacheado)}
