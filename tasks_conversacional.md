@@ -68,13 +68,20 @@ Todo el trabajo es local/teorico. Nada de despliegue: credenciales, terraform ap
 - [ ] 33. Revision nutricional formal (gate de F1): formulas, factores de actividad, rangos de meta, pisos y techos de seguridad.
 - [ ] 34. Verificacion de licencia de redistribucion CENAN/INS.
 
-## K. Correcciones del pipeline F2 (rama `f2/cambios-gold`)
+## K. Correcciones del pipeline F2 y verificacion real
 
 - [x] 35. SQL del lakehouse dividido en enunciados ejecutables (`sql/silver_ddl.sql`, `silver_merge.sql`, `gold_ddl.sql`, `gold_limpieza.sql`, `gold.sql`, `carga_dynamodb.sql`); Gold ahora reconstruye el historial completo con `cambio_7d`, `cambio_30d`, `varianza_movil` e `indice_semanal` calculados con funciones de ventana (antes era INSERT acumulativo con duplicados y cambios nulos). `brecha_mayorista_min` queda nula pendiente de tabla de mapeo en el lakehouse (item abierto).
 - [x] 36. ASL del pipeline completo: paso `ProcesarSilver` (el Lambda Silver ahora lista las particiones de Bronze del dia si no recibe llaves), pasos Athena `LimpiarGold`/`ConstruirGold`, `ConsultarGold` con `ResultSelector` que captura el `QueryExecutionId` para el cargador (antes `$.queryExecutionId` nunca se definia), y `FalloPipeline` a SNS en cada estado.
 - [x] 37. Terraform: `templatefile` inyecta el SQL desde `sql/`; los schedules ya no requieren el mapa `consultas` (que no existia); `aws_eventbridge_rule` corregido a `aws_cloudwatch_event_rule` (provider 5.x); `terraform validate` pasa por primera vez.
 - [x] 38. Cargador DynamoDB: lleva `cambio_7d`/`cambio_30d` cuando existen y `fuente` por defecto `gold`; corregido bug latente de `col["Label"]` tras el zip (nunca habia corrido contra AWS). El endpoint `GET /precios` expone el cambio semanal y el dashboard muestra "Mayores alzas de la semana".
 - [x] 39. Verificacion real de extremo a extremo (rama `f1/verificacion-real`): `scripts/prueba_solver_real.py` con catálogo real (desperdicio TAFERA incluido) y precios vigentes de la cadena local: canasta base min_costo de S/ 54.15 semanales (S/ 44.15 + margen abarrote) con cobertura >= 90%, y los 8 objetivos de la lista blanca resuelven en menos de 0.15 s. 9 alimentos excluidos con motivo. Tests deterministas con datos reales en `tests/test_real_catalogo.py`. Items `tasks_fase3.md` 18 y 21 cerrados.
+
+## L. Variedad MGA (rama `f1/mga`)
+
+- [x] 40. Motor MGA en el solver (`resolver_alternativas`): solucion optima, holgura de costo `(1+delta)*c*` (delta default 10%) y rotacion de objetivos lineales (Hop-Skip-Jump sobre la union de alimentos usados en pasos impares, maximizacion del costo dentro de la holgura en pares). Hallazgo documentado: maximizar la distancia L1 directa no es lineal (el valor absoluto es convexo) y el LP queda no acotado, por eso la rotacion usa las dos formas lineales exactas. 9 tests (determinismo, slack, diversidad, bandas en cada alternativa).
+- [x] 41. API: `POST /planes` devuelve las K alternativas como JSON del solver mas la narrativa solo de la elegida; `narrar_alternativa` (int) y `nota_redaccion` (max 500 caracteres, como preferencia al rol narrativo, nunca como instrucciones) re-escriben el plan cacheado para narrar otra alternativa sin recorrer el solver.
+- [x] 42. Frontend: seccion de alternativas casi iguales de baratas con boton "Ver menu de esta canasta" por alternativa y campo de indicaciones para el menu en la pantalla de confirmacion.
+- [x] 43. Docs y ADR actualizados a la implementacion real (rotacion lineal, no L1). Los cortes de variedad (`cortes_variedad`) permanecen en el solver como ruta superada sin uso desde la API; su eliminacion queda pendiente de limpieza.
 
 ## Puntos que solo el usuario puede ejecutar o aprobar
 
