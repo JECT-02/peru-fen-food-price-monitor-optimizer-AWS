@@ -3,11 +3,13 @@ import io
 import json
 import os
 import re
+import time
 from datetime import datetime, timezone
 
 import boto3
 import polars as pl
 
+from src.entidades import resolver_entidad
 from src.sisap_core import parsear_tabla
 
 FACTOR_IQR = 1.5
@@ -35,9 +37,11 @@ def normalizar_vtex(entrada: dict, cuerpo: bytes, tienda: str) -> list:
             oferta = vendedor.get("commertialOffer") or {}
             if oferta.get("Price") is None:
                 continue
+            titulo = producto.get("productName", "")
+            canonico = resolver_entidad(titulo)
             registros.append({
-                "canonical_food_id": None,
-                "producto_encontrado": producto.get("productName", ""),
+                "canonical_food_id": canonico,
+                "producto_encontrado": titulo,
                 "fuente": "VTEX",
                 "tienda": tienda,
                 "fecha_ingesta": ahora,
@@ -200,6 +204,15 @@ def handler(evento, contexto) -> dict:
             continue
         if fuente.startswith("vtex"):
             validos, cuarentena = validar(registros, factor_iqr, min_muestras)
+        if len(validos) and carpeta == "staging":
+            resueltos = validos.filter(
+                pl.col("canonical_food_id").is_not_null())
+            cuarentena = pl.concat([
+                cuarentena,
+                validos.filter(pl.col("canonical_food_id").is_null()),
+            ])
+            validos = resueltos
+        registrar_freshness(s3, config, fuente)
         if len(validos):
             cuerpo_validos = parquet_en_memoria(validos)
             s3.put_object(
@@ -225,3 +238,16 @@ def parquet_en_memoria(df: pl.DataFrame) -> bytes:
     destino = io.BytesIO()
     df.write_parquet(destino)
     return destino.getvalue()
+
+
+def registrar_freshness(s3, config: dict, fuente: str) -> None:
+    tabla_nombre = config.get("DYNAMODB_TABLE")
+    if not tabla_nombre:
+        return
+    fecha = datetime.now(timezone.utc).date().isoformat()
+    dynamodb = boto3.resource("dynamodb")
+    dynamodb.Table(tabla_nombre).put_item(Item={
+        "pk": f"META#freshness#{fuente}",
+        "fecha": fecha,
+        "expira_en": int(time.time()) + 48 * 3600,
+    })

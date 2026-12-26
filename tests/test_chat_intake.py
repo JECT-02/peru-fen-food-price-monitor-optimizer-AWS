@@ -32,17 +32,19 @@ class ClienteFalso:
 class TablaFalsa:
     def __init__(self, generados=1):
         self.generados = generados
+        self.updates = []
 
     def update_item(self, **kwargs):
+        self.updates.append(kwargs)
         return {"Attributes": {"generados": self.generados}}
 
 
 class DynamoFalso:
     def __init__(self, generados=1):
-        self.generados = generados
+        self.tabla = TablaFalsa(generados)
 
     def Table(self, nombre):
-        return TablaFalsa(self.generados)
+        return self.tabla
 
 
 def evento_con(mensaje, estado=None):
@@ -141,6 +143,18 @@ class PruebasChatIntake(unittest.TestCase):
             resultado = handler(evento_con("hola"), None)
         cuerpo = json.loads(resultado["body"])
         self.assertIn("intenta de nuevo", cuerpo["respuesta"])
+
+    def test_contador_quota_expira(self):
+        dinamo = DynamoFalso()
+        with mock.patch.dict("os.environ", {"DYNAMODB_TABLE": "t"}), \
+             mock.patch("src.chat_intake.boto3.client",
+                        return_value=ClienteFalso({})), \
+             mock.patch("src.chat_intake.boto3.resource",
+                        return_value=dinamo):
+            handler(evento_con("hola"), None)
+        actualizacion = dinamo.tabla.updates[0]
+        self.assertIn("expira_en", actualizacion["UpdateExpression"])
+        self.assertIn(":ttl", actualizacion["ExpressionAttributeValues"])
 
 
 if __name__ == "__main__":

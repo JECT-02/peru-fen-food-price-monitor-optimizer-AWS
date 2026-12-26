@@ -27,7 +27,7 @@ MODULOS = {
                     "dependencias": DEPENDENCIA_SOLVER,
                     "plataforma": PLATAFORMA_SOLVER},
     "silver": {"handler": "silver_lambda.py",
-               "modulos": ["sisap_core.py"],
+               "modulos": ["sisap_core.py", "entidades.py", "catalogo.py"],
                "dependencias": ["polars==1.44.2"],
                "plataforma": PLATAFORMA_SOLVER},
     "dynamodb_loader": {"handler": "dynamodb_loader.py",

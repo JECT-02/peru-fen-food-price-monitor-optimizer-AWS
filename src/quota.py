@@ -1,8 +1,10 @@
 import os
+import time
 
 import boto3
 
 QUOTA_DIARIA = 200
+TTL_SEGUNDOS = 48 * 3600
 
 
 def cargar_configuracion() -> dict:
@@ -21,8 +23,11 @@ def contador_quota(dynamodb, tabla_nombre, fecha) -> bool:
     tabla = dynamodb.Table(tabla_nombre)
     respuesta = tabla.update_item(
         Key={"pk": f"QUOTA#{fecha}", "fecha": fecha},
-        UpdateExpression="ADD generados :uno",
-        ExpressionAttributeValues={":uno": 1},
+        UpdateExpression="ADD generados :uno SET expira_en :ttl",
+        ExpressionAttributeValues={
+            ":uno": 1,
+            ":ttl": int(time.time()) + TTL_SEGUNDOS,
+        },
         ReturnValues="UPDATED_NEW",
     )
     return int(respuesta["Attributes"]["generados"]) <= QUOTA_DIARIA

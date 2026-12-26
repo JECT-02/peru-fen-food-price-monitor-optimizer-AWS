@@ -65,7 +65,7 @@ Current phase: F0.
 - Silver normalizes presentations to real price per kg or L. Never assume weight per unit. Handle mesh bag, bag, bulk, unit, and pack with explicit rules.
 - Store regular and promotional prices in separate columns. The optimizer uses the effective current price.
 - Out-of-stock products are flagged `available = false` and excluded.
-- Entity resolution order: EAN or SKU, alias dictionary, fuzzy matching, manual review queue for low confidence. The output key is `canonical_food_id`.
+- Entity resolution order: EAN or SKU, alias dictionary, fuzzy matching, manual review queue for low confidence. The output key is `canonical_food_id`. The Silver Lambda implements the alias dictionary and fuzzy matching (`src/entidades.py`, threshold 0.6, with excluded presentations such as cebolla china or papas without a canonical food); unresolved records go to `quarantine/` as the review queue. The EAN/SKU step is pending a canonical EAN registry, which does not exist yet.
 - Validation rules run in the Silver Lambda with Polars: nulls, negative prices, and robust per-product outliers on a rolling window (IQR fences or modified z-score with MAD; configurable thresholds, no fixed percentage). Failed records go to `quarantine/` and trigger an SNS alert without stopping the flow.
 - Wholesale (MIDAGRI) and retail prices are stored separately and compared only with explicit presentation and margin factors.
 - Sources in scope: MIDAGRI (SISAP) and VTEX retail chains verified one by one. Tottus and any non-VTEX source are out of scope until a technical and legal route is validated.
@@ -76,7 +76,7 @@ Current phase: F0.
 
 - `PRICE#{food_id}`: current min and max price, date, source, change.
 - `NUTRI#{food_id}`: composition per 100 g, waste factor, cooking yield, food group, portion limits.
-- `META#freshness`: date of the last successful ingestion per source.
+- `META#freshness#{fuente}`: date of the last successful ingestion per source (written by the Silver Lambda, TTL 48 h).
 - `CACHE#{hash}`: cached plan.
 - `QUOTA#{yyyy-mm-dd}`: daily counter of chat turns and generated plans, with TTL.
 - Requirement formulas and constants are versioned configuration in the Lambda package. No requirement, profile, or conversation rows are stored.

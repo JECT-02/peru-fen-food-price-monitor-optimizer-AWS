@@ -69,7 +69,7 @@ Steps:
    - Regular and promotional price in separate columns. The optimizer uses the effective current price.
    - Out-of-stock products are flagged `available = false` and excluded.
    - A change in presentation triggers an alert.
-2. Entity resolution: EAN or SKU, then alias dictionary, then fuzzy matching, then a manual review queue for low-confidence cases. Result: `canonical_food_id`.
+2. Entity resolution: EAN or SKU, then alias dictionary, then fuzzy matching, then a manual review queue for low-confidence cases. Result: `canonical_food_id`. The Lambda ships the alias dictionary and fuzzy matching; records without a resolution go to `quarantine/` as the review queue. The EAN/SKU step stays pending until a canonical EAN registry exists.
 3. Validation rules in Polars: nulls, negative prices, and robust per-product outliers on a rolling window (IQR fences or a modified z-score with MAD; thresholds live in configuration, not as a fixed percentage). Failed records go to `quarantine/` and trigger an SNS alert without stopping the flow. This rule replaces the former fixed 300% jump threshold.
 
 ### 3.4 Gold
@@ -87,7 +87,7 @@ Date convention: the schedule runs at 02:00 and 10:00 UTC (05:00 and 21:00 Lima)
 A final step in the state machine loads the latest Gold results into DynamoDB.
 - `PRICE#{food_id}`: current min and max price, date, source, change.
 - `NUTRI#{food_id}`: composition per 100 g, waste factor, cooking yield, food group, portion limits.
-- `META#freshness`: date of the last successful ingestion per source.
+- `META#freshness#{fuente}`: date of the last successful ingestion per source (written by the Silver Lambda, TTL 48 h).
 - `CACHE#{hash}`: cached plan (see section 6).
 - `QUOTA#{yyyy-mm-dd}`: daily counter of chat turns and generated plans, with TTL.
 - Requirement formulas and constants are versioned configuration shipped with the Lambda; they are not stored per person, and no requirement rows live in DynamoDB.
@@ -257,6 +257,9 @@ F5: Later
 | Solver tie-breaking deterministic | Objective ties resolve by the model's variable order (food ids ascending) under the pinned HiGHS 1.11.0; the same input always yields the same basket, verified by a determinism test. No random tie-breaking |
 | Wholesale mapping explicit per variety | SISAP wholesale prices map to canonical foods through a 29-row mapping table by product and variety; presentations not quoted per kilogram (lemon bag/crate) and varieties without a canonical food are excluded. Retail-wholesale gap computes only between kilogram prices |
 | Micronutrient requirements by age and sex | 22 age/sex groups loaded from the CENAN-INS Alimentacion Saludable portal (vitamin tables 2011, mineral tables 2014) with 10% bioavailability iron, replacing the four coarse groups; infants 0-11 months and pregnancy/lactation stay out of scope |
+| IAM least privilege audit gap | The shared scrapers role lacked the staging bucket write, DynamoDB put, and CloudWatch groups used by the Silver Lambda and the loader; the policy now grants staging and bronze writes, the serving table, and the project log-group pattern. The deployer reviews the full IAM set when creating the project user |
+| Budget scales with the horizon | The declared budget is weekly like the portion caps; the API scales it by days/7 so a 3-day plan cannot spend a full weekly budget |
+| Chat turn limit is advisory | The per-conversation turn limit runs on client-supplied state, so a manipulated client can exceed it; the global daily quota is the binding cost control. Stateless design (Law 29733) prevents server-side turn persistence |
 | Protein per age pending | The code applies a flat 0.8 g/kg baseline to the real body weight at every age; the INS report distinguishes 0.83 g/kg adults and 0.95 g/kg children against reference weights. The per-age protein decision is pending the nutritionist gate |
 | Adult safety caps pending pediatric review | The upper limits (iron 45 mg, calcium 2500 mg, vitamin A 3000 mcg, vitamin C 2000 mg) are adult values; children need age-specific upper limits before serving plans to minors. Pending the nutritionist gate |
 | Energy activity taxonomy pending | The trigger offers four PAL levels while the CENAN-INS energy table by age splits light/non-light by urban and rural area; the table is loaded as review reference and the four-level PAL drives the formulas until the nutritionist decides the mapping |
