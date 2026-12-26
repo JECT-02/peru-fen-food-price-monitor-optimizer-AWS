@@ -239,25 +239,14 @@ def resolver_mga(alimentos, requerimientos, perfil, presupuesto, alergias,
         escala_hogar, metas, pisos_minimos, techos, tope_costo=tope,
     )
     previos = [gramos_previos(solucion) for solucion in previas]
-    usados = {a["id"] for previo in previos for a_id in previo}
-    if paso == 1:
+    usados = {a_id for previo in previos for a_id in previo}
+    if paso % 2 == 1:
         problema.setObjective(pulp.lpSum(
             x[a["id"]] / a["M_gramos"] for a in alimentos if a["id"] in usados
         ))
     else:
-        desviaciones = []
-        for indice, previo in enumerate(previos):
-            for a in alimentos:
-                d_pos = pulp.LpVariable(f"dp_{paso}_{indice}_{a['id']}",
-                                        lowBound=0)
-                d_neg = pulp.LpVariable(f"dn_{paso}_{indice}_{a['id']}",
-                                        lowBound=0)
-                distancia = previo.get(a["id"], 0.0)
-                problema += d_pos >= x[a["id"]] - distancia
-                problema += d_neg >= distancia - x[a["id"]]
-                desviaciones.append(d_pos + d_neg)
         problema.sense = pulp.LpMaximize
-        problema.setObjective(pulp.lpSum(desviaciones))
+        problema.setObjective(costo)
     problema.solve(pulp.HiGHS(msg=False))
     estado = pulp.LpStatus[problema.status]
     if estado != "Optimal":
