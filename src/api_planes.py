@@ -231,15 +231,15 @@ def plan(evento, contexto) -> dict:
     ahora = int(time.time())
     if cacheada and cacheada.get("expira_en", 0) > ahora:
         plan_cacheado = json.loads(cacheada["canasta"])
-        alternativas = plan_cacheado.get("alternativas", [])
-        narrada = plan_cacheado.get("narrada", 0)
-        if (narrar_alternativa == narrada
-                or narrar_alternativa >= len(alternativas)
+        todas = plan_cacheado.get("todas", [])
+        narrada_previa = plan_cacheado.get("narrada", 0)
+        if (narrar_alternativa == narrada_previa
+                or narrar_alternativa >= len(todas)
                 or not config.get("BEDROCK_MODEL_ID")):
             return {"statusCode": 200, "body": cacheada["canasta"]}
         return renarrar_alternativa(
             config, tabla, clave, cacheada, plan_cacheado,
-            narrar_alternativa)
+            narrar_alternativa, nota_redaccion)
 
     catalogo = json.loads((
         Path(__file__).resolve().parents[1] / "data" / "catalogo_nutricional.json"
@@ -263,10 +263,10 @@ def plan(evento, contexto) -> dict:
     )
     narrada = min(narrar_alternativa, len(alternativas) - 1)
     canasta = dict(alternativas[narrada])
-    alternativas_sin_elegida = [
+    canasta["todas"] = alternativas
+    canasta["alternativas"] = [
         a for i, a in enumerate(alternativas) if i != narrada
     ]
-    canasta["alternativas"] = alternativas_sin_elegida
     canasta["narrada"] = narrada
     canasta["excluidos"] = [e[0] for e in excluidos]
     canasta["clamps"] = revision["clamps"]
@@ -298,25 +298,28 @@ def plan(evento, contexto) -> dict:
 
 
 def renarrar_alternativa(config: dict, tabla, clave: str, cacheada: dict,
-                         plan_cacheado: dict, narrar_alternativa: int) -> dict:
-    alternativas = plan_cacheado.get("alternativas", [])
-    if narrar_alternativa >= len(alternativas):
+                         plan_cacheado: dict, narrar_alternativa: int,
+                         nota_redaccion: str) -> dict:
+    todas = plan_cacheado.get("todas", [])
+    if narrar_alternativa >= len(todas):
         return {"statusCode": 200, "body": cacheada["canasta"]}
-    elegida = alternativas[narrar_alternativa]
+    elegida = dict(todas[narrar_alternativa])
     recetas = filtrar_por_ingredientes(
         cargar_recetario(
             Path(__file__).resolve().parents[1] / "data" / "recetario.json"),
         elegida["alimentos"],
     )
-    menu = redactar_menu(config, elegida, recetas, "")
+    menu = redactar_menu(config, elegida, recetas, nota_redaccion)
     elegida["menu"] = menu or {
         "nota": "plan sin narrativa: los intentos de redaccion no "
                 "pasaron la validacion",
         "recetas_sugeridas": [r["nombre"] for r in recetas[:10]],
     }
+    todas[narrar_alternativa] = elegida
+    plan_cacheado["todas"] = todas
     plan_cacheado["narrada"] = narrar_alternativa
     plan_cacheado["alternativas"] = [
-        a for i, a in enumerate(alternativas) if i != narrar_alternativa
+        a for i, a in enumerate(todas) if i != narrar_alternativa
     ]
     plan_cacheado.update({
         "estado": elegida["estado"],

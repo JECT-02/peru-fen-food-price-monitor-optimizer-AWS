@@ -335,17 +335,19 @@ function CanastaVista({ canasta, elegir }: {
         <>
           <h3>Otras canastas casi iguales de baratas</h3>
           <ul>
-            {(canasta.alternativas ?? []).map((alt, i) => (
-              <li key={i}>
-                Canasta alternativa {i + 1}: S/ {alt.costo_alimentos} |{" "}
-                {(alt.alimentos ?? []).length} alimentos |{" "}
-                <button type="button" onClick={() => elegir(
-                  narrada === 0 ? i + 1 : i
-                )}>
-                  Ver menu de esta canasta
-                </button>
-              </li>
-            ))}
+            {(canasta.alternativas ?? []).map((alt, i) => {
+              const indiceCompleta = i < narrada ? i : i + 1;
+              return (
+                <li key={i}>
+                  Canasta alternativa {indiceCompleta}: S/{" "}
+                  {alt.costo_alimentos} | {(alt.alimentos ?? []).length}{" "}
+                  alimentos |{" "}
+                  <button type="button" onClick={() => elegir(indiceCompleta)}>
+                    Ver menu de esta canasta
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </>
       )}
