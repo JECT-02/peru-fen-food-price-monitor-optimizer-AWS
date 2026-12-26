@@ -104,6 +104,10 @@ def llamar_bedrock(config: dict, mensajes: list) -> str | None:
     return extraer_texto(json.loads(respuesta["body"].read()))
 
 
+def escala_temporal(dias: int) -> float:
+    return dias / 7.0
+
+
 def redactar_menu(config: dict, canasta: dict, recetas: list) -> dict | None:
     instrucciones = (
         "Solo puedes usar los ingredientes y gramos de la canasta. "
@@ -225,6 +229,7 @@ def plan(evento, contexto) -> dict:
         metas=metas,
         pisos_minimos=pisos,
         techos=techos,
+        escala_hogar=escala_temporal(dias),
     )
     canasta["excluidos"] = [e[0] for e in excluidos]
     canasta["clamps"] = revision["clamps"]

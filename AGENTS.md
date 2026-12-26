@@ -52,13 +52,13 @@ Current phase: F0.
 - Serving: DynamoDB on-demand.
 - Solver: PuLP with HiGHS through highspy. PuLP defaults to CBC, so HiGHS must be selected explicitly.
 - LLM: Amazon Bedrock with DeepSeek V3.2, model ID `deepseek.v3.2`, for both conversational intake and menu narrative. The requested DeepSeek-V4.1-Flash-1214 is not served by Bedrock; self-hosting on SageMaker or EC2 is out of scope. Verify model access and pricing in F0.
-- Requirements are computed per person from anthropometric data with versioned configuration: Mifflin-St Jeor for adults with PAL activity factors, FAO/WHO/UNU 2004 age-band equations for minors, micronutrients from Minsa/INS by age and sex. Constants and ranges pending nutritionist approval.
-- Objectives: whitelist only. `min_costo` (default); `max_proteina`, `max_hierro`, `max_calcio`, `max_vitamina_a`, `max_vitamina_c` with mandatory budget and safety cap; `min_carbohidrato`, `min_grasa` with safety floors. One objective per run. User goals enter as hard constraints derived and clamped by the trigger validator.
+- Requirements are computed per person from anthropometric data with versioned configuration: Mifflin-St Jeor for adults with PAL activity factors, FAO/WHO/UNU (Schofield) age-band equations for minors, protein baseline 0.8 g/kg at every age, and Minsa/INS micronutrients for 22 age/sex groups (iron at 10 percent bioavailability). Constants and ranges pending nutritionist approval; open items: protein per age, pediatric safety caps, the activity taxonomy mapping against the INS energy table, and per-stage portion sources.
+- Objectives: whitelist only. `min_costo` (default); `max_proteina`, `max_hierro`, `max_calcio`, `max_vitamina_a`, `max_vitamina_c` with mandatory budget and safety cap; `min_carbohidrato`, `min_grasa` with safety floors and optional budget (pending product decision). One objective per run. User goals enter as hard constraints derived and clamped by the trigger validator.
 - API: API Gateway HTTP API with `POST /conversacion`, `POST /planes` and `GET /precios`, throttling, a global daily cap counting chat turns and generated plans, and CORS restricted to the frontend origin.
 
 ## Data Rules
 
-- Bronze stores the exact source response untransformed, with metadata: source, timestamp, HTTP status code, hash. Path: `bronze/{source}/year=/month=/day=/hour=/`.
+- Bronze stores the exact source response untransformed, with metadata: source, timestamp, HTTP status code, hash. Path: `bronze/{source}/year=/month=/day=/hour=/`. Dates across the pipeline are UTC: the schedules run at 02:00 and 10:00 UTC, so `fecha_ingesta`, Athena `current_date` filters, and dashboard dates use the UTC calendar day.
 - Silver flow: the Lambda reads Bronze, normalizes, resolves entities, and validates. Valid records are written as Parquet to `staging/`, exposed as an Athena external table. Step Functions then runs an Athena SQL `MERGE` into the Silver Iceberg table.
 - Gold is built with Athena SQL from validated Silver data.
 - Schedule Iceberg maintenance (`OPTIMIZE` and `VACUUM`) periodically.
@@ -92,6 +92,9 @@ Current phase: F0.
 - Goals are expressed per kg of body weight or absolute (for example protein >= weight * 2.2 g/kg for gain goals). The trigger validator derives grams from weight and clamps to safety ranges; the solver never receives raw LLM figures.
 - Diversity: minimum 2 protein sources and 3 vegetables through group constraints on `y_i`.
 - Apply per-food and per-group limits to prevent unrealistic solutions.
+- Portion caps are weekly and the API scales them by days/7 for horizons other than a week.
+- Open nutritionist items, do not resolve silently: protein per age and sex, pediatric safety caps (the current upper limits are adult values), the activity taxonomy mapping to the INS energy table, per-stage portion sources, and the cooking yield application in the menu layer (loaded but unused).
+- Open product item: whether `min_carbohidrato` and `min_grasa` require a budget; today they do not and the basket price can inflate because they maximize the complementary macros without a cost cap.
 - Apply allergy exclusions and declared exclusions by food or group as hard constraints.
 - Pantry staples (oil, salt, garlic, seasonings) are a fixed prorated margin outside the solver.
 - Infeasible budget: run a second time without the budget cap and report the minimum viable cost of the day. If still infeasible because of a goal constraint, return the conflict without narrative and let the chat ask the user to adjust.
@@ -141,6 +144,7 @@ Current phase: F0.
 - Menu validator: induced hallucination cases.
 - Cache: two different persons in the same bucket both receive a plan that meets their requirements, with the objective type in the key.
 - API: chat turn limit, throttling, and the global daily cap behave as configured.
+- Temporal scale: portion caps scale by days/7 and a 1-day plan cannot exceed one seventh of the weekly cap of a food.
 - Scraper: alert when a source returns 0 rows or the schema changes.
 
 ## Decision Table

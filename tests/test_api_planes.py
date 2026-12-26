@@ -4,6 +4,7 @@ import unittest
 from src.api_planes import (
     construir_alimentos,
     derivar_pisos_y_techos,
+    escala_temporal,
     ids_excluidos,
     metas_semanales,
     requerimientos_semanales,
@@ -58,6 +59,11 @@ class PruebasApiPlanes(unittest.TestCase):
         metas = metas_semanales(
             {"proteina": {"operador": ">=", "valor_dia": 154.0}}, 7)
         self.assertEqual(metas, {"proteina": (">=", 1078.0)})
+
+    def test_escala_temporal_ajusta_topes_al_horizonte(self):
+        self.assertAlmostEqual(escala_temporal(7), 1.0)
+        self.assertAlmostEqual(escala_temporal(3), 3 / 7)
+        self.assertAlmostEqual(escala_temporal(14), 2.0)
 
     def test_ids_excluidos_por_alergia_y_grupo(self):
         alimentos = [

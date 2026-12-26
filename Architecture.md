@@ -81,6 +81,8 @@ Built with Athena SQL (`INSERT` or `MERGE`) from validated Silver data:
 
 Iceberg maintenance (`OPTIMIZE` and `VACUUM`) is scheduled periodically to control small files and storage.
 
+Date convention: the schedule runs at 02:00 and 10:00 UTC (05:00 and 21:00 Lima), so ingestion timestamps, `fecha_ingesta`, the Athena `current_date` comparisons, and the dashboard dates are all UTC. The Lima calendar day of a 21:00 run is the UTC date of the following day.
+
 ### 3.5 Serving (DynamoDB)
 A final step in the state machine loads the latest Gold results into DynamoDB.
 - `PRICE#{food_id}`: current min and max price, date, source, change.
@@ -93,17 +95,22 @@ A final step in the state machine loads the latest Gold results into DynamoDB.
 
 ## 4. Reference Data
 
-- Food composition: Peruvian Food Composition Tables (CENAN/INS). Verify version and license in F0.
+- Food composition: Peruvian Food Composition Tables (CENAN/INS). Verify version and license in F0. License verified from the document itself: total or partial reproduction is authorized with source citation.
 - Requirements are computed per person from anthropometric data; formulas and constants live in versioned configuration:
   - Adults (18+): Mifflin-St Jeor basal energy (weight, height, age, sex) times a PAL activity factor (sedentary, light, moderate, high).
-  - Minors: FAO/WHO/UNU 2004 age-band equations (weight and sex).
-  - Protein baseline 0.8 g/kg/day; goal ranges per objective (for example 1.6 to 2.2 g/kg for muscle gain) with safety caps.
-  - Fat 20 to 35 percent of energy; carbohydrate minimum 130 g/day for adults (IOM reference).
-  - Micronutrients: Minsa/INS by age and sex, with FAO, WHO, or EFSA as backup. The current four age/sex requirement groups must be expanded to cover all ages (open item).
-  - Every constant, range, and cap is pending nutritionist approval; nothing is invented ad hoc.
+  - Minors: FAO/WHO/UNU age-band equations (the Schofield coefficients implemented in code; the 2004 update keeps them as reference).
+  - Protein baseline 0.8 g/kg/day for every age (IOM/FAO); goal ranges per objective (for example 1.6 to 2.2 g/kg for muscle gain) with safety caps.
+  - Fat 20 to 35 percent of energy (reference 25 percent); carbohydrate minimum 130 g/day (IOM reference, applied to every age).
+  - Micronutrients: Minsa/INS by age and sex (22 age/sex groups from the Alimentacion Saludable portal, iron at 10 percent bioavailability), with FAO, WHO, or EFSA as backup.
+  - The CENAN-INS energy table by exact age (`energia_por_edad`, 264 rows) is loaded as reference for the nutritionist review; the code uses the formulas. Its activity taxonomy (light/non-light by urban/rural area) does not map yet to the four trigger levels (sedentary, light, moderate, high); the mapping decision is pending nutritionist review.
+- Open nutritional decisions pending the nutritionist gate (F1):
+  1. Protein per age and sex: the INS report uses 0.83 g/kg adults and 0.95 g/kg children against reference weights; the code applies a flat 0.8 g/kg to the person's real weight.
+  2. Pediatric safety caps: the upper limits (iron 45 mg, calcium 2500 mg, vitamin A 3000 mcg, vitamin C 2000 mg) are adult values; children need age-specific upper limits.
+  3. Activity taxonomy: which of the two taxonomies wins (four PAL levels versus the INS light/non-light split).
+  4. Portion limits: the 50/3500 g proposal plus the per-stage recommended portions from the INS dietary guidelines compendium (documents identified, extraction pending).
 - MVP nutrients: kcal, protein, fat, carbohydrate, iron, calcium, vitamin A, vitamin C.
-- Waste and cooking: the optimizer works with purchased grams. They are converted to edible and cooked grams using catalog factors.
-- Validation: advisory nutritionist from F1, covering the formulas, activity factors, goal ranges, and safety caps.
+- Waste and cooking: the optimizer works with purchased grams and applies the waste factor. Cooking yield is loaded in the catalog but not yet applied: the menu layer still reasons in purchased (raw) grams, so the conversion to cooked grams in the narrative is a pending decision.
+- Validation: advisory nutritionist from F1, covering the formulas, activity factors, goal ranges, safety caps, and portion limits.
 
 ## 5. Optimizer (MILP)
 
@@ -115,17 +122,20 @@ Variables:
 Objective: one objective per run, selected from a whitelist:
 - `min_costo` (default): minimize cost subject to all constraints.
 - `max_proteina`, `max_hierro`, `max_calcio`, `max_vitamina_a`, `max_vitamina_c`: maximize that nutrient, subject to a budget cap (mandatory) and a safety cap on the maximized nutrient.
-- `min_carbohidrato`, `min_grasa`: minimize that macro, subject to safety floors and a budget cap.
+- `min_carbohidrato`, `min_grasa`: minimize that macro, subject to safety floors; a budget cap applies when declared (see open policy question).
 
 Constraints:
 - Baseline nutrition with tolerances: each nutrient between 90% and 110% of the requirement (upper caps only where there is real risk, for example vitamin A). For kcal, a range around the requirement.
 - Goal constraints from the validated trigger are hard constraints: for example protein ≥ weight × factor, carbohydrate ≤ cap, iron ≥ target. The trigger validator derives the numbers from body weight and clamps them to approved safety configuration; the solver never receives raw LLM figures.
 - Goal constraints may move a band edge (protein above 110%, carbohydrate below 90%) but never below safety floors.
+- Portion caps scale with the plan horizon: m_i and M_i are weekly values, and the API applies a temporal scale of days/7 for horizons other than a week.
 - Diversity: $\sum y_i \ge k_g$ per group (minimum 2 protein sources and 3 vegetables).
 - Limits per food and per group. They prevent solutions such as 20 kg of lentils.
 - Allergy exclusions and declared exclusions by food or group.
 - Pantry staples (oil, salt, garlic, seasonings): fixed prorated margin, outside the solver.
 - Maximum budget declared by the user.
+
+Open policy question: a `min_carbohidrato` or `min_grasa` objective without a budget is allowed today; because it maximizes the complementary macros without a cost cap, the basket price can inflate. Whether these objectives must also require a budget is pending the product/nutritionist decision.
 
 Options:
 - Variety: integer cuts only on $y_i$ to exclude the previous combination. K=3.
@@ -162,7 +172,7 @@ Price dashboard (Lima): biggest increases, trends, low-cost substitutes, data ag
 
 Planner: conversational intake (chat) with a form fallback. Collects person data (age, sex, weight, height, activity), goal, weekly budget, allergies. Before optimizing, shows a confirmation screen with the derived targets (kcal range, protein g/day, and other declared constraints). Output: plan, shopping list with min-max range, weekly recipe plan, non-medical disclaimer.
 
-Delivery: Next.js static export hosted on Amplify under the default `amplifyapp.com` subdomain. Verify the current Amplify free tier conditions in F0.
+Delivery: Next.js static export hosted on Amplify under the default `amplifyapp.com` subdomain, provisioned as `aws_amplify_app` in Terraform with an inline build spec (`npm ci` + `npm run build`, artifacts from `frontend/out`), a `main` branch in PRODUCTION, and the API CORS origin derived from the Amplify app domain. Connecting the GitHub repository uses an optional `github_access_token` variable. Verify the current Amplify free tier conditions in F0.
 
 ## 8. Security, Governance, and Costs
 
@@ -247,4 +257,9 @@ F5: Later
 | Solver tie-breaking deterministic | Objective ties resolve by the model's variable order (food ids ascending) under the pinned HiGHS 1.11.0; the same input always yields the same basket, verified by a determinism test. No random tie-breaking |
 | Wholesale mapping explicit per variety | SISAP wholesale prices map to canonical foods through a 29-row mapping table by product and variety; presentations not quoted per kilogram (lemon bag/crate) and varieties without a canonical food are excluded. Retail-wholesale gap computes only between kilogram prices |
 | Micronutrient requirements by age and sex | 22 age/sex groups loaded from the CENAN-INS Alimentacion Saludable portal (vitamin tables 2011, mineral tables 2014) with 10% bioavailability iron, replacing the four coarse groups; infants 0-11 months and pregnancy/lactation stay out of scope |
+| Protein per age pending | The code applies a flat 0.8 g/kg baseline to the real body weight at every age; the INS report distinguishes 0.83 g/kg adults and 0.95 g/kg children against reference weights. The per-age protein decision is pending the nutritionist gate |
+| Adult safety caps pending pediatric review | The upper limits (iron 45 mg, calcium 2500 mg, vitamin A 3000 mcg, vitamin C 2000 mg) are adult values; children need age-specific upper limits before serving plans to minors. Pending the nutritionist gate |
+| Energy activity taxonomy pending | The trigger offers four PAL levels while the CENAN-INS energy table by age splits light/non-light by urban and rural area; the table is loaded as review reference and the four-level PAL drives the formulas until the nutritionist decides the mapping |
+| Cooking yield loaded but not applied | The catalog carries TAFERA cooking yields, yet the solver and the menu validator work in purchased raw grams; converting the narrative menu to cooked grams is a pending decision |
+| Portion caps scale with the horizon | Weekly m_i and M_i are scaled by days/7 so horizons of 1 to 14 days keep the intended per-day allowance; without it a 1-day plan allowed a full weekly cap of a single food |
 | Chat without persistence | Conversation state lives in frontend memory and is resent each turn; nothing personal is stored or logged (Law 29733). Chat turns count against the global daily cap to bound Bedrock cost |
