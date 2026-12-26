@@ -32,7 +32,7 @@ Core principle: the LLM understands and writes; a deterministic validator decide
 | Optimizer | Lambda, ZIP package (PuLP + `highspy`) | On-demand per request, after the trigger validates |
 | Recipes | S3 (Parquet or JSON) | 100 to 300 recipes, ingredient filtering, no vector DB |
 | LLM | Bedrock (DeepSeek V3.2, model ID `deepseek.v3.2`) | Two roles with the same model: conversational intake that produces a structured request (trigger), and menu narrative from the solver JSON |
-| API | API Gateway HTTP API + Lambda | `POST /conversacion` (intake turns) and `POST /planes` (plan generation). Throttling, global daily cap that counts chat turns and generated plans, CORS restricted to the frontend origin |
+| API | API Gateway HTTP API + Lambda | `POST /conversacion` (intake turns), `POST /planes` (plan generation) and `GET /precios` (dashboard data). Throttling, global daily cap that counts chat turns and generated plans, CORS restricted to the frontend origin |
 | Frontend | Next.js static export on Amplify Hosting (alternative: S3 + CloudFront) | Conversational planner with confirmation screen, dashboard, default subdomain |
 | Observability | CloudWatch Logs, EventBridge rules, SNS, AWS Budgets | Log retention of 14 days. No custom dashboards or custom metrics |
 | IaC / CI-CD | Terraform + GitHub Actions | `dev` and `prod` environments |
@@ -236,7 +236,7 @@ F5: Later
 | Household scale on portion caps | The per-person palatability caps m_i and M_i scale with household size; without it, a household of 4 was infeasible in tests. Superseded by person-level scope; revisit with multi-member aggregation |
 | highspy 1.11.0 pinned | Only HiGHS wheel published for arm64 Lambda packages; local tests run the same version |
 | Profiles replaced by objective whitelist | Savings/Balanced/High protein presets are superseded by the user goal as validated hard constraints on a whitelisted objective. One objective per run remains |
-| Waste factors at 0 temporarily | The TAFERA edible-portion extraction is pending reliable per-row alignment; the solver underestimates purchased grams for peel foods until then |
+| Waste factors from TAFERA per row | The edible-portion table was parsed with PyMuPDF and 24 basket foods carry real waste factors; cafe, avena, lechuga and bonito stay at 0 because they have no consumption unit in the TAFERA table (documented with source). Supersedes the temporary all-zeros state |
 | Portion limits proposed at 50/3500 g | Practical minimum and palatability cap per person per week, proposed state pending nutritionist validation (F1 gate) |
 | DeepSeek V3.2 on Bedrock instead of Claude Haiku | Requested model DeepSeek-V4.1-Flash-1214 is not served by Amazon Bedrock (Bedrock offers R1, V3.1, and V3.2; V4.1-Flash exists only self-hosted on SageMaker or EC2, which breaks the fixed-cost serverless constraint). `deepseek.v3.2` is the cheapest DeepSeek Bedrock serves to new customers (about 0.62/1.85 USD per million tokens standard, about half in flex and batch; V3.1 is slightly cheaper but closed to new adoption and EOL March 2027; R1 costs more than double). Supports structured outputs and streaming. Verify model access and pricing in F0. If the 1214 checkpoint is a hard requirement, it needs user approval plus a new ADR |
 | Person-level scope | Goals such as protein per kg of body weight are personal; requirement formulas need weight, height, age, and sex per person. Multi-member aggregation is postponed to F5 |

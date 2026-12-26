@@ -34,6 +34,19 @@ terraform -chdir=infra apply
 
 Verificaciones: `aws lambda get-function --function-name fen-monitor-dev-scraper-vtex` (architectures=RPM? arm64, timeout 900, runtime python3.12), igual para scraper-sisap; `aws ssm get-parameters-by-path --path /fen-monitor/dev` (12 llaves).
 
+## Paso 3b. Lakehouse Athena (orden de ejecucion)
+
+Ejecutar en la consola o CLI de Athena (`aws athena start-query-execution` con el workgroup `fen-monitor-dev-athena`), reemplazando `REEMPLAZAR-BUCKET-STAGING` por `fen-monitor-dev-staging` y sustituyendo `MSCK REPAIR` por `ALTER TABLE ... ADD PARTITION` si el catalogo no detecta particiones:
+
+1. `sql/silver_ddl.sql` (tablas Iceberg `silver_precios` y `silver_mayorista`)
+2. `sql/gold_ddl.sql` (tabla Iceberg `gold_metricas_diarias`)
+3. `sql/mapeo_mayorista_ddl.sql` y luego `sql/mapeo_mayorista.sql` (mapeo estatico, una sola vez)
+4. `sql/staging_ddl.sql` (tablas externas `staging_precios` y `staging_mayorista`; corregir el LOCATION)
+
+Los pasos `MERGE` (`sql/silver_merge.sql` y `sql/silver_merge_mayorista.sql`), `DELETE`/`INSERT` de Gold (`sql/gold_limpieza.sql`, `sql/gold.sql`) y la consulta de carga (`sql/carga_dynamodb.sql`) no se ejecutan manualmente: los dispara Step Functions en cada corrida (`infra/stepfunctions.asl.json` inyecta el SQL via `templatefile`).
+
+Posterior a la primera corrida: invocar `fen-monitor-dev-catalogo-loader` con el evento `{"catalogo": <contenido de data/catalogo_nutricional.json>, "tabla": "fen-monitor-dev-precios"}`; solo carga `NUTRI#` (los requerimientos viven en configuracion versionada, no en DynamoDB).
+
 ## Paso 4. Validacion manual (tareas 10-13)
 
 ```
