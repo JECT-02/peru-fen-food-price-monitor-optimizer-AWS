@@ -127,7 +127,7 @@ resource "aws_apigatewayv2_api" "planes" {
   name          = "${var.project}-${var.environment}-api"
   protocol_type = "HTTP"
   cors_configuration {
-    allow_origins = ["https://main.${var.project}.amplifyapp.com"]
+    allow_origins = ["${aws_amplify_app.frontend.default_domain}"]
     allow_methods = ["POST", "GET", "OPTIONS"]
     allow_headers = ["content-type"]
     max_age       = 300

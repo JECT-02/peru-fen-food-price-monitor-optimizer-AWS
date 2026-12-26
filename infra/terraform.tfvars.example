@@ -3,6 +3,7 @@ project              = "fen-monitor"
 environment          = "dev"
 alert_email          = "TU_CORREO@EJEMPLO.COM"
 lambda_architecture  = "arm64"
+github_access_token  = "TU_TOKEN_DE_GITHUB_O_VACIO"
 
 config = {
   INGESTA_TIENDAS     = "plazavea,wong,metro"

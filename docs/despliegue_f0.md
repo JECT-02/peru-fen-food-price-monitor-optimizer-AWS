@@ -47,6 +47,10 @@ Los pasos `MERGE` (`sql/silver_merge.sql` y `sql/silver_merge_mayorista.sql`), `
 
 Posterior a la primera corrida: invocar `fen-monitor-dev-catalogo-loader` con el evento `{"catalogo": <contenido de data/catalogo_nutricional.json>, "tabla": "fen-monitor-dev-precios"}`; solo carga `NUTRI#` (los requerimientos viven en configuracion versionada, no en DynamoDB).
 
+## Paso 3c. Frontend en Amplify
+
+El recurso `aws_amplify_app` (`infra/amplify.tf`) crea la app con el build spec de Next.js export estatico y conecta el repositorio cuando `github_access_token` tiene valor en `terraform.tfvars`; sin token la app queda creada y la conexion se hace luego. La rama `main` se publica en el output `frontend_domain` y el CORS de la API apunta al dominio de Amplify automaticamente. Pendientes manuales de la ventana: habilitar `deepseek.v3.2` en Bedrock Model access y confirmar la suscripcion SNS desde el correo de `alert_email`.
+
 ## Paso 4. Validacion manual (tareas 10-13)
 
 ```
