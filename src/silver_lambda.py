@@ -10,6 +10,7 @@ import boto3
 import polars as pl
 
 from src.entidades import resolver_entidad
+from src.presentaciones import clasificar
 from src.sisap_core import parsear_tabla
 
 FACTOR_IQR = 1.5
@@ -39,14 +40,20 @@ def normalizar_vtex(entrada: dict, cuerpo: bytes, tienda: str) -> list:
                 continue
             titulo = producto.get("productName", "")
             canonico = resolver_entidad(titulo)
+            presentacion = clasificar(titulo, item.get("name") or "")
+            precio = float(oferta["Price"])
+            precio_kg, precio_l = precio_por_medida(presentacion, precio)
             registros.append({
                 "canonical_food_id": canonico,
                 "producto_encontrado": titulo,
                 "fuente": "VTEX",
                 "tienda": tienda,
                 "fecha_ingesta": ahora,
-                "precio_actual": float(oferta["Price"]),
+                "precio_actual": precio,
                 "precio_normal": oferta.get("ListPrice"),
+                "precio_por_kg": precio_kg,
+                "precio_por_l": precio_l,
+                "tipo_presentacion": presentacion["tipo"],
                 "moneda": "PEN",
                 "presentacion": item.get("name"),
                 "sku": item.get("referenceCode"),
@@ -54,6 +61,18 @@ def normalizar_vtex(entrada: dict, cuerpo: bytes, tienda: str) -> list:
                 "disponible": oferta.get("Availablity") == "available",
             })
     return registros
+
+
+def precio_por_medida(presentacion: dict, precio: float) -> tuple:
+    peso = presentacion.get("peso")
+    unidad = presentacion.get("unidad_peso")
+    if peso is None or peso <= 0:
+        return None, None
+    if unidad == "kg":
+        return round(precio / peso, 4), None
+    if unidad == "L":
+        return None, round(precio / peso, 4)
+    return None, None
 
 
 def marcar_atipicos(df: pl.DataFrame, columna: str, factor_iqr: float,
@@ -95,8 +114,32 @@ def validar(registros: list, factor_iqr: float = FACTOR_IQR,
 
 def validar_mayorista(registros: list, factor_iqr: float = FACTOR_IQR,
                       min_muestras: int = MIN_MUESTRAS_ATIPICO) -> tuple:
-    return validar_con_columna(registros, "precio_min", "producto_sisap",
-                               factor_iqr, min_muestras)
+    if not registros:
+        return pl.DataFrame(), pl.DataFrame()
+    df = pl.DataFrame(registros)
+    validos = df.filter(
+        pl.col("precio_min").is_not_null()
+        & (pl.col("precio_min") > 0)
+        & pl.col("producto_sisap").str.strip_chars().str.len_chars().gt(0)
+    )
+    cuarentena = df.filter(
+        pl.col("precio_min").is_null()
+        | (pl.col("precio_min") <= 0)
+        | pl.col("producto_sisap").str.strip_chars().str.len_chars().eq(0)
+    )
+    marcado = marcar_atipicos(
+        validos.rename({"precio_min": "precio_actual",
+                        "producto_sisap": "producto_encontrado"}),
+        "precio_actual", factor_iqr, min_muestras)
+    atipicos = marcado.filter(pl.col("atipico")).drop("atipico").rename(
+        {"producto_encontrado": "producto_sisap",
+         "precio_actual": "precio_min"})
+    validos = marcado.filter(~pl.col("atipico")).drop("atipico").rename(
+        {"producto_encontrado": "producto_sisap",
+         "precio_actual": "precio_min"})
+    if atipicos.height:
+        cuarentena = pl.concat([cuarentena, atipicos])
+    return validos, cuarentena
 
 
 def validar_con_columna(registros: list, columna: str, producto: str,
@@ -105,15 +148,21 @@ def validar_con_columna(registros: list, columna: str, producto: str,
     if not registros:
         return pl.DataFrame(), pl.DataFrame()
     df = pl.DataFrame(registros)
+    comparable = pl.any_horizontal(
+        pl.col("precio_por_kg").is_not_null(),
+        pl.col("precio_por_l").is_not_null(),
+    )
     validos = df.filter(
         pl.col(columna).is_not_null()
         & (pl.col(columna) > 0)
         & pl.col(producto).str.strip_chars().str.len_chars().gt(0)
+        & comparable
     )
     cuarentena = df.filter(
         pl.col(columna).is_null()
         | (pl.col(columna) <= 0)
         | pl.col(producto).str.strip_chars().str.len_chars().eq(0)
+        | ~comparable
     )
     renombrado = validos.rename({producto: "producto_encontrado",
                                  columna: "precio_actual"})
@@ -213,6 +262,8 @@ def handler(evento, contexto) -> dict:
             ])
             validos = resueltos
         registrar_freshness(s3, config, fuente)
+        if carpeta == "staging" and fuente.startswith("vtex"):
+            registrar_presentacion(config, validos.to_dicts())
         if len(validos):
             cuerpo_validos = parquet_en_memoria(validos)
             s3.put_object(
@@ -231,6 +282,9 @@ def handler(evento, contexto) -> dict:
                 Body=cuerpo_cuarentena,
             )
             procesados["cuarentena"] += len(cuarentena)
+            publicar_alerta(
+                config, "cuarentena",
+                f"{fuente}: {len(cuarentena)} registros en cuarentena")
     return procesados
 
 
@@ -251,3 +305,40 @@ def registrar_freshness(s3, config: dict, fuente: str) -> None:
         "fecha": fecha,
         "expira_en": int(time.time()) + 48 * 3600,
     })
+
+
+def publicar_alerta(config: dict, motivo: str, detalle: str) -> None:
+    tema = config.get("ALERTS_TOPIC_ARN")
+    if not tema:
+        return
+    boto3.client("sns").publish(
+        TopicArn=tema,
+        Subject=f"[silver] {motivo}",
+        Message=detalle,
+    )
+
+
+def registrar_presentacion(config: dict, registros: list) -> None:
+    tabla_nombre = config.get("DYNAMODB_TABLE")
+    if not tabla_nombre:
+        return
+    tabla = boto3.resource("dynamodb").Table(tabla_nombre)
+    for registro in registros:
+        sku = registro.get("sku")
+        canonico = registro.get("canonical_food_id")
+        presentacion = registro.get("presentacion")
+        if not sku or not canonico:
+            continue
+        pk = f"META#presentacion#{sku}"
+        anterior = tabla.get_item(Key={"pk": pk}).get("Item")
+        if anterior and anterior.get("presentacion") != presentacion:
+            publicar_alerta(
+                config, "cambio de presentacion",
+                f"{canonico} ({sku}): "
+                f"{anterior.get('presentacion')} -> {presentacion}")
+        tabla.put_item(Item={
+            "pk": pk,
+            "fecha": datetime.now(timezone.utc).date().isoformat(),
+            "presentacion": presentacion,
+            "expira_en": int(time.time()) + 30 * 24 * 3600,
+        })

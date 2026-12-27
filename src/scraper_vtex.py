@@ -59,9 +59,33 @@ def publicar_alerta(fuente: str, resumen: dict, config: dict) -> None:
         return
     boto3.client("sns").publish(
         TopicArn=tema_arn,
-        Subject=f"[{fuente}] fallo de ingesta",
+        Subject=f"[{fuente}] alerta de ingesta",
         Message=json.dumps(resumen, ensure_ascii=False),
     )
+
+
+def sin_resultados(respuesta) -> bool:
+    try:
+        datos = respuesta.json()
+    except ValueError:
+        return False
+    return isinstance(datos, list) and len(datos) == 0
+
+
+def esquema_inesperado(respuesta) -> bool:
+    try:
+        datos = respuesta.json()
+    except ValueError:
+        return True
+    if not isinstance(datos, list) or not datos:
+        return False
+    producto = datos[0]
+    items = producto.get("items") or []
+    if not items:
+        return True
+    vendedor = (items[0].get("sellers") or [{}])[0]
+    oferta = vendedor.get("commertialOffer") or {}
+    return "productName" not in producto or "Price" not in oferta
 
 
 def procesar(config: dict) -> dict:
@@ -88,6 +112,17 @@ def procesar(config: dict) -> dict:
                     print(json.dumps({"evento": "fallo_vtex", "tienda": tienda,
                                       "termino": termino, "error": error or
                                       f"codigo_http={respuesta.status_code}"}))
+                    continue
+                if sin_resultados(respuesta):
+                    publicar_alerta(
+                        "vtex", {"sin_resultados": True, "tienda": tienda,
+                                 "termino": termino}, config)
+                    continue
+                if esquema_inesperado(respuesta):
+                    publicar_alerta(
+                        "vtex", {"esquema_inesperado": True,
+                                 "tienda": tienda, "termino": termino},
+                        config)
                     continue
                 clave = poner_en_bronze(s3, bucket, tienda, termino, respuesta)
                 resumen["escritos"] += 1

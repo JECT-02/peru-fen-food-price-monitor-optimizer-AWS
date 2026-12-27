@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS gold_metricas_diarias (
     precio_min decimal(10,2),
     precio_max decimal(10,2),
     precio_mediana decimal(10,2),
+    fuente string,
     cambio_7d decimal(8,4),
     cambio_30d decimal(8,4),
     varianza_movil decimal(12,6),

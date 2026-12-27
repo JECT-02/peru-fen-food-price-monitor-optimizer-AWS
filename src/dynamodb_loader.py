@@ -23,7 +23,7 @@ def handler(evento, contexto) -> dict:
             "precio_min": datos["precio_min"],
             "precio_max": datos["precio_max"],
             "precio_mediana": datos["precio_mediana"],
-            "fuente": datos.get("fuente", "gold"),
+            "fuente": datos.get("fuente") or "gold",
         }
         for campo in ("cambio_7d", "cambio_30d"):
             valor = datos.get(campo)

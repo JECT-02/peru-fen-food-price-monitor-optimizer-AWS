@@ -169,6 +169,12 @@ def listar_precios(dynamodb, tabla_nombre: str) -> dict:
               for item in tabla.scan(
                   FilterExpression=Attr("pk").begins_with("NUTRI#")
               ).get("Items", [])}
+    frescura = {
+        item["pk"].split("#", 2)[2]: (item.get("fecha") or "")[:10]
+        for item in tabla.scan(
+            FilterExpression=Attr("pk").begins_with("META#freshness#")
+        ).get("Items", [])
+    }
     precios = []
     for item in respuesta.get("Items", []):
         alimento = item["pk"].split("#", 1)[1]
@@ -188,9 +194,17 @@ def listar_precios(dynamodb, tabla_nombre: str) -> dict:
     edad = None
     if version_datos:
         edad = (date.today() - date.fromisoformat(version_datos)).days
+    por_fuente = {}
+    for fuente, fecha in frescura.items():
+        if fecha:
+            por_fuente[fuente] = {
+                "fecha": fecha,
+                "edad_dias": (date.today() - date.fromisoformat(fecha)).days,
+            }
     return {
         "version_datos": version_datos,
         "edad_datos_dias": edad,
+        "frescura_por_fuente": por_fuente,
         "precios": sorted(precios, key=lambda p: p["alimento"]),
     }
 

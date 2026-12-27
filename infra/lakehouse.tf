@@ -168,10 +168,11 @@ resource "aws_lambda_function" "silver" {
 
   environment {
     variables = {
-      PARAM_ROOT     = "/${var.project}/${var.environment}"
-      BRONZE_BUCKET  = aws_s3_bucket.bronze.bucket
-      STAGING_BUCKET = aws_s3_bucket.staging.bucket
-      DYNAMODB_TABLE = aws_dynamodb_table.precios.name
+      PARAM_ROOT        = "/${var.project}/${var.environment}"
+      BRONZE_BUCKET     = aws_s3_bucket.bronze.bucket
+      STAGING_BUCKET    = aws_s3_bucket.staging.bucket
+      DYNAMODB_TABLE    = aws_dynamodb_table.precios.name
+      ALERTS_TOPIC_ARN  = aws_sns_topic.alertas.arn
     }
   }
 
@@ -218,8 +219,8 @@ resource "aws_scheduler_schedule" "pipeline_0500" {
     role_arn = aws_iam_role.stepfunctions.arn
     input = jsonencode({
       fuentes = [
-        { fuente = "vtex", funcion = aws_lambda_function.scraper_vtex.function_name },
-        { fuente = "sisap", funcion = aws_lambda_function.scraper_sisap.function_name }
+        { fuente = "vtex", funcion = aws_lambda_function.scraper_vtex.function_name, topicos = { alertas = aws_sns_topic.alertas.arn } },
+        { fuente = "sisap", funcion = aws_lambda_function.scraper_sisap.function_name, topicos = { alertas = aws_sns_topic.alertas.arn } }
       ]
       topicos = { alertas = aws_sns_topic.alertas.arn }
       athena  = { workgroup = aws_athena_workgroup.principal.id }
@@ -245,8 +246,8 @@ resource "aws_scheduler_schedule" "pipeline_2100" {
     role_arn = aws_iam_role.stepfunctions.arn
     input = jsonencode({
       fuentes = [
-        { fuente = "vtex", funcion = aws_lambda_function.scraper_vtex.function_name },
-        { fuente = "sisap", funcion = aws_lambda_function.scraper_sisap.function_name }
+        { fuente = "vtex", funcion = aws_lambda_function.scraper_vtex.function_name, topicos = { alertas = aws_sns_topic.alertas.arn } },
+        { fuente = "sisap", funcion = aws_lambda_function.scraper_sisap.function_name, topicos = { alertas = aws_sns_topic.alertas.arn } }
       ]
       topicos = { alertas = aws_sns_topic.alertas.arn }
       athena  = { workgroup = aws_athena_workgroup.principal.id }
