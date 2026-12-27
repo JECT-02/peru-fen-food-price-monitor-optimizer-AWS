@@ -7,6 +7,8 @@ resource "aws_athena_workgroup" "principal" {
   description = "Workgroup con limite de escaneo por query"
 
   configuration {
+    bytes_scanned_cutoff_per_query = 104857600
+
     result_configuration {
       output_location = "s3://${aws_s3_bucket.lakehouse_results.bucket}/resultados/"
     }
@@ -70,11 +72,18 @@ resource "aws_iam_role" "stepfunctions" {
   name = "${var.project}-${var.environment}-stepfunctions"
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Effect    = "Allow"
-      Principal = { Service = "states.amazonaws.com" }
-      Action    = "sts:AssumeRole"
-    }]
+    Statement = [
+      {
+        Effect    = "Allow"
+        Principal = { Service = "states.amazonaws.com" }
+        Action    = "sts:AssumeRole"
+      },
+      {
+        Effect    = "Allow"
+        Principal = { Service = "scheduler.amazonaws.com" }
+        Action    = "sts:AssumeRole"
+      }
+    ]
   })
 }
 
@@ -107,6 +116,11 @@ resource "aws_iam_role_policy" "stepfunctions" {
         Effect   = "Allow"
         Action   = ["dynamodb:PutItem"]
         Resource = [aws_dynamodb_table.precios.arn]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["states:StartExecution"]
+        Resource = [aws_sfn_state_machine.pipeline.arn]
       },
       {
         Effect = "Allow"

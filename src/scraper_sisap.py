@@ -27,7 +27,7 @@ def cargar_configuracion() -> dict:
 
 
 def poner_en_bronze(s3, bucket, mercado, fecha_texto, respuesta) -> str:
-    ahora = datetime.now(LIMA)
+    ahora = datetime.now(timezone.utc)
     contenido = respuesta.content
     clave = (
         f"bronze/sisap-{mercado}/year={ahora.year}/month={ahora.month:02d}/"

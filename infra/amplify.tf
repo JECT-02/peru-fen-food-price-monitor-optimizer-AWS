@@ -54,7 +54,7 @@ resource "aws_amplify_branch" "principal" {
 }
 
 output "frontend_domain" {
-  value = "https://${aws_amplify_branch.principal.branch_name}.${split("//", aws_amplify_app.frontend.default_domain)[1]}"
+  value = "https://${replace(aws_amplify_app.frontend.default_domain, "/^https?:///", "")}"
 }
 
 output "frontend_app" {

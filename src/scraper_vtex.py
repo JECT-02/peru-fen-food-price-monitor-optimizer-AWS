@@ -28,7 +28,8 @@ def cargar_configuracion() -> dict:
 
 
 def poner_en_bronze(s3, bucket, cadena, termino, respuesta) -> str:
-    ahora = datetime.now(LIMA)
+    ahora = datetime.now(timezone.utc)
+    fuente = "vtex"
     contenido = respuesta.content
     clave = (
         f"bronze/vtex-{cadena}/year={ahora.year}/month={ahora.month:02d}/"
