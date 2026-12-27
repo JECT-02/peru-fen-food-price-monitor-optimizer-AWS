@@ -85,6 +85,15 @@ class PruebasSolver(unittest.TestCase):
             self.assertGreaterEqual(alimento["gramos"], minimo)
             self.assertLessEqual(alimento["gramos"], maximo)
 
+    def test_kcal_aporte_suma_al_total(self):
+        solucion = self.resolver_adulto()
+        desglose = round(sum(a["kcal_aporte"] for a in solucion["alimentos"]),
+                         1)
+        self.assertAlmostEqual(desglose, solucion["nutrientes"]["kcal"],
+                               delta=0.5)
+        mayor = max(solucion["alimentos"], key=lambda a: a["kcal_aporte"])
+        self.assertEqual(mayor["nombre"], "Arroz grano blanco fortificado")
+
     def test_hogar_de_4(self):
         requerimientos = {n: v * 3.2 for n, v in REQUERIMIENTOS_ADULTO.items()}
         solucion = resolver(ALIMENTOS, requerimientos, "balanceado",
