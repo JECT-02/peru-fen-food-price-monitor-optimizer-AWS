@@ -96,6 +96,11 @@ def clamps_de_meta(nutriente: str, operador: str, valor_dia: float,
         piso = config["grasa_pct_energia_min"] * requerimientos["kcal"] / KCAL_POR_GRASA
         if valor_dia < piso:
             valor_dia, clamps = piso, ["grasa limitada al piso de seguridad"]
+    elif nutriente == "grasa" and operador == ">=":
+        techo = (config.get("grasa_pct_energia_max", 0.35)
+                 * requerimientos["kcal"] / KCAL_POR_GRASA)
+        if valor_dia > techo:
+            valor_dia, clamps = techo, ["grasa limitada al techo de seguridad"]
     return meta_normalizada(nutriente, operador, valor_dia), clamps
 
 
@@ -137,6 +142,8 @@ def validar_metas(cuerpo: dict, objetivo: str, persona: dict,
         if nutriente_objetivo and operador != (">=" if objetivo in OBJETIVOS_MAX
                                                else "<="):
             return "operador inconsistente con el objetivo"
+        if nutriente in metas:
+            return f"meta duplicada para {nutriente}"
         valor_dia = valor * persona["peso_kg"] if base == "g_por_kg_peso" else valor
         normalizada, nuevos = clamps_de_meta(
             nutriente, operador, valor_dia, persona, requerimientos, config)

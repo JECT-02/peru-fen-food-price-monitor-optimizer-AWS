@@ -1,6 +1,6 @@
 import unittest
 
-from src.sisap_core import parsear_tabla
+from src.sisap_core import esquema_inesperado, parsear_tabla
 
 TABLA_PAPA = (
     "<table><tr class=encabezado><td>Producto</td>"
@@ -30,6 +30,17 @@ class PruebasParserSisap(unittest.TestCase):
     def test_celda_invalida_queda_nula(self):
         registros = parsear_tabla(TABLA_PAPA)
         self.assertIsNone(registros[2]["max"])
+
+
+    def test_esquema_inesperado_detecta_cambio_de_columnas(self):
+        self.assertFalse(esquema_inesperado(TABLA_PAPA))
+        self.assertTrue(esquema_inesperado(
+            "<table><tr class=encabezado><td>Producto</td>"
+            "<td class=numero>Otro Dato</td></tr></table>"))
+        self.assertTrue(esquema_inesperado(
+            "<table><tr class=contenido><td>Papa</td>"
+            "<td class=numero>4.50</td></tr></table>"))
+        self.assertFalse(esquema_inesperado("<p>sin resultados</p>"))
 
 
 if __name__ == "__main__":

@@ -143,6 +143,24 @@ export default function Dashboard() {
 
   const precios = datos?.precios ?? [];
   const sinDatos = !cargandoPrecios && !errorPrecios && precios.length === 0;
+  const seleccionActual = precios.find(
+    (precio) => precio.alimento === seleccionado
+  );
+  const sustitutosBaratos =
+    seleccionActual?.grupo && seleccionActual.precio_min !== null
+      ? precios
+          .filter(
+            (precio) =>
+              precio.alimento !== seleccionActual.alimento &&
+              precio.grupo === seleccionActual.grupo &&
+              precio.precio_min !== null &&
+              precio.precio_min < (seleccionActual.precio_min as number)
+          )
+          .sort(
+            (a, b) => (a.precio_min ?? 0) - (b.precio_min ?? 0)
+          )
+          .slice(0, 3)
+      : [];
 
   return (
     <main id="contenido" className="contenedor pagina">
@@ -247,6 +265,29 @@ export default function Dashboard() {
             onReintentar={() => setReintentoHistoria((valor) => valor + 1)}
           />
         </div>
+      )}
+
+      {!cargandoPrecios && seleccionActual && sustitutosBaratos.length > 0 && (
+        <section className="tarjeta" aria-label="Sustitutos baratos">
+          <h2>Sustitutos mas baratos de {seleccionActual.alimento}</h2>
+          <p className="texto-s texto-suave">
+            Alimentos del mismo grupo con precio minimo menor.
+          </p>
+          <ul className="lista-simple">
+            {sustitutosBaratos.map((sustituto) => (
+              <li key={sustituto.alimento}>
+                <button
+                  type="button"
+                  className="alimento-boton"
+                  onClick={() => setSeleccionado(sustituto.alimento)}
+                >
+                  {sustituto.alimento}
+                </button>{" "}
+                S/ {sustituto.precio_min?.toFixed(2)}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </main>
   );

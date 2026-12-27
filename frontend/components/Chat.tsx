@@ -13,6 +13,9 @@ export type PersonaTrigger = {
   peso_kg: number;
   estatura_cm: number;
   actividad: "sedentario" | "ligero" | "moderado" | "alto";
+  embarazo?: boolean;
+  lactancia?: boolean;
+  condiciones_medicas?: string[];
 };
 
 export type MetaTrigger = {

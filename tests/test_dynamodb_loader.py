@@ -101,5 +101,20 @@ class PruebasDynamodbLoader(unittest.TestCase):
                           "PRICE#Tomate", "HIST#Tomate"])
 
 
+    def test_varias_fechas_escribe_price_solo_para_la_ultima(self):
+        columnas = ("canonical_food_id", "fecha", "precio_min", "precio_max",
+                    "precio_mediana", "cambio_7d", "cambio_30d")
+        filas = [
+            ("Arroz", "2026-12-24", "4.00", "4.80", "4.40", "", ""),
+            ("Arroz", "2026-12-25", "4.20", "4.90", "4.50", "0.05", ""),
+        ]
+        _, tabla, _ = self.ejecutar(columnas, filas)
+        precios = [i for i in tabla.items if i["pk"].startswith("PRICE#")]
+        historia = [i for i in tabla.items if i["pk"].startswith("HIST#")]
+        self.assertEqual(len(precios), 1)
+        self.assertEqual(precios[0]["fecha"], "2026-12-25")
+        self.assertEqual(len(historia), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

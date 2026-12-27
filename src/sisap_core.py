@@ -105,6 +105,28 @@ def construir_cuerpo(mercado: str, fecha_texto: str) -> str:
     )
 
 
+def esquema_inesperado(html_respuesta: str) -> bool:
+    if not isinstance(html_respuesta, str) or not html_respuesta.strip():
+        return False
+    filas = PATRON_FILA.findall(html_respuesta)
+    if not filas:
+        return False
+    for atributos, contenido in filas:
+        if "encabezado" not in atributos:
+            continue
+        textos = [
+            quitar_tildes(celda["texto"].lower())
+            for celda in celdas_de(contenido) if celda["numero"]
+        ]
+        if any(
+            variable.replace("precio_", "") in texto
+            for variable in CLAVES_PRECIO
+            for texto in textos
+        ):
+            return False
+    return True
+
+
 def parsear_tabla(html_respuesta: str) -> list:
     registros = []
     columnas = []

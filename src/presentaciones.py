@@ -1,4 +1,7 @@
+import json
 import re
+import unicodedata
+from pathlib import Path
 
 PATRON_GRANEL = re.compile(r"\bx\s*kg\b", re.IGNORECASE)
 PATRON_MULTIPLICADOR = re.compile(
@@ -62,6 +65,35 @@ def extraer_unidades(texto: str) -> tuple:
     return None, None
 
 
+def _sin_tildes(texto: str) -> str:
+    separado = unicodedata.normalize("NFKD", texto or "")
+    limpio = "".join(c for c in separado if not unicodedata.combining(c))
+    return " ".join(limpio.lower().split())
+
+
+def cargar_factores() -> list:
+    base = Path(__file__).resolve().parent
+    for candidata in (base / "data" / "factores_conversion.json",
+                      base.parent / "data" / "factores_conversion.json"):
+        if candidata.is_file():
+            datos = json.loads(candidata.read_text(encoding="utf-8"))
+            return datos.get("productos", [])
+    return []
+
+
+def factor_conversion(nombre: str, tipo: str) -> dict | None:
+    normalizado = _sin_tildes(nombre)
+    for producto in cargar_factores():
+        if not any(_sin_tildes(termino) in normalizado
+                   for termino in producto.get("terminos", [])):
+            continue
+        if tipo == "atado" and producto.get("gramos_por_atado"):
+            return producto
+        if producto.get("gramos_por_unidad"):
+            return producto
+    return None
+
+
 def clasificar(nombre: str, presentacion: str) -> dict:
     texto = f"{nombre} {presentacion or ''}"
     peso, unidad = extraer_peso(texto)
@@ -86,6 +118,17 @@ def clasificar(nombre: str, presentacion: str) -> dict:
     if peso is not None and paquete is not None and tipo in ("peso_fijo", "paquete"):
         peso = round(peso * paquete, 3)
         tipo = "paquete"
+    if peso is None:
+        factor = factor_conversion(nombre, tipo)
+        if factor:
+            if tipo == "atado" and factor.get("gramos_por_atado"):
+                peso = factor["gramos_por_atado"] / 1000.0
+            else:
+                unidades = numero if numero else 1
+                if tipo == "indefinido":
+                    unidades = 1
+                peso = (unidades * factor["gramos_por_unidad"]) / 1000.0
+            unidad = "kg"
     return {
         "tipo": tipo,
         "peso": peso,

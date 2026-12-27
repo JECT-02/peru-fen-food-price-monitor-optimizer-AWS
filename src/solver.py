@@ -17,11 +17,8 @@ GRUPOS_VERDURA_DEFAULT = ("Hortalizas",)
 DIVERSIDAD_PROTEINA_DEFAULT = 2
 DIVERSIDAD_VERDURA_DEFAULT = 3
 
-PERFILES = {
-    "ahorro": {"proteina_piso": TOLERANCIA_BAJA, "proteinas_min": 2},
-    "balanceado": {"proteina_piso": TOLERANCIA_BAJA, "proteinas_min": 2},
-    "alta_proteina": {"proteina_piso": TOLERANCIA_ALTA, "proteinas_min": 3},
-}
+PROTEINA_PISO = TOLERANCIA_BAJA
+PROTEINAS_MIN = 2
 
 OBJETIVOS_MAX = {
     "max_proteina": "proteina",
@@ -82,7 +79,6 @@ def construir_base(alimentos, requerimientos, perfil, presupuesto,
     metas = metas or {}
     pisos_minimos = pisos_minimos or {}
     techos = techos or {}
-    pisos = PERFILES[perfil]
     problema = pulp.LpProblem("canasta", pulp.LpMinimize)
     x = {a["id"]: pulp.LpVariable(f"x_{a['id']}", lowBound=0) for a in alimentos}
     y = {a["id"]: pulp.LpVariable(f"y_{a['id']}", cat="Binary") for a in alimentos}
@@ -111,18 +107,22 @@ def construir_base(alimentos, requerimientos, perfil, presupuesto,
                                 valor)
                 problema += aporte <= techo
             else:
+                piso_banda = TOLERANCIA_BAJA * requerimientos[nutriente]
+                if (nutriente in ("carbohidrato", "grasa")
+                        and piso_minimo > 0):
+                    piso_banda = piso_minimo
                 problema += aporte <= valor
-                problema += aporte >= piso_minimo
+                problema += aporte >= max(piso_banda, piso_minimo)
         else:
             piso = TOLERANCIA_BAJA * requerimientos[nutriente]
             if nutriente == "proteina":
-                piso = pisos["proteina_piso"] * requerimientos[nutriente]
+                piso = PROTEINA_PISO * requerimientos[nutriente]
             problema += aporte >= max(piso, piso_minimo)
             problema += aporte <= TOLERANCIA_ALTA * requerimientos[nutriente]
 
     problema += pulp.lpSum(
         y[a["id"]] for a in alimentos if a["grupo"] in grupos_proteina
-    ) >= pisos["proteinas_min"]
+    ) >= PROTEINAS_MIN
     problema += pulp.lpSum(
         y[a["id"]] for a in alimentos if a["grupo"] in grupos_verdura
     ) >= DIVERSIDAD_VERDURA_DEFAULT

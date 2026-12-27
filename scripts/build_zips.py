@@ -25,6 +25,8 @@ MODULOS = {
     "silver": {"handler": "silver_lambda.py",
                "modulos": ["sisap_core.py", "entidades.py", "catalogo.py",
                            "presentaciones.py"],
+               "datos": [("data/factores_conversion.json",
+                          "data/factores_conversion.json")],
                "dependencias": ["polars==1.44.2"],
                "plataforma": PLATAFORMA_SOLVER},
     "dynamodb_loader": {"handler": "dynamodb_loader.py",

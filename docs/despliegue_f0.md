@@ -15,7 +15,7 @@ Comandos exactos en orden de ejecucion para las tareas de `tasks_fase2.md`. Cada
 terraform -chdir=infra plan
 ```
 
-Revision punto por punto del plan antes de aprobar: 1 bucket S3, 1 rol IAM + 1 politica, 2 log groups (retencion 14), 1 topico SNS + 1 suscripcion email, 1 Budget (10 USD), 2 Lambdas (arm64, python3.12), 4 schedules, 12 parametros SSM. Cero recursos que se deban reemplazar o destruir.
+Revision punto por punto del plan antes de aprobar: 4 buckets S3 (bronze, staging, athena-resultados, recetario) con bloqueo publico y cifrado, 1 objeto `recetario.json` en el bucket de recetario, roles y politicas IAM (scrapers, chat, planes, stepfunctions), 7 log groups (retencion 14), 1 topico SNS + 1 suscripcion email, 1 Budget (10 USD), 1 guardrail de Bedrock con su version, 7 Lambdas (arm64, python3.12: scraper-vtex, scraper-sisap, silver, dynamodb-loader, planes, chat, catalogo-loader), 2 schedules, 1 API Gateway HTTP, 1 workgroup Athena, 1 tabla DynamoDB y 12 parametros SSM. Cero recursos que se deban reemplazar o destruir.
 
 ## Paso 2. Apply (tarea 3, con visto bueno)
 
@@ -23,7 +23,7 @@ Revision punto por punto del plan antes de aprobar: 1 bucket S3, 1 rol IAM + 1 p
 terraform -chdir=infra apply
 ```
 
-Verificaciones posteriores: outputs (`bronze_bucket`, `sns_topic_arn`, `lambda_vtex`, `lambda_sisap`, `param_root`); confirmar el email de suscripcion SNS que llega a jhon.cruz.t@uni.pe (tarea 5); Budget visible en consola Billing (tarea 9).
+Verificaciones posteriores: outputs (`bronze_bucket`, `sns_topic_arn`, `lambda_vtex`, `lambda_sisap`, `param_root`, `api_endpoint`, `frontend_domain`, `guardrail_id`, `guardrail_version`); confirmar el email de suscripcion SNS que llega a jhon.cruz.t@uni.pe (tarea 5); Budget visible en consola Billing (tarea 9); confirmar que `s3://fen-monitor-dev-recetario/recetario.json` existe.
 
 ## Paso 3. Lambdas (tareas 6-8)
 
@@ -36,7 +36,7 @@ Verificaciones: `aws lambda get-function --function-name fen-monitor-dev-scraper
 
 ## Paso 3b. Lakehouse Athena (orden de ejecucion)
 
-Ejecutar en la consola o CLI de Athena (`aws athena start-query-execution` con el workgroup `fen-monitor-dev-athena`), reemplazando `REEMPLAZAR-BUCKET-STAGING` por `fen-monitor-dev-staging` y sustituyendo `MSCK REPAIR` por `ALTER TABLE ... ADD PARTITION` si el catalogo no detecta particiones:
+Ejecutar en la consola o CLI de Athena (`aws athena start-query-execution` con el workgroup `fen-monitor-dev`), reemplazando `REEMPLAZAR-BUCKET-STAGING` por `fen-monitor-dev-staging`. El `MSCK REPAIR TABLE` de staging lo ejecuta el pipeline en cada corrida antes de los `MERGE` (`RepararStagingPrecios` y `RepararStagingMayorista` en `infra/stepfunctions.asl.json`); solo hace falta el `ALTER TABLE ... ADD PARTITION` manual si el catalogo no detecta particiones en la primera carga:
 
 1. `sql/silver_ddl.sql` (tablas Iceberg `silver_precios` y `silver_mayorista`)
 2. `sql/gold_ddl.sql` (tabla Iceberg `gold_metricas_diarias`)
@@ -45,7 +45,7 @@ Ejecutar en la consola o CLI de Athena (`aws athena start-query-execution` con e
 
 Los pasos `MERGE` (`sql/silver_merge.sql` y `sql/silver_merge_mayorista.sql`), `DELETE`/`INSERT` de Gold (`sql/gold_limpieza.sql`, `sql/gold.sql`) y la consulta de carga (`sql/carga_dynamodb.sql`) no se ejecutan manualmente: los dispara Step Functions en cada corrida (`infra/stepfunctions.asl.json` inyecta el SQL via `templatefile`).
 
-Posterior a la primera corrida: invocar `fen-monitor-dev-catalogo-loader` con el evento `{"catalogo": <contenido de data/catalogo_nutricional.json>, "tabla": "fen-monitor-dev-precios"}`; solo carga `NUTRI#` (los requerimientos viven en configuracion versionada, no en DynamoDB).
+Posterior a la primera corrida: invocar `fen-monitor-dev-catalogo-loader` con el evento `{"catalogo": <contenido de data/catalogo_nutricional.json>, "tabla": "fen-monitor-dev-precios"}`; solo carga `NUTRI#` (los requerimientos viven en configuracion versionada, no en DynamoDB). El recetario `data/recetario.json` lo sube Terraform al bucket `recetario`; no hay paso manual de S3.
 
 ## Paso 3c. Frontend en Amplify
 
@@ -75,6 +75,10 @@ Los schedules quedan activos tras el apply. Registro diario en `docs/bitacora.md
 ```
 
 Metrica de cierre: tasa de exito acumulada >= 90% o activacion de Plan B (tarea 21).
+
+## Despliegue continuo
+
+El workflow `.github/workflows/ci.yml` ejecuta tests, `terraform fmt -check`, `terraform validate` y el build del frontend. El workflow `.github/workflows/deploy.yml` (dispacho manual) empaqueta las Lambdas y corre `terraform plan` y `apply` con `-var-file=terraform.<ambiente>.tfvars`; requiere el secreto `AWS_DEPLOY_ROLE_ARN` y la variable `AWS_REGION`, y un archivo `infra/terraform.prod.tfvars` para `prod`. El despliegue de `prod` solo se ejecuta cuando el gate de F4 lo autorice.
 
 ## Rollback
 

@@ -1,0 +1,38 @@
+{
+  "estado": "propuesto",
+  "fuente": "Pesos tipicos de referencia para productos vendidos por unidad o atado; pendiente de verificacion en F0 contra etiquetas y fichas de proveedor",
+  "productos": [
+    {
+      "terminos": ["huevo", "huevos"],
+      "gramos_por_unidad": 60
+    },
+    {
+      "terminos": ["pan frances", "pan de molde", "pan"],
+      "gramos_por_unidad": 50
+    },
+    {
+      "terminos": ["lechuga"],
+      "gramos_por_unidad": 400,
+      "gramos_por_atado": 400
+    },
+    {
+      "terminos": ["choclo"],
+      "gramos_por_unidad": 250
+    },
+    {
+      "terminos": ["apio"],
+      "gramos_por_unidad": 300,
+      "gramos_por_atado": 300
+    },
+    {
+      "terminos": ["beterraga"],
+      "gramos_por_unidad": 400,
+      "gramos_por_atado": 400
+    },
+    {
+      "terminos": ["ajo"],
+      "gramos_por_unidad": 30,
+      "gramos_por_atado": 300
+    }
+  ]
+}

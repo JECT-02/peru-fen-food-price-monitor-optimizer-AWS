@@ -59,9 +59,18 @@ def normalizar_vtex(entrada: dict, tienda: str) -> list:
                 "presentacion": item.get("name"),
                 "sku": item.get("referenceCode"),
                 "ean": item.get("ean"),
-                "disponible": oferta.get("Availablity") == "available",
+                "disponible": es_disponible(oferta),
             })
     return registros
+
+
+def es_disponible(oferta: dict) -> bool:
+    available = oferta.get("Available")
+    if isinstance(available, bool):
+        return available
+    if isinstance(available, str):
+        return available.lower() == "available"
+    return oferta.get("Availablity") == "available"
 
 
 def precio_por_medida(presentacion: dict, precio: float) -> tuple:
@@ -239,15 +248,20 @@ def fecha_de_particion(llave: str):
     return date(anio, mes, dia)
 
 
-def leer_historial(s3, staging: str, prefijo: str, hoy: date,
+def leer_historial(s3, staging: str, carpeta: str, fuente: str, hoy: date,
                    dias: int) -> list:
     limite = hoy - timedelta(days=dias)
+    prefijo_carpeta = f"{carpeta}/"
+    prefijo_archivo = f"{fuente}-"
     paginador = s3.get_paginator("list_objects_v2")
     registros = []
-    for pagina in paginador.paginate(Bucket=staging, Prefix=prefijo):
+    for pagina in paginador.paginate(Bucket=staging, Prefix=prefijo_carpeta):
         for objeto in pagina.get("Contents", []):
             llave = objeto["Key"]
-            if not llave.startswith(prefijo) or not llave.endswith(".parquet"):
+            nombre = llave.rsplit("/", 1)[-1]
+            if (not llave.startswith(prefijo_carpeta)
+                    or not nombre.startswith(prefijo_archivo)
+                    or not llave.endswith(".parquet")):
                 continue
             fecha = fecha_de_particion(llave)
             if fecha is None or fecha >= hoy or fecha < limite:
@@ -294,7 +308,7 @@ def handler(evento, contexto) -> dict:
             carpeta_fuente = ("staging" if fuente.startswith("vtex")
                               else "staging_mayorista")
             historial_por_fuente[fuente] = leer_historial(
-                s3, staging, f"{carpeta_fuente}/{fuente}/", hoy, ventana)
+                s3, staging, carpeta_fuente, fuente, hoy, ventana)
         historial = historial_por_fuente[fuente]
         if fuente.startswith("vtex"):
             tienda = fuente.replace("vtex-", "")
@@ -329,7 +343,7 @@ def handler(evento, contexto) -> dict:
             cuerpo_validos = parquet_en_memoria(validos)
             s3.put_object(
                 Bucket=staging,
-                Key=(f"{carpeta}/{fuente}/{particion}/"
+                Key=(f"{carpeta}/{particion}/{fuente}-"
                      f"{hashlib.sha256(cuerpo_validos).hexdigest()}.parquet"),
                 Body=cuerpo_validos,
             )
@@ -359,11 +373,19 @@ def registrar_freshness(s3, config: dict, fuente: str) -> None:
     tabla_nombre = config.get("DYNAMODB_TABLE")
     if not tabla_nombre:
         return
-    fecha = datetime.now(timezone.utc).date().isoformat()
+    ahora = datetime.now(timezone.utc)
+    fecha = ahora.date().isoformat()
     dynamodb = boto3.resource("dynamodb")
-    dynamodb.Table(tabla_nombre).put_item(Item={
+    tabla = dynamodb.Table(tabla_nombre)
+    tabla.put_item(Item={
         "pk": f"META#freshness#{fuente}",
         "fecha": fecha,
+        "expires_at": int(time.time()) + 48 * 3600,
+    })
+    tabla.put_item(Item={
+        "pk": "META#version",
+        "fecha": "actual",
+        "version": ahora.isoformat(),
         "expires_at": int(time.time()) + 48 * 3600,
     })
 

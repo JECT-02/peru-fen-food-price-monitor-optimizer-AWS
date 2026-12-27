@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import boto3
 import httpx
 
-from src.sisap_core import construir_cuerpo, parsear_tabla
+from src.sisap_core import construir_cuerpo, esquema_inesperado, parsear_tabla
 
 LIMA = ZoneInfo("America/Lima")
 
@@ -87,6 +87,13 @@ def procesar(config: dict) -> dict:
                 resumen["fallos"] += 1
                 print(json.dumps({"evento": "fallo_sisap", "mercado": mercado,
                                   "error": error}))
+                continue
+            if esquema_inesperado(respuesta.text):
+                publicar_alerta(
+                    "sisap", {"esquema_inesperado": True,
+                              "mercado": mercado, "fecha": fecha_texto},
+                    config)
+                resumen["fallos"] += 1
                 continue
             registros = parsear_tabla(respuesta.text)
             if not registros:
