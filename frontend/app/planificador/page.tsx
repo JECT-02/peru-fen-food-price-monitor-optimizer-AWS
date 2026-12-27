@@ -1,0 +1,766 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+
+import Alternativas from "../../components/Alternativas";
+import AvisoDatos from "../../components/AvisoDatos";
+import CanastaVista, { type PlanCanasta } from "../../components/CanastaVista";
+import Chat, {
+  type MensajeChat,
+  type Revision,
+  type Trigger,
+} from "../../components/Chat";
+import Confirmacion from "../../components/Confirmacion";
+import MenuSemanal from "../../components/MenuSemanal";
+import MosaicoObjetivos from "../../components/MosaicoObjetivos";
+
+const API = process.env.NEXT_PUBLIC_API_URL ?? "";
+
+const PESTANAS = [
+  { id: "canasta", etiqueta: "Canasta" },
+  { id: "menu", etiqueta: "Menu" },
+  { id: "alternativas", etiqueta: "Alternativas" },
+] as const;
+
+type Pestana = (typeof PESTANAS)[number]["id"];
+
+type RespuestaChat = {
+  respuesta?: string;
+  trigger?: Trigger | null;
+  revision?: Revision | null;
+  turnos?: number;
+  estado?: { mensajes?: MensajeChat[] };
+  error?: string;
+};
+
+type ResultadoSolicitud = {
+  ok: boolean;
+  datos?: PlanCanasta;
+  error?: string;
+};
+
+const OBJETIVOS_ETIQUETA: Record<string, string> = {
+  min_costo: "Ahorrar (minimo costo)",
+  max_proteina: "Mas proteina",
+  max_hierro: "Mas hierro",
+  max_calcio: "Mas calcio",
+  max_vitamina_a: "Mas vitamina A",
+  max_vitamina_c: "Mas vitamina C",
+  min_carbohidrato: "Menos carbohidratos",
+  min_grasa: "Menos grasa",
+};
+
+const NUTRIENTES_UNIDAD: Record<string, string> = {
+  kcal: "kcal/dia",
+  proteina: "g/dia",
+  grasa: "g/dia",
+  carbohidrato: "g/dia",
+  hierro: "mg/dia",
+  calcio: "mg/dia",
+  vitamina_a: "mcg/dia",
+  vitamina_c: "mg/dia",
+};
+
+async function leerJson(respuesta: Response): Promise<unknown> {
+  try {
+    return await respuesta.json();
+  } catch {
+    return null;
+  }
+}
+
+function quitarDelimitador(contenido: string): string {
+  const coincidencia = contenido.match(
+    /^<mensaje_usuario>([\s\S]*)<\/mensaje_usuario>$/
+  );
+  return coincidencia ? coincidencia[1] : contenido;
+}
+
+function contextoDelPlan(plan: PlanCanasta): Record<string, unknown> | null {
+  const alimentos = (plan.alimentos ?? []).map((alimento) => ({
+    nombre: alimento.nombre,
+    gramos: alimento.gramos,
+    costo: alimento.costo,
+    kcal_aporte: alimento.kcal_aporte,
+  }));
+  const menu = plan.menu ?? null;
+  const completo: Record<string, unknown> = {
+    estado: plan.estado,
+    objetivo: plan.objetivo,
+    costo_alimentos: plan.costo_alimentos,
+    costo_total: plan.costo_total,
+    rango_costo: plan.rango_costo,
+    nutrientes: plan.nutrientes,
+    alimentos,
+    menu,
+  };
+  try {
+    if (JSON.stringify(completo).length <= 15000) {
+      return completo;
+    }
+    if (menu && Array.isArray(menu.dias)) {
+      const menuReducido = { ...menu, dias: menu.dias.slice(0, 2) };
+      const conMenuReducido = { ...completo, menu: menuReducido };
+      if (JSON.stringify(conMenuReducido).length <= 15000) {
+        return conMenuReducido;
+      }
+    }
+    const sinMenu = {
+      estado: plan.estado,
+      objetivo: plan.objetivo,
+      costo_alimentos: plan.costo_alimentos,
+      costo_total: plan.costo_total,
+      nutrientes: plan.nutrientes,
+      alimentos,
+    };
+    if (JSON.stringify(sinMenu).length <= 15000) {
+      return sinMenu;
+    }
+    return {
+      estado: plan.estado,
+      objetivo: plan.objetivo,
+      nutrientes: plan.nutrientes,
+      alimentos: alimentos.slice(0, 30),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function esInfactible(plan: PlanCanasta): boolean {
+  return !plan.estado.startsWith("optimo");
+}
+
+export default function Planificador() {
+  const [mensajes, setMensajes] = useState<MensajeChat[]>([]);
+  const [turnos, setTurnos] = useState(0);
+  const [enviandoChat, setEnviandoChat] = useState(false);
+  const [errorChat, setErrorChat] = useState<string | null>(null);
+  const [avisoChat, setAvisoChat] = useState<string | null>(null);
+
+  const [revisando, setRevisando] = useState(false);
+  const [errorRevision, setErrorRevision] = useState<string | null>(null);
+  const [triggerActivo, setTriggerActivo] = useState<Trigger | null>(null);
+  const [revision, setRevision] = useState<Revision | null>(null);
+  const [nota, setNota] = useState("");
+  const [triggerEdicion, setTriggerEdicion] = useState<Trigger | null>(null);
+  const [edicionId, setEdicionId] = useState(0);
+
+  const [plan, setPlan] = useState<PlanCanasta | null>(null);
+  const [triggerPlan, setTriggerPlan] = useState<Trigger | null>(null);
+  const [notaPlan, setNotaPlan] = useState("");
+  const [versionPrecios, setVersionPrecios] = useState<string | null>(null);
+  const [enviandoPlan, setEnviandoPlan] = useState(false);
+  const [errorPlan, setErrorPlan] = useState<string | null>(null);
+  const [errorResultado, setErrorResultado] = useState<string | null>(null);
+  const [pestana, setPestana] = useState<Pestana>("canasta");
+  const [cargandoAlternativa, setCargandoAlternativa] = useState<number | null>(
+    null
+  );
+  const [reintentandoNarrativa, setReintentandoNarrativa] = useState(false);
+
+  useEffect(() => {
+    let activo = true;
+    fetch(`${API}/precios`)
+      .then(async (respuesta) => {
+        if (!respuesta.ok) {
+          return null;
+        }
+        return (await respuesta.json()) as { version_datos?: string | null };
+      })
+      .then((datos) => {
+        if (activo && datos?.version_datos) {
+          setVersionPrecios(datos.version_datos);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      activo = false;
+    };
+  }, []);
+
+  const revisarTrigger = useCallback(async (trigger: Trigger) => {
+    setRevisando(true);
+    setErrorRevision(null);
+    setRevision(null);
+    setTriggerActivo(trigger);
+    setErrorPlan(null);
+    try {
+      const respuesta = await fetch(`${API}/planes`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...trigger, solo_revision: true }),
+      });
+      const datos = await leerJson(respuesta);
+      if (!datos || (respuesta.status !== 400 && !respuesta.ok)) {
+        throw new Error("respuesta no valida");
+      }
+      setRevision(datos as Revision);
+    } catch {
+      setTriggerActivo(null);
+      setRevision(null);
+      setErrorRevision(
+        "No fue posible revisar los datos con el servidor. Intenta de nuevo."
+      );
+    } finally {
+      setRevisando(false);
+    }
+  }, []);
+
+  const resolverVersionPrecios = useCallback(async (): Promise<string | null> => {
+    if (versionPrecios) {
+      return versionPrecios;
+    }
+    try {
+      const respuesta = await fetch(`${API}/precios`);
+      if (!respuesta.ok) {
+        return null;
+      }
+      const datos = (await respuesta.json()) as { version_datos?: string | null };
+      const version = datos.version_datos ?? null;
+      if (version) {
+        setVersionPrecios(version);
+      }
+      return version;
+    } catch {
+      return null;
+    }
+  }, [versionPrecios]);
+
+  const solicitarPlan = useCallback(
+    async (
+      trigger: Trigger,
+      extras: Record<string, unknown>
+    ): Promise<ResultadoSolicitud> => {
+      try {
+        const version = await resolverVersionPrecios();
+        const cuerpo: Record<string, unknown> = {
+          ...trigger,
+          ...extras,
+          ...(version ? { version_precios: version } : {}),
+        };
+        const respuesta = await fetch(`${API}/planes`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(cuerpo),
+        });
+        const datos = await leerJson(respuesta);
+        if (respuesta.status === 429) {
+          return {
+            ok: false,
+            error:
+              "Se agoto el cupo diario de planes. Intenta de nuevo manana.",
+          };
+        }
+        if (respuesta.status === 400) {
+          const detalle =
+            datos && typeof datos === "object"
+              ? (datos as { motivo?: string; mensaje?: string; error?: string })
+              : null;
+          return {
+            ok: false,
+            error:
+              detalle?.motivo ??
+              detalle?.mensaje ??
+              "El servidor rechazo los datos del plan.",
+          };
+        }
+        if (!respuesta.ok || !datos || typeof datos !== "object") {
+          return {
+            ok: false,
+            error: "No fue posible generar el plan. Intenta de nuevo.",
+          };
+        }
+        return { ok: true, datos: datos as PlanCanasta };
+      } catch {
+        return {
+          ok: false,
+          error:
+            "No fue posible conectar con el servidor. Revisa tu conexion e intenta de nuevo.",
+        };
+      }
+    },
+    [resolverVersionPrecios]
+  );
+
+  const enviarMensaje = useCallback(
+    async (texto: string): Promise<boolean> => {
+      setErrorChat(null);
+      setAvisoChat(null);
+      setEnviandoChat(true);
+      try {
+        const contexto = plan ? contextoDelPlan(plan) : null;
+        const cuerpo: Record<string, unknown> = {
+          mensaje: texto,
+          estado: { mensajes },
+        };
+        if (contexto) {
+          cuerpo.contexto_plan = contexto;
+        }
+        const respuesta = await fetch(`${API}/conversacion`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(cuerpo),
+        });
+        const datos = (await leerJson(respuesta)) as RespuestaChat | null;
+        if (respuesta.status === 429) {
+          setErrorChat(
+            "Se alcanzo el limite de mensajes de esta conversacion o el cupo diario. Recarga la pagina para iniciar una conversacion nueva; tus datos no se guardan."
+          );
+          return true;
+        }
+        if (!respuesta.ok || !datos) {
+          setErrorChat(
+            "No fue posible obtener respuesta del asistente. Intenta de nuevo."
+          );
+          return false;
+        }
+        const mensajesServidor = Array.isArray(datos.estado?.mensajes)
+          ? datos.estado.mensajes
+          : null;
+        if (mensajesServidor && mensajesServidor.length > 0) {
+          setMensajes(mensajesServidor);
+        } else if (mensajesServidor) {
+          setMensajes([]);
+          if (datos.respuesta) {
+            setAvisoChat(datos.respuesta);
+          }
+        } else {
+          setMensajes((previos) => [
+            ...previos,
+            { role: "user", content: texto },
+            { role: "assistant", content: datos.respuesta ?? "" },
+          ]);
+        }
+        if (typeof datos.turnos === "number") {
+          setTurnos(datos.turnos);
+        } else if (mensajesServidor) {
+          setTurnos(
+            mensajesServidor.filter((mensaje) => mensaje.role === "user")
+              .length
+          );
+        }
+        if (datos.trigger && typeof datos.trigger === "object") {
+          void revisarTrigger(datos.trigger);
+        } else if (datos.revision && datos.revision.estado !== "valido") {
+          setAvisoChat(
+            datos.revision.motivo ??
+              "El asistente no pudo preparar un plan valido con esos datos. Ajusta la informacion en la conversacion."
+          );
+        }
+        return true;
+      } catch {
+        setErrorChat(
+          "No fue posible conectar con el asistente. Revisa tu conexion e intenta de nuevo."
+        );
+        return false;
+      } finally {
+        setEnviandoChat(false);
+      }
+    },
+    [mensajes, plan, revisarTrigger]
+  );
+
+  const optimizar = useCallback(async () => {
+    if (!triggerActivo || enviandoPlan) {
+      return;
+    }
+    setEnviandoPlan(true);
+    setErrorPlan(null);
+    setErrorResultado(null);
+    const resultado = await solicitarPlan(triggerActivo, {
+      nota_redaccion: nota,
+    });
+    setEnviandoPlan(false);
+    if (!resultado.ok || !resultado.datos) {
+      setErrorPlan(resultado.error ?? "No fue posible generar el plan.");
+      return;
+    }
+    setPlan(resultado.datos);
+    setTriggerPlan(triggerActivo);
+    setNotaPlan(nota);
+    setPestana("canasta");
+    setTriggerActivo(null);
+    setRevision(null);
+    setNota("");
+  }, [enviandoPlan, nota, solicitarPlan, triggerActivo]);
+
+  function volverAEditar() {
+    if (triggerActivo) {
+      setTriggerEdicion(triggerActivo);
+      setEdicionId((valor) => valor + 1);
+    }
+    setTriggerActivo(null);
+    setRevision(null);
+    setErrorPlan(null);
+    setErrorRevision(null);
+  }
+
+  function editarDesdePlan() {
+    if (triggerPlan) {
+      setTriggerEdicion(triggerPlan);
+      setEdicionId((valor) => valor + 1);
+      setNota(notaPlan);
+    }
+    setErrorResultado(null);
+  }
+
+  async function usarAlternativa(indice: number) {
+    if (
+      !triggerPlan ||
+      cargandoAlternativa !== null ||
+      reintentandoNarrativa
+    ) {
+      return;
+    }
+    setCargandoAlternativa(indice);
+    setErrorResultado(null);
+    const resultado = await solicitarPlan(triggerPlan, {
+      narrar_alternativa: indice,
+      nota_redaccion: notaPlan,
+    });
+    setCargandoAlternativa(null);
+    if (!resultado.ok || !resultado.datos) {
+      setErrorResultado(
+        resultado.error ?? "No fue posible preparar esa canasta."
+      );
+      return;
+    }
+    setPlan(resultado.datos);
+    setPestana("canasta");
+  }
+
+  async function reintentarNarrativa() {
+    if (
+      !triggerPlan ||
+      !plan ||
+      cargandoAlternativa !== null ||
+      reintentandoNarrativa
+    ) {
+      return;
+    }
+    setReintentandoNarrativa(true);
+    setErrorResultado(null);
+    const resultado = await solicitarPlan(triggerPlan, {
+      nota_redaccion: notaPlan,
+      reintentar_narrativa: true,
+      narrar_alternativa: plan.narrada ?? 0,
+    });
+    setReintentandoNarrativa(false);
+    if (!resultado.ok || !resultado.datos) {
+      setErrorResultado(
+        resultado.error ?? "No fue posible reintentar la narrativa."
+      );
+      return;
+    }
+    setPlan(resultado.datos);
+  }
+
+  function manejarTecladoPestanas(
+    evento: React.KeyboardEvent<HTMLDivElement>
+  ) {
+    const indiceActual = PESTANAS.findIndex(
+      (pestanaActual) => pestanaActual.id === pestana
+    );
+    let indiceNuevo = indiceActual;
+    if (evento.key === "ArrowRight") {
+      indiceNuevo = (indiceActual + 1) % PESTANAS.length;
+    } else if (evento.key === "ArrowLeft") {
+      indiceNuevo =
+        (indiceActual - 1 + PESTANAS.length) % PESTANAS.length;
+    } else if (evento.key === "Home") {
+      indiceNuevo = 0;
+    } else if (evento.key === "End") {
+      indiceNuevo = PESTANAS.length - 1;
+    } else {
+      return;
+    }
+    evento.preventDefault();
+    const nueva = PESTANAS[indiceNuevo].id;
+    setPestana(nueva);
+    const boton = document.getElementById(`pestana-${nueva}`);
+    if (boton) {
+      boton.focus();
+    }
+  }
+
+  const mensajesVisibles = mensajes.map((mensaje) =>
+    mensaje.role === "user"
+      ? { ...mensaje, content: quitarDelimitador(mensaje.content) }
+      : mensaje
+  );
+
+  const confirmaTrigger =
+    triggerActivo && revision && revision.estado === "valido";
+  const rechazoTrigger =
+    triggerActivo && revision && revision.estado !== "valido";
+  const infactible = plan ? esInfactible(plan) : false;
+  const accionesPlanOcupadas =
+    cargandoAlternativa !== null || reintentandoNarrativa;
+
+  return (
+    <main id="contenido" className="contenedor pagina">
+      <div className="cabecera-pagina">
+        <div className="cabecera-pagina-texto">
+          <p className="sobrelinea">Planificador</p>
+          <h1>Arma tu canasta semanal</h1>
+          <p className="texto-suave">
+            Elige un objetivo o conversa con el asistente. El optimizador
+            calcula la canasta; el asistente solo conversa contigo.
+          </p>
+        </div>
+        <Link className="boton boton-secundario" href="/">
+          Ver precios de Lima
+        </Link>
+      </div>
+
+      {errorRevision && (
+        <div className="aviso aviso-error" role="alert">
+          <p>{errorRevision}</p>
+        </div>
+      )}
+
+      <MosaicoObjetivos
+        onRevisar={(trigger) => void revisarTrigger(trigger)}
+        deshabilitado={revisando || enviandoPlan}
+        triggerEdicion={triggerEdicion}
+        edicionId={edicionId}
+      />
+
+      {revisando && (
+        <div
+          className="tarjeta esqueleto"
+          aria-busy="true"
+          role="status"
+          aria-live="polite"
+        >
+          <p className="sr-only">Revisando los datos con el servidor...</p>
+          <div
+            className="esqueleto-linea esqueleto-linea-corta"
+            aria-hidden="true"
+          />
+          <div
+            className="esqueleto-linea esqueleto-linea-media"
+            aria-hidden="true"
+          />
+          <div className="esqueleto-bloque" aria-hidden="true" />
+        </div>
+      )}
+
+      {!revisando && confirmaTrigger && triggerActivo && revision && (
+        <Confirmacion
+          trigger={triggerActivo}
+          revision={revision}
+          nota={nota}
+          onNota={setNota}
+          onConfirmar={() => void optimizar()}
+          onVolver={volverAEditar}
+          enviando={enviandoPlan}
+          error={errorPlan}
+        />
+      )}
+
+      {!revisando && rechazoTrigger && revision && (
+        <section className="tarjeta" aria-label="Revision rechazada">
+          <div className="aviso aviso-error" role="alert">
+            <h2>No es posible optimizar con estos datos</h2>
+            <p>
+              {revision.motivo ??
+                "El validador rechazo los datos declarados."}
+            </p>
+          </div>
+          <div className="acciones">
+            <button
+              type="button"
+              className="boton boton-secundario"
+              onClick={volverAEditar}
+            >
+              Volver a editar
+            </button>
+          </div>
+        </section>
+      )}
+
+      {enviandoPlan && (
+        <div
+          className="tarjeta esqueleto"
+          aria-busy="true"
+          role="status"
+          aria-live="polite"
+        >
+          <p className="sr-only">
+            Optimizando la canasta y redactando el menu...
+          </p>
+          <div
+            className="esqueleto-linea esqueleto-linea-corta"
+            aria-hidden="true"
+          />
+          <div className="esqueleto-bloque" aria-hidden="true" />
+          <div className="esqueleto-bloque" aria-hidden="true" />
+        </div>
+      )}
+
+      <Chat
+        mensajes={mensajesVisibles}
+        turnos={turnos}
+        enviando={enviandoChat}
+        error={errorChat}
+        onEnviar={enviarMensaje}
+      />
+
+      {avisoChat && (
+        <div className="aviso aviso-advertencia" role="alert">
+          <p>{avisoChat}</p>
+        </div>
+      )}
+
+      {plan && !enviandoPlan && (
+        <section className="panel-resultado" aria-label="Resultado del plan">
+          <div className="tarjeta">
+            <div className="seccion-encabezado">
+              <p className="sobrelinea">Resultado</p>
+              <h2>Tu plan semanal</h2>
+              {plan.objetivo && (
+                <p className="texto-s texto-suave">
+                  Objetivo:{" "}
+                  {OBJETIVOS_ETIQUETA[plan.objetivo] ?? plan.objetivo}
+                </p>
+              )}
+            </div>
+
+            {(plan.aviso_datos ||
+              (typeof plan.edad_datos === "number" &&
+                plan.edad_datos > 1)) && (
+              <AvisoDatos
+                edadDias={plan.edad_datos}
+                texto={plan.aviso_datos ?? undefined}
+              />
+            )}
+
+            {infactible ? (
+              <div className="panel-resultado">
+                <div className="aviso aviso-advertencia" role="alert">
+                  <h3>Sin canasta factible con estas metas</h3>
+                  <p>
+                    {plan.mensaje ??
+                      "El optimizador no encontro una canasta que cumpla las metas y el presupuesto."}
+                  </p>
+                  {plan.conflicto && (
+                    <ul className="lista-simple">
+                      {plan.conflicto.objetivo && (
+                        <li>
+                          Objetivo:{" "}
+                          {OBJETIVOS_ETIQUETA[plan.conflicto.objetivo] ??
+                            plan.conflicto.objetivo}
+                        </li>
+                      )}
+                      {typeof plan.conflicto.presupuesto === "number" && (
+                        <li>
+                          Presupuesto evaluado: S/{" "}
+                          {plan.conflicto.presupuesto.toFixed(2)}
+                        </li>
+                      )}
+                      {plan.conflicto.metas &&
+                        typeof plan.conflicto.metas === "object" && (
+                          <li>
+                            Metas declaradas:{" "}
+                            {Object.entries(
+                              plan.conflicto.metas as Record<
+                                string,
+                                { operador?: string; valor_dia?: number }
+                              >
+                            )
+                              .map(
+                                ([nutriente, meta]) =>
+                                  `${nutriente} ${meta.operador ?? ""} ${
+                                    meta.valor_dia ?? ""
+                                  } ${NUTRIENTES_UNIDAD[nutriente] ?? ""}`
+                              )
+                              .join("; ")}
+                          </li>
+                        )}
+                    </ul>
+                  )}
+                  <p>
+                    Ajusta el objetivo, las metas o el presupuesto en la
+                    conversacion o desde el formulario.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <>
+                {errorResultado && (
+                  <div className="aviso aviso-error" role="alert">
+                    <p>{errorResultado}</p>
+                  </div>
+                )}
+                <div
+                  className="pestanas"
+                  role="tablist"
+                  aria-label="Vistas del plan"
+                  onKeyDown={manejarTecladoPestanas}
+                >
+                  {PESTANAS.map((opcion) => (
+                    <button
+                      key={opcion.id}
+                      type="button"
+                      role="tab"
+                      id={`pestana-${opcion.id}`}
+                      className="pestana"
+                      aria-selected={pestana === opcion.id}
+                      aria-controls={`panel-${opcion.id}`}
+                      tabIndex={pestana === opcion.id ? 0 : -1}
+                      onClick={() => setPestana(opcion.id)}
+                      disabled={accionesPlanOcupadas && pestana !== opcion.id}
+                    >
+                      {opcion.etiqueta}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+
+          {!infactible && (
+            <div
+              role="tabpanel"
+              id={`panel-${pestana}`}
+              aria-labelledby={`pestana-${pestana}`}
+              tabIndex={0}
+              className="panel-resultado"
+            >
+              {pestana === "canasta" && <CanastaVista plan={plan} />}
+              {pestana === "menu" && (
+                <MenuSemanal
+                  menu={plan.menu}
+                  onReintentarNarrativa={() => void reintentarNarrativa()}
+                  reintentando={reintentandoNarrativa}
+                />
+              )}
+              {pestana === "alternativas" && (
+                <Alternativas
+                  plan={plan}
+                  onUsar={(indice) => void usarAlternativa(indice)}
+                  cargando={cargandoAlternativa !== null}
+                  indiceCargando={cargandoAlternativa}
+                />
+              )}
+            </div>
+          )}
+
+          <div className="acciones">
+            <button
+              type="button"
+              className="boton boton-secundario"
+              onClick={editarDesdePlan}
+              disabled={accionesPlanOcupadas}
+            >
+              Ajustar datos
+            </button>
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}

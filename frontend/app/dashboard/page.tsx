@@ -1,160 +1,253 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+
+import AvisoDatos from "../../components/AvisoDatos";
+import GraficoEvolucion, {
+  type DatosHistoria,
+} from "../../components/GraficoEvolucion";
+import TablaPrecios, {
+  type DatosPrecios,
+  type Precio,
+} from "../../components/TablaPrecios";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 
-type Precio = {
-  alimento: string;
-  grupo: string | null;
-  precio_min: number | null;
-  precio_max: number | null;
-  precio_mediana: number | null;
-  cambio_7d: number | null;
-  fecha: string;
-  fuente: string;
-};
+type Granularidad = "dia" | "mes" | "anio";
 
-type DatosPrecios = {
-  version_datos: string | null;
-  edad_datos_dias: number | null;
-  precios: Precio[];
-};
+const GRANULARIDADES: {
+  id: Granularidad;
+  etiqueta: string;
+  dias: number;
+  ayuda: string;
+}[] = [
+  { id: "dia", etiqueta: "Dia", dias: 7, ayuda: "Ultimos 7 dias" },
+  { id: "mes", etiqueta: "Mes", dias: 30, ayuda: "Ultimos 30 dias" },
+  { id: "anio", etiqueta: "Anio", dias: 365, ayuda: "Ultimos 365 dias" },
+];
 
-export default function Dashboard() {
-  const [datos, setDatos] = useState<DatosPrecios | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let activo = true;
-    async function cargar() {
-      try {
-        const respuesta = await fetch(`${API}/precios`);
-        if (!activo) return;
-        setDatos(await respuesta.json());
-      } catch {
-        if (activo) setError("No fue posible cargar los precios.");
-      }
-    }
-    cargar();
-    return () => {
-      activo = false;
-    };
-  }, []);
-
-  const precios = datos?.precios ?? [];
-  const masCaros = [...precios]
-    .sort((a, b) => (b.precio_min ?? 0) - (a.precio_min ?? 0))
-    .slice(0, 10);
-  const sustitutos = sustitutosPorGrupo(precios);
-  const alzas = [...precios]
-    .filter((p) => p.cambio_7d !== null && p.cambio_7d !== undefined)
-    .sort((a, b) => (b.cambio_7d ?? 0) - (a.cambio_7d ?? 0))
-    .slice(0, 5);
-
+function diasDe(granularidad: Granularidad): number {
   return (
-    <main>
-      <h1>Precios de la canasta (Lima)</h1>
-      <p>
-        <a href="/">Ir al planificador</a>
-      </p>
-      <p>
-        {datos === null && !error && "Cargando precios..."}
-        {error}
-        {datos && datos.version_datos
-          ? `Precios del ${datos.version_datos} (hace ${datos.edad_datos_dias} dias).`
-          : datos && "Sin datos de precios todavia."}
-      </p>
-
-      <section>
-        <h2>Mayores alzas de la semana</h2>
-        {alzas.length === 0 && (
-          <p>Sin datos de cambio semanal todavia.</p>
-        )}
-        {alzas.length > 0 && (
-          <table>
-            <thead>
-              <tr>
-                <th>Alimento</th>
-                <th>Cambio 7 dias</th>
-                <th>Precio minimo</th>
-              </tr>
-            </thead>
-            <tbody>
-              {alzas.map((p) => (
-                <tr key={p.alimento}>
-                  <td>{p.alimento}</td>
-                  <td>{((p.cambio_7d ?? 0) * 100).toFixed(1)}%</td>
-                  <td>S/ {p.precio_min}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-
-      <section>
-        <h2>Alimentos mas caros (por kg)</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Alimento</th>
-              <th>Grupo</th>
-              <th>Minimo</th>
-              <th>Mediana</th>
-              <th>Maximo</th>
-            </tr>
-          </thead>
-          <tbody>
-            {masCaros.map((p) => (
-              <tr key={p.alimento}>
-                <td>{p.alimento}</td>
-                <td>{p.grupo ?? "-"}</td>
-                <td>S/ {p.precio_min ?? "-"}</td>
-                <td>S/ {p.precio_mediana ?? "-"}</td>
-                <td>S/ {p.precio_max ?? "-"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-
-      <section>
-        <h2>Sustitutos baratos por grupo (por kg)</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Grupo</th>
-              <th>Alimento mas barato</th>
-              <th>Precio minimo</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sustitutos.map((p) => (
-              <tr key={p.grupo}>
-                <td>{p.grupo}</td>
-                <td>{p.alimento}</td>
-                <td>S/ {p.precio_min}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-    </main>
+    GRANULARIDADES.find((item) => item.id === granularidad)?.dias ?? 7
   );
 }
 
-function sustitutosPorGrupo(precios: Precio[]) {
-  const grupos = new Map<string, Precio>();
-  for (const p of precios) {
-    if (!p.grupo || p.precio_min === null) {
-      continue;
-    }
-    const actual = grupos.get(p.grupo);
-    if (!actual || (actual.precio_min ?? 0) > p.precio_min) {
-      grupos.set(p.grupo, p);
+function alimentoMasVariable(precios: Precio[]): string | null {
+  if (precios.length === 0) {
+    return null;
+  }
+  let elegido: Precio | null = null;
+  let magnitud = -1;
+  for (const precio of precios) {
+    const valor = Math.abs(precio.cambio_7d ?? 0);
+    const tieneCambio = precio.cambio_7d !== null && precio.cambio_7d !== undefined;
+    if (
+      elegido === null ||
+      (tieneCambio && (elegido.cambio_7d === null || valor > magnitud))
+    ) {
+      elegido = precio;
+      magnitud = tieneCambio ? valor : -1;
     }
   }
-  return [...grupos.values()].sort((a, b) =>
-    a.grupo!.localeCompare(b.grupo!));
+  return elegido?.alimento ?? null;
+}
+
+export default function Dashboard() {
+  const [datos, setDatos] = useState<DatosPrecios | null>(null);
+  const [cargandoPrecios, setCargandoPrecios] = useState(true);
+  const [errorPrecios, setErrorPrecios] = useState<string | null>(null);
+  const [seleccionado, setSeleccionado] = useState<string | null>(null);
+  const [granularidad, setGranularidad] = useState<Granularidad>("dia");
+  const [historia, setHistoria] = useState<DatosHistoria | null>(null);
+  const [cargandoHistoria, setCargandoHistoria] = useState(false);
+  const [errorHistoria, setErrorHistoria] = useState<string | null>(null);
+  const [reintentoHistoria, setReintentoHistoria] = useState(0);
+
+  const cargarPrecios = useCallback(async () => {
+    setCargandoPrecios(true);
+    setErrorPrecios(null);
+    try {
+      const respuesta = await fetch(`${API}/precios`);
+      if (!respuesta.ok) {
+        throw new Error("respuesta no valida");
+      }
+      const cuerpo = (await respuesta.json()) as DatosPrecios;
+      const precios = Array.isArray(cuerpo.precios) ? cuerpo.precios : [];
+      setDatos({ ...cuerpo, precios });
+      setSeleccionado((previo) => {
+        if (previo && precios.some((p) => p.alimento === previo)) {
+          return previo;
+        }
+        return alimentoMasVariable(precios);
+      });
+    } catch {
+      setErrorPrecios(
+        "No fue posible cargar los precios. Revisa tu conexion e intenta de nuevo."
+      );
+      setDatos(null);
+    } finally {
+      setCargandoPrecios(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void cargarPrecios();
+  }, [cargarPrecios]);
+
+  const dias = diasDe(granularidad);
+
+  useEffect(() => {
+    if (!seleccionado) {
+      setHistoria(null);
+      setErrorHistoria(null);
+      setCargandoHistoria(false);
+      return;
+    }
+    let activo = true;
+    setCargandoHistoria(true);
+    setErrorHistoria(null);
+    setHistoria(null);
+    const parametros = new URLSearchParams({
+      alimento: seleccionado,
+      dias: String(dias),
+    });
+    fetch(`${API}/historia?${parametros.toString()}`)
+      .then(async (respuesta) => {
+        if (!respuesta.ok) {
+          throw new Error("respuesta no valida");
+        }
+        return (await respuesta.json()) as DatosHistoria;
+      })
+      .then((cuerpo) => {
+        if (activo) {
+          setHistoria(cuerpo);
+        }
+      })
+      .catch(() => {
+        if (activo) {
+          setErrorHistoria(
+            "No fue posible cargar la historia del precio para este alimento."
+          );
+        }
+      })
+      .finally(() => {
+        if (activo) {
+          setCargandoHistoria(false);
+        }
+      });
+    return () => {
+      activo = false;
+    };
+  }, [seleccionado, dias, reintentoHistoria]);
+
+  const precios = datos?.precios ?? [];
+  const sinDatos = !cargandoPrecios && !errorPrecios && precios.length === 0;
+
+  return (
+    <main id="contenido" className="contenedor pagina">
+      <div className="cabecera-pagina">
+        <div className="cabecera-pagina-texto">
+          <p className="sobrelinea">Precios diarios en Lima</p>
+          <h1>Evolucion de precios de la canasta</h1>
+          <p className="texto-suave">
+            Tabla de precios mayoristas y minoristas por alimento. Ordena por
+            variacion semanal y selecciona una fila para ver su serie diaria.
+          </p>
+        </div>
+        <Link className="boton boton-primario" href="/planificador">
+          Armar mi plan
+        </Link>
+      </div>
+
+      <div className="barra-dashboard">
+        <AvisoDatos
+          edadDias={datos?.edad_datos_dias}
+          frescura={datos?.frescura_por_fuente}
+        />
+        <div
+          className="selector-granularidad"
+          role="group"
+          aria-label="Granularidad del grafico de evolucion"
+        >
+          {GRANULARIDADES.map((opcion) => (
+            <button
+              key={opcion.id}
+              type="button"
+              aria-pressed={granularidad === opcion.id}
+              title={opcion.ayuda}
+              onClick={() => setGranularidad(opcion.id)}
+            >
+              {opcion.etiqueta}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {cargandoPrecios && (
+        <div
+          className="rejilla-dashboard"
+          aria-busy="true"
+          role="status"
+          aria-live="polite"
+        >
+          <p className="sr-only">Cargando precios de la canasta...</p>
+          <div className="tarjeta esqueleto" aria-hidden="true">
+            <div className="esqueleto-linea esqueleto-linea-corta" />
+            <div className="esqueleto-bloque" />
+            <div className="esqueleto-bloque" />
+            <div className="esqueleto-bloque" />
+            <div className="esqueleto-bloque" />
+          </div>
+          <div className="tarjeta esqueleto" aria-hidden="true">
+            <div className="esqueleto-linea esqueleto-linea-media" />
+            <div className="esqueleto-bloque esqueleto-alto" />
+          </div>
+        </div>
+      )}
+
+      {!cargandoPrecios && errorPrecios && (
+        <div className="aviso aviso-error" role="alert">
+          <p>{errorPrecios}</p>
+          <div>
+            <button
+              type="button"
+              className="boton boton-secundario"
+              onClick={() => void cargarPrecios()}
+            >
+              Reintentar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {sinDatos && (
+        <div className="estado-vacio" role="status">
+          <h2>Sin datos de precios todavia</h2>
+          <p>
+            La ingesta se ejecuta todos los dias a las 05:00 y 21:00 (hora de
+            Lima). El dashboard se llena con la primera corrida completa.
+          </p>
+        </div>
+      )}
+
+      {!cargandoPrecios && !errorPrecios && precios.length > 0 && (
+        <div className="rejilla-dashboard">
+          <TablaPrecios
+            precios={precios}
+            seleccionado={seleccionado}
+            onSeleccionar={setSeleccionado}
+          />
+          <GraficoEvolucion
+            alimento={seleccionado}
+            dias={dias}
+            datos={historia}
+            cargando={cargandoHistoria}
+            error={errorHistoria}
+            onReintentar={() => setReintentoHistoria((valor) => valor + 1)}
+          />
+        </div>
+      )}
+    </main>
+  );
 }

@@ -1,0 +1,199 @@
+"use client";
+
+import { useId, useState } from "react";
+
+export type MensajeChat = {
+  role: "user" | "assistant";
+  content: string;
+};
+
+export type PersonaTrigger = {
+  edad: number;
+  sexo: "varon" | "mujer";
+  peso_kg: number;
+  estatura_cm: number;
+  actividad: "sedentario" | "ligero" | "moderado" | "alto";
+};
+
+export type MetaTrigger = {
+  nutriente: string;
+  operador: ">=" | "<=";
+  valor: number;
+  base: "absoluto" | "g_por_kg_peso";
+};
+
+export type Trigger = {
+  persona: PersonaTrigger;
+  objetivo: { tipo: string };
+  metas?: MetaTrigger[];
+  presupuesto_semanal?: number | null;
+  alergias?: string[];
+  exclusiones?: string[];
+  dias?: number;
+};
+
+export type MetaNormalizada = {
+  nutriente: string;
+  operador: string;
+  valor_dia: number;
+};
+
+export type Revision = {
+  estado: string;
+  motivo?: string;
+  clamps?: string[];
+  requerimientos?: Record<string, number>;
+  metas?: Record<string, MetaNormalizada>;
+  persona?: PersonaTrigger;
+  objetivo?: string;
+  presupuesto?: number | null;
+  alergias?: string[];
+  exclusiones?: string[];
+  dias?: number;
+};
+
+export const MAX_MENSAJES_ESTADO = 10;
+export const MAX_TURNOS_CHAT = Math.floor(MAX_MENSAJES_ESTADO / 2);
+
+type Props = {
+  mensajes: MensajeChat[];
+  turnos: number;
+  enviando: boolean;
+  error: string | null;
+  onEnviar: (texto: string) => Promise<boolean>;
+};
+
+export default function Chat({
+  mensajes,
+  turnos,
+  enviando,
+  error,
+  onEnviar,
+}: Props) {
+  const idBase = useId();
+  const entradaId = `${idBase}-entrada`;
+  const ayudaId = `${idBase}-ayuda`;
+  const [texto, setTexto] = useState("");
+  const [errorLocal, setErrorLocal] = useState<string | null>(null);
+  const [procesando, setProcesando] = useState(false);
+  const ocupado = enviando || procesando;
+  const limiteAlcanzado =
+    turnos >= MAX_TURNOS_CHAT || mensajes.length >= MAX_MENSAJES_ESTADO;
+
+  async function manejarEnvio(evento: React.FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    if (ocupado || limiteAlcanzado) {
+      return;
+    }
+    const limpio = texto.trim();
+    if (!limpio) {
+      setErrorLocal("Escribe un mensaje para continuar.");
+      return;
+    }
+    if (limpio.length > 1000) {
+      setErrorLocal("El mensaje supera los 1000 caracteres.");
+      return;
+    }
+    setErrorLocal(null);
+    setProcesando(true);
+    try {
+      const entregado = await onEnviar(limpio);
+      if (entregado) {
+        setTexto("");
+      }
+    } finally {
+      setProcesando(false);
+    }
+  }
+
+  const mensajeError = errorLocal ?? error;
+
+  return (
+    <section className="tarjeta chat" aria-label="Conversacion con el asistente">
+      <div className="seccion-encabezado">
+        <h2>Conversacion</h2>
+        <p className="texto-s texto-suave">
+          Cuenta tus datos, objetivo y presupuesto. El asistente prepara la
+          confirmacion y el optimizador calcula la canasta.
+        </p>
+      </div>
+
+      <div
+        className="chat-mensajes"
+        role="log"
+        aria-live="polite"
+        aria-label="Mensajes de la conversacion"
+      >
+        {mensajes.length === 0 && (
+          <p className="chat-vacio">
+            Escribe, por ejemplo: tengo 30 anos, mido 170 cm, peso 70 kg,
+            trabajo sedentario, quiero ahorrar y mi presupuesto es 150 soles.
+          </p>
+        )}
+        {mensajes.map((mensaje, indice) => (
+          <div
+            key={`${mensaje.role}-${indice}`}
+            className={`burbuja ${mensaje.role === "user" ? "burbuja-usuario" : "burbuja-asistente"}`}
+          >
+            <span className="sr-only">
+              {mensaje.role === "user" ? "Tu:" : "Asistente:"}
+            </span>
+            {mensaje.content}
+          </div>
+        ))}
+      </div>
+
+      {mensajeError && (
+        <div className="aviso aviso-error" role="alert">
+          <p>{mensajeError}</p>
+        </div>
+      )}
+
+      <form className="chat-form" onSubmit={manejarEnvio} noValidate>
+        <div className="campo">
+          <label htmlFor={entradaId}>Mensaje</label>
+          <input
+            id={entradaId}
+            type="text"
+            value={texto}
+            onChange={(evento) => {
+              setTexto(evento.target.value);
+              if (errorLocal) {
+                setErrorLocal(null);
+              }
+            }}
+            maxLength={1000}
+            placeholder={
+              limiteAlcanzado
+                ? "Limite de turnos alcanzado"
+                : "Escribe tu respuesta"
+            }
+            autoComplete="off"
+            disabled={ocupado || limiteAlcanzado}
+            aria-describedby={ayudaId}
+            aria-invalid={mensajeError ? true : undefined}
+          />
+        </div>
+        <button
+          type="submit"
+          className="boton boton-primario"
+          disabled={ocupado || limiteAlcanzado}
+        >
+          {ocupado ? "Enviando..." : "Enviar"}
+        </button>
+      </form>
+
+      <div className="chat-pie">
+        <p id={ayudaId}>
+          Turnos usados: {Math.min(turnos, MAX_TURNOS_CHAT)} de{" "}
+          {MAX_TURNOS_CHAT}. Los mensajes no se guardan en el navegador.
+        </p>
+        {ocupado && (
+          <p role="status" aria-live="polite">
+            El asistente esta respondiendo...
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
