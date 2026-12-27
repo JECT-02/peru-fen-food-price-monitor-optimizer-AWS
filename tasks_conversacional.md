@@ -89,6 +89,7 @@ Todo el trabajo es local/teorico. Nada de despliegue: credenciales, terraform ap
 - [ ] 45. Aporte calórico por producto: `kcal_aporte` por item del solver (suma verificada contra el total), columna kcal en el frontend; la meta `kcal <=` ya existe en el validador de trigger con clamp de déficit.
 - [ ] 46. Menú con unidades caseras: convertir gramos del menú a medidas caseras TAFERA (medidas ya parseadas) en la capa narrativa, junto con la decisión del rendimiento de cocción.
 - [ ] 47. Nivel de receta (post-MVP): solver elige platos; requiere nutrición por porción del recetario y metadatos de grupo/preparación.
+- [ ] 48. Defensa anti-inyección por capas (OWASP + Bedrock Guardrails): screening determinista de entrada (`src/guardrails.py`: normalización Unicode, patrones de inyección ES/EN, lista blanca de tema, límites de mensaje), historial del cliente tratado como dato no confiable y delimitado, Bedrock Guardrails con denied topics y filtro de prompt-attack (`InvokeModelWithGuardrail`; verificar costo y cobertura en español en F0), scanner de salida del envelope fijo, validador de trigger como frontera de menor privilegio (ya existe) y monitoreo de tasa de rechazos. Smoke tests OWASP en español + benignos de dieta con tasa de falsos positivos medida.
 
 ## Puntos que solo el usuario puede ejecutar o aprobar
 
