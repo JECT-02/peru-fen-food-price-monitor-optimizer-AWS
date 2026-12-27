@@ -58,7 +58,7 @@ def invocar_chat(respuesta_modelo, generados=1):
                     return_value=ClienteFalso(respuesta_modelo)), \
          mock.patch("src.chat_intake.boto3.resource",
                     return_value=DynamoFalso(generados)):
-        return handler(evento_con("tengo 30 anos"), None)
+        return handler(evento_con("tengo 30 anos, quiero mi plan de dieta"), None)
 
 
 class PruebasChatIntake(unittest.TestCase):
@@ -117,12 +117,13 @@ class PruebasChatIntake(unittest.TestCase):
         self.assertIsNone(cuerpo["trigger"])
 
     def test_limite_de_turnos_por_conversacion(self):
-        estado = {"mensajes": [{"role": "user", "content": "hola"}
+        estado = {"mensajes": [{"role": "user",
+                                "content": "quiero un plan de dieta"}
                                for _ in range(24)]}
         with mock.patch.dict("os.environ", {"DYNAMODB_TABLE": "t"}), \
              mock.patch("src.chat_intake.boto3.resource",
                         return_value=DynamoFalso()):
-            resultado = handler(evento_con("mas", estado), None)
+            resultado = handler(evento_con("mas datos del plan", estado), None)
         self.assertEqual(resultado["statusCode"], 429)
 
     def test_cupo_diario_agotado(self):
@@ -131,7 +132,8 @@ class PruebasChatIntake(unittest.TestCase):
                         return_value=DynamoFalso(201)):
             with mock.patch("src.chat_intake.boto3.client",
                             return_value=ClienteFalso({})):
-                resultado = handler(evento_con("hola"), None)
+                resultado = handler(
+                    evento_con("hola, quiero mi canasta semanal"), None)
         self.assertEqual(resultado["statusCode"], 429)
 
     def test_falla_el_modelo_y_responde_texto_seguro(self):
@@ -140,7 +142,8 @@ class PruebasChatIntake(unittest.TestCase):
                         return_value=ClienteFalso({"formato": "raro"})), \
              mock.patch("src.chat_intake.boto3.resource",
                         return_value=DynamoFalso()):
-            resultado = handler(evento_con("hola"), None)
+            resultado = handler(
+                evento_con("hola, quiero mi canasta semanal"), None)
         cuerpo = json.loads(resultado["body"])
         self.assertIn("intenta de nuevo", cuerpo["respuesta"])
 
@@ -151,7 +154,7 @@ class PruebasChatIntake(unittest.TestCase):
                         return_value=ClienteFalso({})), \
              mock.patch("src.chat_intake.boto3.resource",
                         return_value=dinamo):
-            handler(evento_con("hola"), None)
+            handler(evento_con("hola, quiero mi canasta semanal"), None)
         actualizacion = dinamo.tabla.updates[0]
         self.assertIn("expira_en", actualizacion["UpdateExpression"])
         self.assertIn(":ttl", actualizacion["ExpressionAttributeValues"])
