@@ -1,8 +1,9 @@
 # Especificacion del frontend (dashboard, planificador chat-first, componentes)
 
-Estado: planeado, no implementado. Complemento de `docs/plan_frontend_evolucion.md`
-(decisiones y ramas) con la especificacion de construccion: estructura de
-archivos, tokens, componentes por vista, contratos de datos y estados.
+Estado: implementado en la rama `f4/frontend`. Complemento de
+`docs/plan_frontend_evolucion.md` (decisiones y ramas) con la especificación
+de construcción: estructura de archivos, tokens, componentes por vista,
+contratos de datos y estados.
 
 ## 1. Estructura de archivos
 

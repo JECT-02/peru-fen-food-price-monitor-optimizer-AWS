@@ -1,9 +1,10 @@
 # Plan del producto: dashboard de evolucion y planificador chat-first
 
-Estado: planeado, no implementado. Ramas futuras en orden:
-`f2/historia-precios` (backend) → `f4/dashboard-evolucion` (frontend) →
-`f4/chat-first` (mosaico y prompts). Decisiones de diseño tomadas y fijadas
-en este documento; nada requiere dependencias nuevas.
+Estado: implementado en la rama `f4/frontend`, que agrupa el backend de
+soporte (historia de precios en DynamoDB, `GET /historia`, `contexto_plan`,
+`solo_revision`, `reintentar_narrativa` y metas derivadas) y el frontend
+(dashboard y planificador). Decisiones de diseño fijadas en este documento;
+sin dependencias nuevas.
 Especificacion de construccion (archivos, tokens, componentes, contratos,
 estados y accesibilidad) en `docs/frontend_especificacion.md`.
 
