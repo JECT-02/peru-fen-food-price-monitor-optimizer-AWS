@@ -2,18 +2,14 @@ import time
 
 import boto3
 
-TTL_HISTORIA_SEGUNDOS = 90 * 24 * 3600
+TTL_HISTORIA_SEGUNDOS = 365 * 24 * 3600
 
 
-def handler(evento, contexto) -> dict:
-    dynamodb = boto3.resource("dynamodb")
-    tabla = dynamodb.Table(evento["tabla"])
-    athena = boto3.client("athena")
-    escritos = 0
-    expires_at = int(time.time()) + TTL_HISTORIA_SEGUNDOS
+def leer_filas(athena, query_execution_id: str) -> list:
+    filas = []
     siguiente = None
     while True:
-        consulta = {"QueryExecutionId": evento["query_execution_id"]}
+        consulta = {"QueryExecutionId": query_execution_id}
         if siguiente:
             consulta["NextToken"] = siguiente
         resultados = athena.get_query_results(**consulta)
@@ -28,9 +24,29 @@ def handler(evento, contexto) -> dict:
             ]
             if valores == columnas or not any(valores):
                 continue
-            datos = dict(zip(columnas, valores))
-            comida = datos["canonical_food_id"]
-            fuente = datos.get("fuente") or "gold"
+            filas.append(dict(zip(columnas, valores)))
+        siguiente = resultados.get("NextToken")
+        if not siguiente:
+            return filas
+
+
+def handler(evento, contexto) -> dict:
+    dynamodb = boto3.resource("dynamodb")
+    tabla = dynamodb.Table(evento["tabla"])
+    athena = boto3.client("athena")
+    filas = leer_filas(athena, evento["query_execution_id"])
+    expires_at = int(time.time()) + TTL_HISTORIA_SEGUNDOS
+    ultima_fecha = {}
+    for datos in filas:
+        comida = datos["canonical_food_id"]
+        if (comida not in ultima_fecha
+                or datos["fecha"] >= ultima_fecha[comida]):
+            ultima_fecha[comida] = datos["fecha"]
+    escritos = 0
+    for datos in filas:
+        comida = datos["canonical_food_id"]
+        fuente = datos.get("fuente") or "gold"
+        if datos["fecha"] == ultima_fecha[comida]:
             item = {
                 "pk": f"PRICE#{comida}",
                 "fecha": datos["fecha"],
@@ -44,17 +60,14 @@ def handler(evento, contexto) -> dict:
                 if valor not in (None, ""):
                     item[campo] = valor
             tabla.put_item(Item=item)
-            tabla.put_item(Item={
-                "pk": f"HIST#{comida}",
-                "fecha": datos["fecha"],
-                "precio_min": datos["precio_min"],
-                "precio_max": datos["precio_max"],
-                "precio_mediana": datos["precio_mediana"],
-                "fuente": fuente,
-                "expires_at": expires_at,
-            })
-            escritos += 1
-        siguiente = resultados.get("NextToken")
-        if not siguiente:
-            break
+        tabla.put_item(Item={
+            "pk": f"HIST#{comida}",
+            "fecha": datos["fecha"],
+            "precio_min": datos["precio_min"],
+            "precio_max": datos["precio_max"],
+            "precio_mediana": datos["precio_mediana"],
+            "fuente": fuente,
+            "expires_at": expires_at,
+        })
+        escritos += 1
     return {"escritos": escritos}

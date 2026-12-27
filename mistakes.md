@@ -435,3 +435,11 @@ contrato de boto3/Bedrock.
   (`OBJETIVOS_MOSAICO`) y el formulario expone los 8 objetivos de la lista
   blanca; la tabla de precios ordena por `Math.abs(cambio_7d)` descendente,
   como describen los documentos.
+
+## Estado de corrección (rama `docs/corregir-mistakes`)
+
+Los 38 puntos quedaron corregidos en código, infraestructura, datos, frontend,
+docs y tests. Verificación local: `245 passed`, `unittest discover` OK, `npm run
+build` OK, `terraform validate` OK y `terraform fmt -check` OK. Queda pendiente
+confirmar en AWS/F0 lo que requiere credenciales: disponibilidad real de VTEX,
+Amplify monorepo, guardrail en vivo, alertas SNS y costos.

@@ -1,0 +1,93 @@
+import json
+import unittest
+from pathlib import Path
+
+from src.catalogo import TERMINOS
+from src.requerimientos import GRUPOS_MICRONUTRIENTES
+from scripts.build_zips import MODULOS
+
+RAIZ = Path(__file__).resolve().parents[1]
+
+
+def leer(ruta: str) -> str:
+    return (RAIZ / ruta).read_text(encoding="utf-8")
+
+
+class PruebasContratosInfra(unittest.TestCase):
+    def test_guardrail_deniega_temas_y_iam_puede_aplicarlo(self):
+        guardrail = leer("infra/guardrail.tf")
+        self.assertIn("topic_policy_config", guardrail)
+        self.assertIn("topics_config", guardrail)
+        self.assertIn("DENY", guardrail)
+        producto = leer("infra/producto.tf")
+        self.assertIn("bedrock:ApplyGuardrail", producto)
+        self.assertIn("bedrock:GetGuardrail", producto)
+
+    def test_recetario_se_sube_con_terraform(self):
+        self.assertIn('resource "aws_s3_object" "recetario"',
+                      leer("infra/recetario.tf"))
+
+    def test_pipeline_repara_particiones_de_staging(self):
+        asl = leer("infra/stepfunctions.asl.json")
+        self.assertIn("MSCK REPAIR TABLE staging_precios", asl)
+        self.assertIn("MSCK REPAIR TABLE staging_mayorista", asl)
+
+    def test_staging_escrito_por_silver_es_hive_bajo_staging(self):
+        silver = leer("src/silver_lambda.py")
+        self.assertIn('f"{carpeta}/{particion}/{fuente}-"', silver)
+        staging_ddl = leer("sql/staging_ddl.sql")
+        self.assertIn("LOCATION 's3://REEMPLAZAR-BUCKET-STAGING/staging/'",
+                      staging_ddl)
+
+    def test_amplify_no_usa_monorepo_y_apunta_a_frontend_out(self):
+        amplify = leer("infra/amplify.tf")
+        self.assertNotIn("AMPLIFY_MONOREPO_APP_ROOT", amplify)
+        self.assertIn('baseDirectory = "frontend/out"', amplify)
+        self.assertIn('"cd frontend && npm run build"', amplify)
+
+    def test_ci_y_cd_cubren_validate_frontend_y_despliegue(self):
+        ci = leer(".github/workflows/ci.yml")
+        self.assertIn("terraform -chdir=infra validate", ci)
+        self.assertIn("npm run build", ci)
+        deploy = leer(".github/workflows/deploy.yml")
+        self.assertIn("terraform plan", deploy)
+        self.assertIn("terraform apply", deploy)
+        self.assertTrue((RAIZ / "infra" / "terraform.dev.tfvars").is_file())
+        self.assertTrue((RAIZ / "infra" / "terraform.prod.tfvars").is_file())
+
+    def test_frontend_reconoce_alternativas_como_factibles(self):
+        pagina = leer("frontend/app/planificador/page.tsx")
+        self.assertIn('plan.estado.startsWith("alternativa_")', pagina)
+
+    def test_alertas_rechazo_guardrail_llegan_a_sns(self):
+        observabilidad = leer("infra/observability.tf")
+        self.assertIn("aws_cloudwatch_log_metric_filter", observabilidad)
+        self.assertIn("aws_cloudwatch_metric_alarm", observabilidad)
+
+    def test_silver_empaqueta_factores_de_conversion(self):
+        datos = MODULOS["silver"].get("datos", [])
+        self.assertIn(("data/factores_conversion.json",
+                       "data/factores_conversion.json"), datos)
+
+
+class PruebasContratosDatos(unittest.TestCase):
+    def test_catalogo_tiene_22_grupos_y_sin_etiquetas_huerfanas(self):
+        catalogo = json.loads(leer("data/catalogo_nutricional.json"))
+        esperados = {nombre for _, _, _, nombre in GRUPOS_MICRONUTRIENTES}
+        presentes = {fila["grupo_etario"]
+                     for fila in catalogo["requerimientos"]}
+        self.assertEqual(presentes, esperados)
+
+    def test_candidatos_de_ranuras_existen_y_tienen_termino(self):
+        catalogo = json.loads(leer("data/catalogo_nutricional.json"))
+        nombres = {alimento["nombre"] for alimento in catalogo["alimentos"]}
+        ranuras = json.loads(leer("data/grupos_intercambio.json"))["ranuras"]
+        for ranura in ranuras:
+            for candidato in ranura["candidatos"]:
+                self.assertIn(candidato, nombres, ranura["ranura"])
+                self.assertIn(candidato, TERMINOS, ranura["ranura"])
+
+    def test_catalogo_completo_tiene_termino_de_busqueda(self):
+        catalogo = json.loads(leer("data/catalogo_nutricional.json"))
+        for alimento in catalogo["alimentos"]:
+            self.assertIn(alimento["nombre"], TERMINOS, alimento["nombre"])

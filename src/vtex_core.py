@@ -7,7 +7,7 @@ import httpx
 def construir_url(base: str, termino: str, resultados: int) -> str:
     return (
         f"{base}/api/catalog_system/pub/products/search"
-        f"?ft={quote(termino)}&_from=0&_to={resultados}"
+        f"?ft={quote(termino)}&_from=0&_to={max(0, resultados - 1)}"
     )
 
 

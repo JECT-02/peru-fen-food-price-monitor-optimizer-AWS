@@ -236,5 +236,30 @@ class PruebasValidadorTrigger(unittest.TestCase):
         self.assertTrue(clamps_alta)
 
 
+    def test_meta_duplicada_rechaza(self):
+        datos = base_con(metas=[
+            {"nutriente": "proteina", "operador": ">=", "valor": 60.0},
+            {"nutriente": "proteina", "operador": "<=", "valor": 120.0},
+        ])
+        resultado = validar(datos)
+        self.assertEqual(resultado["estado"], "invalido")
+        self.assertIn("duplicada", resultado["motivo"])
+
+    def test_grasa_sobre_techo_se_limita_al_35_por_ciento(self):
+        datos = base_con(metas=[{"nutriente": "grasa", "operador": ">=",
+                                 "valor": 500.0}])
+        resultado = validar(datos)
+        self.assertEqual(resultado["estado"], "valido")
+        techo = 0.35 * resultado["requerimientos"]["kcal"] / 9.0
+        self.assertAlmostEqual(resultado["metas"]["grasa"]["valor_dia"],
+                               techo, places=1)
+        self.assertTrue(resultado["clamps"])
+
+    def test_lactancia_declina(self):
+        persona = {**BASE["persona"], "lactancia": True}
+        resultado = validar(base_con(persona=persona))
+        self.assertEqual(resultado["estado"], "declinado")
+
+
 if __name__ == "__main__":
     unittest.main()

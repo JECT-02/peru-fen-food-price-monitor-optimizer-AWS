@@ -5,6 +5,7 @@ import { useId } from "react";
 export type MenuComida = {
   nombre?: string;
   ingredientes?: Record<string, number>;
+  pasos?: string[];
 };
 
 export type MenuDia = {
@@ -120,6 +121,14 @@ export default function MenuSemanal({
                           Sin ingredientes declarados.
                         </p>
                       )}
+                      {Array.isArray(comida.pasos) &&
+                        comida.pasos.length > 0 && (
+                          <ol className="lista-pasos">
+                            {comida.pasos.map((paso, indicePaso) => (
+                              <li key={`paso-${indicePaso + 1}`}>{paso}</li>
+                            ))}
+                          </ol>
+                        )}
                     </li>
                   );
                 })}

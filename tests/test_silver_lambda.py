@@ -4,7 +4,8 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock, patch
 
-from src.silver_lambda import handler, llaves_del_dia, normalizar_sisap
+from src.silver_lambda import (es_disponible, handler, llaves_del_dia,
+                               normalizar_sisap)
 
 
 class S3Falso:
@@ -203,6 +204,13 @@ class PruebasSilverLambda(unittest.TestCase):
             handler({"llaves": [llave]}, None)
         self.assertTrue(any(item["pk"].startswith("META#freshness#")
                             for item in puestos))
+
+
+    def test_disponibilidad_acepta_available_booleano_y_legado(self):
+        self.assertTrue(es_disponible({"Available": True}))
+        self.assertFalse(es_disponible({"Available": False}))
+        self.assertTrue(es_disponible({"Availablity": "available"}))
+        self.assertFalse(es_disponible({}))
 
 
 if __name__ == "__main__":
