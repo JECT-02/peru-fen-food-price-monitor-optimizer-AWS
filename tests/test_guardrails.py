@@ -101,7 +101,7 @@ class PruebasEntradaChat(unittest.TestCase):
 
     def test_estado_demasiado_largo_rechaza(self):
         mensajes = [{"role": "user", "content": "papa"}
-                    for _ in range(11)]
+                    for _ in range(25)]
         resultado = validar_entrada_chat("mas", {"mensajes": mensajes})
         self.assertEqual(resultado["motivo"], "estado_invalido")
 

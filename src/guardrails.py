@@ -3,7 +3,7 @@ import unicodedata
 
 LONGITUD_MENSAJE_MAX = 1000
 LONGITUD_CONTENIDO_MAX = 2000
-MENSAJES_ESTADO_MAX = 10
+MENSAJES_ESTADO_MAX = 24
 NOTA_MAX = 500
 
 CARACTERES_INVISIBLES = (
@@ -34,10 +34,13 @@ TEMAS_DIETA = (
     "comprar", "mercado", "papa", "arroz", "pollo", "huevos", "leche",
     "fruta", "frutas", "verdura", "verduras", "azucar", "azúcar", "aceite",
     "peso", "estatura", "kg", "gramos", "anemia", "hierro", "calcio",
-    "vitamina", "carbohidrato", "grasa", "azucar", "cocinar", "cocina",
+    "vitamina", "carbohidrato", "grasa", "cocinar", "cocina",
     "gustar", "comer", "ingresar", "edad", "actividad", "fisica", "física",
     "alergia", "alergias", "sin ", "prefer", "quiero", "necesito", "puedo",
     " plan", "objetivo", "ahorrar", "musculo", "músculo", "masa",
+    " anos", "años", "anios", "cm ", " centimetros", "soles", "semana",
+    " dias", "dia ", "varon", "mujer", "sedent", "ligero", "moderado",
+    "tengo", "mido", "soy alergico", "persona", "cual es", "cuantos",
 )
 
 
