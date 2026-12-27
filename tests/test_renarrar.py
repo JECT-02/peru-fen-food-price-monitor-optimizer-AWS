@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 from src.api_planes import renarrar_alternativa
 
 CLAVE = "abc"
-CACHEADA = {"canasta": json.dumps({"narrada": 0}), "expira_en": 9999}
+CACHEADA = {"canasta": json.dumps({"narrada": 0}), "expires_at": 9999}
 
 ALIMENTO = {"nombre": "Arroz grano blanco", "gramos": 1500.0, "costo": 6.0}
 

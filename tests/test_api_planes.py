@@ -1,6 +1,8 @@
 import json
 import unittest
+from unittest import mock
 
+import src.api_planes as api
 from src.api_planes import (
     construir_alimentos,
     derivar_pisos_y_techos,
@@ -10,6 +12,7 @@ from src.api_planes import (
     presupuesto_del_horizonte,
     requerimientos_semanales,
 )
+from src.cache_planes import FACTOR_BUCKET, bucket, clave_plan
 
 CONFIG = {
     "carbohidrato_piso_g_dia": 130.0,
@@ -101,6 +104,107 @@ class PruebasApiPlanes(unittest.TestCase):
         alimentos, excluidos, _ = construir_alimentos_falso(items)
         self.assertEqual(alimentos, [])
         self.assertEqual(excluidos[0][1], "precio ausente o invalido")
+
+
+TRIGGER_PLAN = {
+    "persona": {"edad": 30, "sexo": "varon", "peso_kg": 70.0,
+                "estatura_cm": 170.0, "actividad": "moderado"},
+    "objetivo": {"tipo": "min_costo"},
+    "presupuesto_semanal": 200.0,
+}
+
+CONFIG_PLAN = {
+    "DYNAMODB_TABLE": "t",
+    "carbohidrato_piso_g_dia": 130.0,
+    "grasa_pct_energia_min": 0.2,
+    "limites_superiores": {"hierro": 45.0, "calcio": 2500.0,
+                           "vitamina_a": 3000.0, "vitamina_c": 2000.0},
+}
+
+ALIMENTO_PLAN = {
+    "id": 1, "nombre": "Arroz grano blanco", "grupo": "Cereales",
+    "precio_por_gramo": 0.0045, "desperdicio": 0.0,
+    "m_gramos": 50.0, "M_gramos": 3500.0,
+    "nutrientes": {"kcal": 358.0, "proteina": 7.8, "grasa": 0.7,
+                   "carbohidrato": 77.6, "hierro": 3.6, "calcio": 6.0,
+                   "vitamina_a": 0.0, "vitamina_c": 0.9},
+}
+
+
+class TablaFalsaPlan:
+    def __init__(self):
+        self.items = []
+
+    def get_item(self, Key):
+        return {}
+
+    def put_item(self, Item):
+        self.items.append(Item)
+
+
+class DynamoFalsoPlan:
+    def __init__(self):
+        self.tabla = TablaFalsaPlan()
+
+    def Table(self, nombre):
+        return self.tabla
+
+
+class PruebasPlanCompleto(unittest.TestCase):
+    def test_plan_genera_canasta_y_guarda_cache(self):
+        dynamo = DynamoFalsoPlan()
+        alternativa = {
+            "estado": "optimo", "objetivo": "min_costo",
+            "costo_alimentos": 10.0, "costo_total": 12.0,
+            "alimentos": [ALIMENTO_PLAN], "nutrientes": {"kcal": 14000.0},
+            "margen_abarrote": 2.0,
+        }
+        evento = {"body": json.dumps({**TRIGGER_PLAN,
+                                      "nota_redaccion": "sin picante"})}
+        with mock.patch("src.api_planes.cargar_configuracion",
+                        return_value=CONFIG_PLAN), \
+             mock.patch("src.api_planes.boto3.resource",
+                        return_value=dynamo), \
+             mock.patch("src.api_planes.contador_quota", return_value=True), \
+             mock.patch("src.api_planes.construir_alimentos",
+                        return_value=([ALIMENTO_PLAN], [], 0)), \
+             mock.patch("src.api_planes.cargar_ranuras", return_value={}), \
+             mock.patch("src.api_planes.ranuras_del_catalogo",
+                        return_value=({}, [])), \
+             mock.patch("src.api_planes.resolver_alternativas",
+                        return_value=[alternativa]) as resolver, \
+             mock.patch("src.api_planes.recetario_ambiente",
+                        return_value=[]), \
+             mock.patch("src.api_planes.filtrar_por_ingredientes",
+                        return_value=[]), \
+             mock.patch("src.api_planes.redactar_menu",
+                        return_value={"dias": []}):
+            respuesta = api.plan(evento, None)
+        self.assertEqual(respuesta["statusCode"], 200)
+        cuerpo = json.loads(respuesta["body"])
+        self.assertEqual(cuerpo["estado"], "optimo")
+        self.assertEqual(len(dynamo.tabla.items), 1)
+        self.assertIn("expires_at", dynamo.tabla.items[0])
+        llamada = resolver.call_args
+        self.assertEqual(llamada.kwargs["presupuesto"],
+                         bucket(200.0, FACTOR_BUCKET))
+
+    def test_clave_de_cache_agrupa_mismo_bucket_y_tildes(self):
+        base = {"kcal": 17549.7, "proteina": 392.0}
+        vecino = {"kcal": 17549.7 + 1.0, "proteina": 392.0}
+        self.assertEqual(bucket(base["kcal"], FACTOR_BUCKET),
+                         bucket(vecino["kcal"], FACTOR_BUCKET))
+        argumentos = dict(
+            objetivo="min_costo",
+            metas={"proteina": (">=", 1078.0)},
+            presupuesto=200.0,
+            alergias=("mani",), version_precios="2026-12-27", dias=7,
+        )
+        self.assertEqual(clave_plan(base, **argumentos),
+                         clave_plan(vecino, **argumentos))
+        self.assertEqual(
+            clave_plan(base, **{**argumentos, "alergias": ("Maní",)}),
+            clave_plan(base, **argumentos))
 
 
 if __name__ == "__main__":

@@ -156,7 +156,7 @@ class PruebasChatIntake(unittest.TestCase):
                         return_value=dinamo):
             handler(evento_con("hola, quiero mi canasta semanal"), None)
         actualizacion = dinamo.tabla.updates[0]
-        self.assertIn("expira_en", actualizacion["UpdateExpression"])
+        self.assertIn("expires_at", actualizacion["UpdateExpression"])
         self.assertIn(":ttl", actualizacion["ExpressionAttributeValues"])
 
 
