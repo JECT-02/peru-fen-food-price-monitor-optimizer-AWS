@@ -4,7 +4,7 @@ import json
 import os
 import re
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import boto3
 import polars as pl
@@ -15,6 +15,7 @@ from src.sisap_core import parsear_tabla
 
 FACTOR_IQR = 1.5
 MIN_MUESTRAS_ATIPICO = 5
+VENTANA_DIAS_ATIPICO = 7
 
 
 def cargar_configuracion() -> dict:
@@ -29,7 +30,7 @@ def cargar_configuracion() -> dict:
     return configuracion
 
 
-def normalizar_vtex(entrada: dict, cuerpo: bytes, tienda: str) -> list:
+def normalizar_vtex(entrada: dict, tienda: str) -> list:
     registros = []
     ahora = datetime.now(timezone.utc).isoformat()
     for producto in entrada:
@@ -76,10 +77,13 @@ def precio_por_medida(presentacion: dict, precio: float) -> tuple:
 
 
 def marcar_atipicos(df: pl.DataFrame, columna: str, factor_iqr: float,
-                    min_muestras: int) -> pl.DataFrame:
-    if df.height < min_muestras:
-        return df.with_columns(pl.lit(False).alias("atipico"))
-    estadisticas = df.group_by("producto_encontrado").agg(
+                    min_muestras: int,
+                    grupo: str = "producto_encontrado",
+                    contexto: pl.DataFrame | None = None) -> pl.DataFrame:
+    base = df.select(grupo, columna)
+    if contexto is not None and contexto.height:
+        base = pl.concat([base, contexto.select(grupo, columna)])
+    estadisticas = base.group_by(grupo).agg(
         pl.col(columna).quantile(0.25).alias("q1"),
         pl.col(columna).quantile(0.75).alias("q3"),
         pl.col(columna).count().alias("muestras"),
@@ -90,9 +94,9 @@ def marcar_atipicos(df: pl.DataFrame, columna: str, factor_iqr: float,
         .alias("techo"),
     )
     return df.join(
-        estadisticas.select("producto_encontrado", "piso", "techo",
+        estadisticas.select(grupo, "piso", "techo",
                             "muestras"),
-        on="producto_encontrado",
+        on=grupo,
         how="left",
     ).with_columns(
         (
@@ -106,14 +110,16 @@ def marcar_atipicos(df: pl.DataFrame, columna: str, factor_iqr: float,
 
 
 def validar(registros: list, factor_iqr: float = FACTOR_IQR,
-            min_muestras: int = MIN_MUESTRAS_ATIPICO) -> tuple:
+            min_muestras: int = MIN_MUESTRAS_ATIPICO,
+            historial: list | None = None) -> tuple:
     return validar_con_columna(registros, "precio_actual",
                                "producto_encontrado", factor_iqr,
-                               min_muestras)
+                               min_muestras, historial)
 
 
 def validar_mayorista(registros: list, factor_iqr: float = FACTOR_IQR,
-                      min_muestras: int = MIN_MUESTRAS_ATIPICO) -> tuple:
+                      min_muestras: int = MIN_MUESTRAS_ATIPICO,
+                      historial: list | None = None) -> tuple:
     if not registros:
         return pl.DataFrame(), pl.DataFrame()
     df = pl.DataFrame(registros)
@@ -127,10 +133,19 @@ def validar_mayorista(registros: list, factor_iqr: float = FACTOR_IQR,
         | (pl.col("precio_min") <= 0)
         | pl.col("producto_sisap").str.strip_chars().str.len_chars().eq(0)
     )
+    contexto = None
+    if historial:
+        hist = pl.DataFrame(historial)
+        if {"precio_min", "producto_sisap"} <= set(hist.columns):
+            contexto = hist.select(
+                "producto_sisap", "precio_min").rename({
+                    "precio_min": "precio_actual",
+                    "producto_sisap": "producto_encontrado"})
     marcado = marcar_atipicos(
         validos.rename({"precio_min": "precio_actual",
                         "producto_sisap": "producto_encontrado"}),
-        "precio_actual", factor_iqr, min_muestras)
+        "precio_actual", factor_iqr, min_muestras,
+        contexto=contexto)
     atipicos = marcado.filter(pl.col("atipico")).drop("atipico").rename(
         {"producto_encontrado": "producto_sisap",
          "precio_actual": "precio_min"})
@@ -143,8 +158,8 @@ def validar_mayorista(registros: list, factor_iqr: float = FACTOR_IQR,
 
 
 def validar_con_columna(registros: list, columna: str, producto: str,
-                        factor_iqr: float,
-                        min_muestras: int) -> tuple:
+                        factor_iqr: float, min_muestras: int,
+                        historial: list | None = None) -> tuple:
     if not registros:
         return pl.DataFrame(), pl.DataFrame()
     df = pl.DataFrame(registros)
@@ -164,10 +179,19 @@ def validar_con_columna(registros: list, columna: str, producto: str,
         | pl.col(producto).str.strip_chars().str.len_chars().eq(0)
         | ~comparable
     )
+    grupo = ("canonical_food_id"
+             if "canonical_food_id" in validos.columns
+             else "producto_encontrado")
+    contexto = None
+    if historial:
+        hist = pl.DataFrame(historial)
+        if grupo in hist.columns and columna in hist.columns:
+            contexto = hist.select(grupo, columna).rename(
+                {columna: "precio_actual"})
     renombrado = validos.rename({producto: "producto_encontrado",
                                  columna: "precio_actual"})
     marcado = marcar_atipicos(renombrado, "precio_actual", factor_iqr,
-                              min_muestras)
+                              min_muestras, grupo, contexto)
     atipicos = marcado.filter(pl.col("atipico")).drop(
         "atipico").rename({"producto_encontrado": producto,
                            "precio_actual": columna})
@@ -206,6 +230,34 @@ def normalizar_sisap(cuerpo: bytes, mercado: str, fecha_dato: str) -> list:
     return registros
 
 
+def fecha_de_particion(llave: str):
+    coincidencia = re.search(
+        r"year=(\d{4})/month=(\d{2})/day=(\d{2})/", llave)
+    if not coincidencia:
+        return None
+    anio, mes, dia = (int(parte) for parte in coincidencia.groups())
+    return date(anio, mes, dia)
+
+
+def leer_historial(s3, staging: str, prefijo: str, hoy: date,
+                   dias: int) -> list:
+    limite = hoy - timedelta(days=dias)
+    paginador = s3.get_paginator("list_objects_v2")
+    registros = []
+    for pagina in paginador.paginate(Bucket=staging, Prefix=prefijo):
+        for objeto in pagina.get("Contents", []):
+            llave = objeto["Key"]
+            if not llave.startswith(prefijo) or not llave.endswith(".parquet"):
+                continue
+            fecha = fecha_de_particion(llave)
+            if fecha is None or fecha >= hoy or fecha < limite:
+                continue
+            cuerpo = s3.get_object(Bucket=staging, Key=llave)["Body"].read()
+            registros.extend(
+                pl.read_parquet(io.BytesIO(cuerpo)).to_dicts())
+    return registros
+
+
 def llaves_del_dia(s3, bucket: str) -> list:
     hoy = datetime.now(timezone.utc).date()
     prefijo = f"year={hoy.year}/month={hoy.month:02d}/day={hoy.day:02d}/"
@@ -222,11 +274,14 @@ def handler(evento, contexto) -> dict:
     config = cargar_configuracion()
     factor_iqr = float(config.get("FACTOR_IQR", FACTOR_IQR))
     min_muestras = int(config.get("MIN_MUESTRAS_ATIPICO", MIN_MUESTRAS_ATIPICO))
+    ventana = int(config.get("VENTANA_DIAS_ATIPICO", VENTANA_DIAS_ATIPICO))
     s3 = boto3.client("s3")
     bucket = config["BRONZE_BUCKET"]
     staging = config["STAGING_BUCKET"]
     procesados = {"validos": 0, "cuarentena": 0}
     llaves = evento.get("llaves") or llaves_del_dia(s3, bucket)
+    hoy = datetime.now(timezone.utc).date()
+    historial_por_fuente = {}
     for clave in llaves:
         cuerpo = s3.get_object(Bucket=bucket, Key=clave)["Body"].read()
         fuente = clave.split("/")[1]
@@ -235,10 +290,15 @@ def handler(evento, contexto) -> dict:
                      f"month={datetime.now(timezone.utc).month:02d}/"
                      f"day={datetime.now(timezone.utc).day:02d}/"
                      f"hour={datetime.now(timezone.utc).hour:02d}")
+        if fuente not in historial_por_fuente:
+            carpeta_fuente = ("staging" if fuente.startswith("vtex")
+                              else "staging_mayorista")
+            historial_por_fuente[fuente] = leer_historial(
+                s3, staging, f"{carpeta_fuente}/{fuente}/", hoy, ventana)
+        historial = historial_por_fuente[fuente]
         if fuente.startswith("vtex"):
             tienda = fuente.replace("vtex-", "")
-            registros = normalizar_vtex(
-                json.loads(cuerpo), cuerpo, tienda)
+            registros = normalizar_vtex(json.loads(cuerpo), tienda)
             carpeta = "staging"
         elif fuente.startswith("sisap"):
             mercado = fuente.replace("sisap-", "")
@@ -248,11 +308,12 @@ def handler(evento, contexto) -> dict:
             registros = normalizar_sisap(cuerpo, mercado, fecha_dato)
             carpeta = "staging_mayorista"
             validos, cuarentena = validar_mayorista(
-                registros, factor_iqr, min_muestras)
+                registros, factor_iqr, min_muestras, historial)
         else:
             continue
         if fuente.startswith("vtex"):
-            validos, cuarentena = validar(registros, factor_iqr, min_muestras)
+            validos, cuarentena = validar(
+                registros, factor_iqr, min_muestras, historial)
         if len(validos) and carpeta == "staging":
             resueltos = validos.filter(
                 pl.col("canonical_food_id").is_not_null())
@@ -261,10 +322,10 @@ def handler(evento, contexto) -> dict:
                 validos.filter(pl.col("canonical_food_id").is_null()),
             ])
             validos = resueltos
-        registrar_freshness(s3, config, fuente)
-        if carpeta == "staging" and fuente.startswith("vtex"):
+        if len(validos) and carpeta == "staging" and fuente.startswith("vtex"):
             registrar_presentacion(config, validos.to_dicts())
         if len(validos):
+            registrar_freshness(s3, config, fuente)
             cuerpo_validos = parquet_en_memoria(validos)
             s3.put_object(
                 Bucket=staging,
@@ -303,7 +364,7 @@ def registrar_freshness(s3, config: dict, fuente: str) -> None:
     dynamodb.Table(tabla_nombre).put_item(Item={
         "pk": f"META#freshness#{fuente}",
         "fecha": fecha,
-        "expira_en": int(time.time()) + 48 * 3600,
+        "expires_at": int(time.time()) + 48 * 3600,
     })
 
 
@@ -340,5 +401,5 @@ def registrar_presentacion(config: dict, registros: list) -> None:
             "pk": pk,
             "fecha": datetime.now(timezone.utc).date().isoformat(),
             "presentacion": presentacion,
-            "expira_en": int(time.time()) + 30 * 24 * 3600,
+            "expires_at": int(time.time()) + 30 * 24 * 3600,
         })

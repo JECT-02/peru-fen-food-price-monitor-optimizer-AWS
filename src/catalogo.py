@@ -1,10 +1,19 @@
+import os
+
 NOMBRES_TIENDAS = ("plazavea", "wong", "metro", "vivanda")
 
 
+def requerir_variable(nombre: str) -> str:
+    valor = os.getenv(nombre, "").strip()
+    if not valor:
+        raise RuntimeError(
+            f"Variable de entorno requerida no definida: {nombre}")
+    return valor
+
+
 def tiendas_url(nombres: list) -> dict:
-    from src.db import requerir
     return {
-        nombre: requerir(f"INGESTA_URL_{nombre.upper()}")
+        nombre: requerir_variable(f"INGESTA_URL_{nombre.upper()}")
         for nombre in nombres
     }
 

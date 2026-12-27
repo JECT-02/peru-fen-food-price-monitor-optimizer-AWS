@@ -51,6 +51,20 @@ class PruebasValidacionSilver(unittest.TestCase):
         self.assertEqual(validos.height, 0)
         self.assertEqual(cuarentena.height, 2)
 
+    def test_ventana_movil_marca_atipicos_con_historial(self):
+        historial = [registro("Arroz", 10.0) for _ in range(10)]
+        registros = [registro("Arroz", 90.0)]
+        validos, cuarentena = validar(registros, historial=historial)
+        self.assertEqual(validos.height, 0)
+        self.assertEqual(cuarentena.height, 1)
+
+    def test_mismo_canonico_agrupa_titulos_distintos(self):
+        registros = [registro(f"Arroz marca {i}", 10.0)
+                     for i in range(5)] + [registro("Arroz caro", 90.0)]
+        validos, cuarentena = validar(registros)
+        self.assertEqual(validos.height, 5)
+        self.assertEqual(cuarentena.height, 1)
+
     def test_registros_vacios(self):
         validos, cuarentena = validar([])
         self.assertEqual(validos.height, 0)

@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import boto3
 import httpx
 
-from src.sisap_core import construir_cuerpo
+from src.sisap_core import construir_cuerpo, parsear_tabla
 
 LIMA = ZoneInfo("America/Lima")
 

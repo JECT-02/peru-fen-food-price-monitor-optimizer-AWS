@@ -41,6 +41,15 @@ class PruebasPresentaciones(unittest.TestCase):
         self.assertEqual(resultado["tipo"], "peso_fijo")
         self.assertAlmostEqual(resultado["peso"], 0.25, places=3)
 
+    def test_multiplicador_gramos(self):
+        resultado = clasificar("Galleta Pack 2 x 500 g", "")
+        self.assertAlmostEqual(resultado["peso"], 1.0, places=3)
+
+    def test_multiplicador_litros(self):
+        resultado = clasificar("Bebida 3 x 1 L", "")
+        self.assertAlmostEqual(resultado["peso"], 3.0, places=3)
+        self.assertEqual(resultado["unidad_peso"], "L")
+
     def test_litros(self):
         resultado = clasificar("Aceite Vegetal Metro 5L", "")
         self.assertEqual(resultado["tipo"], "peso_fijo")

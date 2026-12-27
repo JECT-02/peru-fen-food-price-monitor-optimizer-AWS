@@ -1,5 +1,3 @@
-from datetime import date
-
 import pandas as pd
 
 from src.db import conectar

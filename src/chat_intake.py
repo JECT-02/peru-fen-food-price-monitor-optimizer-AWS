@@ -161,9 +161,10 @@ def handler(evento, contexto) -> dict:
         return {"statusCode": 429, "body": json.dumps(
             {"error": "limite de turnos por conversacion"})}
     dynamodb = boto3.resource("dynamodb")
-    if not contador_quota(dynamodb, config["DYNAMODB_TABLE"],
-                          datetime.now(timezone.utc).date().isoformat(),
-                          int(config.get("QUOTA_DIARIA", 200))):
+    if not contador_quota(
+            dynamodb, config["DYNAMODB_TABLE"],
+            datetime.now(timezone.utc).date().isoformat(),
+            int(config.get("QUOTA_DIARIA", 200))):
         return {"statusCode": 429, "body": json.dumps(
             {"error": "cupo diario agotado"})}
     bloque_usuario = ("<mensaje_usuario>"

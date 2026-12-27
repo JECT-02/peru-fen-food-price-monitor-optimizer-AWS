@@ -1,6 +1,10 @@
 import re
 
 PATRON_GRANEL = re.compile(r"\bx\s*kg\b", re.IGNORECASE)
+PATRON_MULTIPLICADOR = re.compile(
+    r"\b(\d+)\s*[xX\u00d7]\s*(\d+(?:[.,]\d+)?)\s*"
+    r"(kg|gr|g|lt|lts|litros?|l|ml)\b",
+    re.IGNORECASE)
 PATRON_KG = re.compile(r"(\d+(?:[.,]\d+)?)\s*kg\b", re.IGNORECASE)
 PATRON_G = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:gr|g)\b", re.IGNORECASE)
 PATRON_L = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:lt|lts|litros?|l)\b", re.IGNORECASE)
@@ -15,6 +19,18 @@ PATRON_ATADO = re.compile(r"\batado\b", re.IGNORECASE)
 def extraer_peso(texto: str) -> tuple:
     if PATRON_GRANEL.search(texto):
         return 1.0, "kg"
+    multiplicador = PATRON_MULTIPLICADOR.search(texto)
+    if multiplicador:
+        cantidad = int(multiplicador.group(1))
+        valor = float(multiplicador.group(2).replace(",", "."))
+        unidad = multiplicador.group(3).lower()
+        if unidad == "kg":
+            return cantidad * valor, "kg"
+        if unidad in ("g", "gr"):
+            return cantidad * valor / 1000.0, "kg"
+        if unidad == "ml":
+            return cantidad * valor / 1000.0, "L"
+        return cantidad * valor, "L"
     encontrado = PATRON_KG.search(texto)
     if encontrado:
         return float(encontrado.group(1).replace(",", ".")), "kg"

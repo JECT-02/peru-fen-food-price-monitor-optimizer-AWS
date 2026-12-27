@@ -34,7 +34,7 @@ Work follows the roadmap phases in order. Do not start a phase until the previou
 | F4 | Conversational frontend, planner, end-to-end tests, Budgets alerts, promotion to prod | End-to-end tests pass |
 | F5 | Forecasting, alerts, Cognito, multi-member household aggregation, geographic expansion, formal nutritionist review | Out of MVP scope |
 
-Current phase: F0.
+Current phase: F4.
 
 ## Fixed Technical Decisions
 
