@@ -1726,62 +1726,6 @@
    "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
   },
   {
-   "grupo_etario": "adulto_varon_30_59",
-   "nutriente": "calcio",
-   "cantidad_diaria": 1000.0,
-   "unidad": "g/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, mg/dia"
-  },
-  {
-   "grupo_etario": "adulto_varon_30_59",
-   "nutriente": "carbohidrato",
-   "cantidad_diaria": 332.2,
-   "unidad": "g/dia",
-   "fuente": "55% de la energia total (rango Minsa 45-65%); estado propuesto, pendiente de validacion nutricional"
-  },
-  {
-   "grupo_etario": "adulto_varon_30_59",
-   "nutriente": "grasa",
-   "cantidad_diaria": 67.11,
-   "unidad": "g/dia",
-   "fuente": "25% de la energia total (rango Minsa 20-35%); estado propuesto, pendiente de validacion nutricional"
-  },
-  {
-   "grupo_etario": "adulto_varon_30_59",
-   "nutriente": "hierro",
-   "cantidad_diaria": 13.7,
-   "unidad": "g/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, biodisponibilidad dietetica moderada 10%"
-  },
-  {
-   "grupo_etario": "adulto_varon_30_59",
-   "nutriente": "kcal",
-   "cantidad_diaria": 2416.0,
-   "unidad": "kcal/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, urbano, actividad fisica ligera"
-  },
-  {
-   "grupo_etario": "adulto_varon_30_59",
-   "nutriente": "proteina",
-   "cantidad_diaria": 49.55,
-   "unidad": "g/dia",
-   "fuente": "FAO/WHO/UNU 2007 nivel seguro: 0.83 g/kg/d adultos (pesos de referencia 59.7/50.8 kg) y 0.95 g/kg/d ninos (24.2/19.1 kg)"
-  },
-  {
-   "grupo_etario": "adulto_varon_30_59",
-   "nutriente": "vitamina_a",
-   "cantidad_diaria": 900.0,
-   "unidad": "g/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, ug/dia"
-  },
-  {
-   "grupo_etario": "adulto_varon_30_59",
-   "nutriente": "vitamina_c",
-   "cantidad_diaria": 90.0,
-   "unidad": "g/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, mg/dia"
-  },
-  {
    "grupo_etario": "adulto_varon_50_59",
    "nutriente": "calcio",
    "cantidad_diaria": 1000.0,
@@ -1978,62 +1922,6 @@
    "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
   },
   {
-   "grupo_etario": "nina_mujer_5",
-   "nutriente": "calcio",
-   "cantidad_diaria": 800.0,
-   "unidad": "g/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, mg/dia"
-  },
-  {
-   "grupo_etario": "nina_mujer_5",
-   "nutriente": "carbohidrato",
-   "cantidad_diaria": 173.53,
-   "unidad": "g/dia",
-   "fuente": "55% de la energia total (rango Minsa 45-65%); estado propuesto, pendiente de validacion nutricional"
-  },
-  {
-   "grupo_etario": "nina_mujer_5",
-   "nutriente": "grasa",
-   "cantidad_diaria": 35.06,
-   "unidad": "g/dia",
-   "fuente": "25% de la energia total (rango Minsa 20-35%); estado propuesto, pendiente de validacion nutricional"
-  },
-  {
-   "grupo_etario": "nina_mujer_5",
-   "nutriente": "hierro",
-   "cantidad_diaria": 6.3,
-   "unidad": "g/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, biodisponibilidad dietetica moderada 10%"
-  },
-  {
-   "grupo_etario": "nina_mujer_5",
-   "nutriente": "kcal",
-   "cantidad_diaria": 1262.0,
-   "unidad": "kcal/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, urbano, actividad fisica ligera"
-  },
-  {
-   "grupo_etario": "nina_mujer_5",
-   "nutriente": "proteina",
-   "cantidad_diaria": 18.15,
-   "unidad": "g/dia",
-   "fuente": "FAO/WHO/UNU 2007 nivel seguro: 0.83 g/kg/d adultos (pesos de referencia 59.7/50.8 kg) y 0.95 g/kg/d ninos (24.2/19.1 kg)"
-  },
-  {
-   "grupo_etario": "nina_mujer_5",
-   "nutriente": "vitamina_a",
-   "cantidad_diaria": 400.0,
-   "unidad": "g/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, ug/dia"
-  },
-  {
-   "grupo_etario": "nina_mujer_5",
-   "nutriente": "vitamina_c",
-   "cantidad_diaria": 25.0,
-   "unidad": "g/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, mg/dia"
-  },
-  {
    "grupo_etario": "nino_1_3",
    "nutriente": "calcio",
    "cantidad_diaria": 500.0,
@@ -2200,62 +2088,6 @@
    "cantidad_diaria": 45.0,
    "unidad": "mg/dia",
    "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
-  },
-  {
-   "grupo_etario": "nino_varon_7",
-   "nutriente": "calcio",
-   "cantidad_diaria": 800.0,
-   "unidad": "g/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, mg/dia"
-  },
-  {
-   "grupo_etario": "nino_varon_7",
-   "nutriente": "carbohidrato",
-   "cantidad_diaria": 208.73,
-   "unidad": "g/dia",
-   "fuente": "55% de la energia total (rango Minsa 45-65%); estado propuesto, pendiente de validacion nutricional"
-  },
-  {
-   "grupo_etario": "nino_varon_7",
-   "nutriente": "grasa",
-   "cantidad_diaria": 42.17,
-   "unidad": "g/dia",
-   "fuente": "25% de la energia total (rango Minsa 20-35%); estado propuesto, pendiente de validacion nutricional"
-  },
-  {
-   "grupo_etario": "nino_varon_7",
-   "nutriente": "hierro",
-   "cantidad_diaria": 8.9,
-   "unidad": "g/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, biodisponibilidad dietetica moderada 10%"
-  },
-  {
-   "grupo_etario": "nino_varon_7",
-   "nutriente": "kcal",
-   "cantidad_diaria": 1518.0,
-   "unidad": "kcal/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, urbano, actividad fisica ligera"
-  },
-  {
-   "grupo_etario": "nino_varon_7",
-   "nutriente": "proteina",
-   "cantidad_diaria": 22.99,
-   "unidad": "g/dia",
-   "fuente": "FAO/WHO/UNU 2007 nivel seguro: 0.83 g/kg/d adultos (pesos de referencia 59.7/50.8 kg) y 0.95 g/kg/d ninos (24.2/19.1 kg)"
-  },
-  {
-   "grupo_etario": "nino_varon_7",
-   "nutriente": "vitamina_a",
-   "cantidad_diaria": 400.0,
-   "unidad": "g/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, ug/dia"
-  },
-  {
-   "grupo_etario": "nino_varon_7",
-   "nutriente": "vitamina_c",
-   "cantidad_diaria": 25.0,
-   "unidad": "g/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, mg/dia"
   }
  ],
  "energia_por_edad": [

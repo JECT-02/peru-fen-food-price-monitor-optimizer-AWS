@@ -68,6 +68,38 @@
           "Next": "FalloPipeline"
         }
       ],
+      "Next": "RepararStagingPrecios"
+    },
+    "RepararStagingPrecios": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": "MSCK REPAIR TABLE staging_precios",
+        "WorkGroup.$": "$.athena.workgroup"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "FalloPipeline"
+        }
+      ],
+      "Next": "RepararStagingMayorista"
+    },
+    "RepararStagingMayorista": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": "MSCK REPAIR TABLE staging_mayorista",
+        "WorkGroup.$": "$.athena.workgroup"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "FalloPipeline"
+        }
+      ],
       "Next": "EjecutarMergeSilver"
     },
     "EjecutarMergeSilver": {

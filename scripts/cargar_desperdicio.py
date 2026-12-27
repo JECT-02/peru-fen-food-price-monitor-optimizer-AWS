@@ -5,8 +5,6 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.db import conectar
-
 FUENTE_BASE = ("Tablas auxiliares para la formulacion y evaluacion de "
                "regimenes alimentarios (TAFERA), CENAN-INS 2016, "
                "tabla de unidades de consumo")
@@ -92,50 +90,5 @@ def validar_decisiones(indice: dict) -> None:
                              f"{pct_extraido} y la decision usa {pct}")
 
 
-def main() -> None:
-    indice = cargar_indice()
-    validar_decisiones(indice)
-    cn = conectar()
-    cur = cn.cursor()
-    for nombre, (codigo, pct, nota) in DECISIONES.items():
-        cur.execute(
-            "SELECT producto_id FROM dbo.producto WHERE nombre_canonico = ?",
-            nombre)
-        fila = cur.fetchone()
-        if fila is None:
-            raise SystemExit(f"canonico inexistente: {nombre}")
-        producto_id = fila[0]
-        desperdicio = round(1.0 - pct / 100.0, 4) if codigo else 0.0
-        fuente = FUENTE_BASE
-        if codigo:
-            fuente += f" (fila {codigo}, % parte comestible {pct})"
-            if nota:
-                fuente += f"; {nota}"
-        else:
-            fuente += f"; {nota}"
-        cur.execute(
-            "SELECT 1 FROM dbo.factor_conversion WHERE producto_id = ?",
-            producto_id)
-        existe = cur.fetchone()
-        if existe:
-            cur.execute(
-                "UPDATE dbo.factor_conversion SET desperdicio = ?, "
-                "fuente = ? WHERE producto_id = ?",
-                desperdicio, fuente, producto_id)
-        else:
-            cur.execute(
-                "INSERT INTO dbo.factor_conversion (producto_id, desperdicio, "
-                "rendimiento_coccion, fuente) VALUES (?, ?, NULL, ?)",
-                producto_id, desperdicio, fuente)
-    cn.commit()
-    cur.execute(
-        "SELECT COUNT(*) FROM dbo.factor_conversion WHERE desperdicio > 0")
-    con_desperdicio = cur.fetchone()[0]
-    cur.execute("SELECT COUNT(*) FROM dbo.factor_conversion")
-    total = cur.fetchone()[0]
-    print(f"filas en factor_conversion: {total} | con desperdicio: "
-          f"{con_desperdicio}")
-
-
 if __name__ == "__main__":
-    main()
+    validar_decisiones(cargar_indice())

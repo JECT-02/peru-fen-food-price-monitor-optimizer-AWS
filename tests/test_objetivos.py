@@ -107,5 +107,24 @@ class PruebasObjetivos(unittest.TestCase):
             self.assertEqual(solucion["estado"], "optimo", objetivo)
 
 
+    def test_meta_por_techo_conserva_banda_inferior(self):
+        techo = REQUERIMIENTO["proteina"] * 1.05
+        solucion = self.resolver_con(
+            "min_costo", metas={"proteina": ("<=", techo)})
+        self.assertEqual(solucion["estado"], "optimo")
+        self.assertGreaterEqual(solucion["nutrientes"]["proteina"],
+                                0.9 * REQUERIMIENTO["proteina"] - 1e-6)
+        self.assertLessEqual(solucion["nutrientes"]["proteina"], techo + 1e-6)
+
+    def test_meta_kcal_por_techo_conserva_banda_inferior(self):
+        techo = REQUERIMIENTO["kcal"] * 1.0
+        solucion = self.resolver_con(
+            "min_costo", metas={"kcal": ("<=", techo)})
+        self.assertEqual(solucion["estado"], "optimo")
+        self.assertGreaterEqual(solucion["nutrientes"]["kcal"],
+                                0.9 * REQUERIMIENTO["kcal"] - 1e-6)
+        self.assertLessEqual(solucion["nutrientes"]["kcal"], techo + 1e-6)
+
+
 if __name__ == "__main__":
     unittest.main()

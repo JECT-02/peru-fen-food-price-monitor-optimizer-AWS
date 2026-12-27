@@ -33,7 +33,7 @@ class PruebasSqlLakehouse(unittest.TestCase):
 
     def test_carga_dynamodb_filtros(self):
         sql = leer("carga_dynamodb.sql")
-        self.assertIn("WHERE fecha = current_date", sql)
+        self.assertIn("WHERE fecha >= current_date - interval '365' day", sql)
         for columna in ("cambio_7d", "cambio_30d", "precio_mediana"):
             self.assertIn(columna, sql)
 
@@ -48,6 +48,8 @@ class PruebasSqlLakehouse(unittest.TestCase):
         self.assertIn("MERGE INTO silver_mayorista", sql)
         brecha = leer("gold.sql")
         self.assertIn("JOIN gold_mapeo_mayorista", brecha)
+        self.assertIn("factor_margen", brecha)
+        self.assertIn("factor_presentacion", brecha)
         self.assertNotIn("NULL AS brecha_mayorista_min", brecha)
 
     def test_mapeo_mayorista_sin_presentaciones_no_kg(self):

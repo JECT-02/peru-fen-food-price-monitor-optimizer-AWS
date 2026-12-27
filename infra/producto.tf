@@ -25,7 +25,7 @@ resource "aws_lambda_function" "planes" {
     }
   }
 
-  depends_on = [aws_iam_role_policy.planes]
+  depends_on = [aws_iam_role_policy.planes, aws_s3_object.recetario]
 }
 
 resource "aws_lambda_function" "chat" {
@@ -79,6 +79,11 @@ resource "aws_iam_role_policy" "chat" {
         Effect   = "Allow"
         Action   = ["bedrock:InvokeModel"]
         Resource = ["*"]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["bedrock:ApplyGuardrail", "bedrock:GetGuardrail"]
+        Resource = [aws_bedrock_guardrail.dieta.guardrail_arn]
       },
       {
         Effect = "Allow"
@@ -135,6 +140,11 @@ resource "aws_iam_role_policy" "planes" {
         Effect   = "Allow"
         Action   = ["bedrock:InvokeModel"]
         Resource = ["*"]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["bedrock:ApplyGuardrail", "bedrock:GetGuardrail"]
+        Resource = [aws_bedrock_guardrail.dieta.guardrail_arn]
       },
       {
         Effect = "Allow"

@@ -6,9 +6,9 @@ from src.catalogo import FALLBACKS, TERMINOS
 UMBRAL_FUZZY = 0.6
 
 EXCLUIDOS = (
-    "atun", "bonito", "jugo", "yogurt", "mermelada", "galleta",
+    "atun", "jugo", "yogurt", "mermelada", "galleta",
     "crema de leche", "cebolla china", "zapallo italiano", "zapallo loche",
-    "papa canchan", "papa color", "papa huamantanga", "papa negra andina",
+    "papa color", "papa huamantanga", "papa negra andina",
     "papa peruanita", "papa unica", "papa yungay",
 )
 

@@ -15,12 +15,14 @@ class PruebasEntidades(unittest.TestCase):
             "Aji Amarillo Fresco": "Aji fresco",
             "Harina Bolivar 1kg": "Harina de trigo",
             "Fideo Cabello de Angel": "Fideos tallarin",
+            "Papa Canchan 10kg": "Papa canchan",
+            "Pescado Bonito": "Pescado bonito",
         }
         for titulo, esperado in casos.items():
             self.assertEqual(resolver_entidad(titulo), esperado, titulo)
 
     def test_presentaciones_fuera_de_canasta_no_resuelven(self):
-        for titulo in ("Cebolla China", "Papa Canchan 10kg",
+        for titulo in ("Cebolla China",
                        "Zapallo Italiano", "Yogurt gloria",
                        "Atun en aceite Bella Austral", "Producto raro xyz",
                        ""):

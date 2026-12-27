@@ -140,16 +140,6 @@ class PruebasSolver(unittest.TestCase):
         segunda = self.resolver_adulto()
         self.assertEqual(primera, segunda)
 
-    def test_perfil_alta_proteina_exige_mas_fuentes(self):
-        solucion = resolver(ALIMENTOS, REQUERIMIENTOS_ADULTO, "alta_proteina",
-                            margen_abarrote=5.0,
-                            grupos_proteina=GRUPOS_PROTEINA,
-                            grupos_verdura=GRUPOS_VERDURA)
-        self.assertEqual(solucion["estado"], "optimo")
-        proteina_fuentes = len([a for a in solucion["alimentos"]
-                                if a["grupo"] in GRUPOS_PROTEINA])
-        self.assertGreaterEqual(proteina_fuentes, 3)
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -43,6 +43,33 @@ resource "aws_sns_topic_subscription" "email" {
   endpoint  = var.alert_email
 }
 
+resource "aws_cloudwatch_log_metric_filter" "rechazos_guardrail" {
+  name           = "${var.project}-${var.environment}-rechazos-guardrail"
+  log_group_name = aws_cloudwatch_log_group.chat.name
+  pattern        = "{ ($.evento = \"guardrail_rechazo\") || ($.evento = \"guardrail_salida_rechazo\") }"
+
+  metric_transformation {
+    name          = "rechazos_guardrail"
+    namespace     = "${var.project}/chat"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "pico_rechazos_guardrail" {
+  alarm_name          = "${var.project}-${var.environment}-pico-rechazos-guardrail"
+  alarm_description   = "Pico de rechazos de entrada o salida del chat"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 1
+  metric_name         = aws_cloudwatch_log_metric_filter.rechazos_guardrail.metric_transformation[0].name
+  namespace           = aws_cloudwatch_log_metric_filter.rechazos_guardrail.metric_transformation[0].namespace
+  period              = 300
+  statistic           = "Sum"
+  threshold           = 10
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alertas.arn]
+}
+
 resource "aws_budgets_budget" "mensual" {
   name         = "${var.project}-${var.environment}-presupuesto"
   budget_type  = "COST"

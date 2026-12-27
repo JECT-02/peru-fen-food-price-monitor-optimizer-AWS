@@ -11,10 +11,20 @@ class TablaFalsa:
         self.items = items
 
     def scan(self, **kwargs):
-        valores = kwargs["FilterExpression"].get_expression()["values"]
-        prefijo = str(valores[-1])
+        def prefijos_de(expresion):
+            salida = []
+            for valor in expresion.get("values", []):
+                if hasattr(valor, "get_expression"):
+                    salida.extend(prefijos_de(valor.get_expression()))
+                elif isinstance(valor, str) and valor.endswith("#"):
+                    salida.append(valor)
+            return salida
+
+        prefijos = prefijos_de(
+            kwargs["FilterExpression"].get_expression())
         return {"Items": [i for i in self.items
-                          if str(i.get("pk", "")).startswith(prefijo)]}
+                          if any(str(i.get("pk", "")).startswith(prefijo)
+                                 for prefijo in prefijos)]}
 
 
 def tabla_de_ejemplo() -> TablaFalsa:

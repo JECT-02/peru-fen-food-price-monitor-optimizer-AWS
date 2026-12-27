@@ -129,7 +129,10 @@ function contextoDelPlan(plan: PlanCanasta): Record<string, unknown> | null {
 }
 
 function esInfactible(plan: PlanCanasta): boolean {
-  return !plan.estado.startsWith("optimo");
+  return !(
+    plan.estado.startsWith("optimo") ||
+    plan.estado.startsWith("alternativa_")
+  );
 }
 
 export default function Planificador() {

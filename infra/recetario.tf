@@ -19,3 +19,11 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "recetario" {
     }
   }
 }
+
+resource "aws_s3_object" "recetario" {
+  bucket       = aws_s3_bucket.recetario.id
+  key          = "recetario.json"
+  source       = "${path.module}/../data/recetario.json"
+  etag         = filemd5("${path.module}/../data/recetario.json")
+  content_type = "application/json"
+}
