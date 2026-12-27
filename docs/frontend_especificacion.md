@@ -1,0 +1,132 @@
+# Especificacion del frontend (dashboard, planificador chat-first, componentes)
+
+Estado: planeado, no implementado. Complemento de `docs/plan_frontend_evolucion.md`
+(decisiones y ramas) con la especificacion de construccion: estructura de
+archivos, tokens, componentes por vista, contratos de datos y estados.
+
+## 1. Estructura de archivos
+
+```
+frontend/
+  app/
+    layout.tsx            shell comun: header, nav, footer con disclaimer
+    page.tsx              landing = dashboard de precios (redirige desde /)
+    dashboard/page.tsx    dashboard de precios (vista completa)
+    planificador/page.tsx planificador chat-first
+    css/tokens.css        variables de diseño
+    css/global.css        reset minimo + layout base + componentes de token
+  components/
+    TablaPrecios.tsx      tabla ordenable con clic por fila
+    GraficoEvolucion.tsx  SVG linea + barras con toggle Dia/Mes/Anio
+    MosaicoObjetivos.tsx  5 tarjetas de objetivos clasicos
+    Chat.tsx              panel de conversacion (estado en memoria)
+    Confirmacion.tsx      tarjeta unificada pre-optimizacion
+    CanastaVista.tsx      lista de compras con kcal y rango de gasto
+    MenuSemanal.tsx       calendario dia x comidas desde el JSON del solver
+    Alternativas.tsx      tarjetas comparables de las K canastas
+    AvisoDatos.tsx        edad de datos / estado vacio / disclaimer
+```
+
+Export estatico: nada de rutas dinamicas de servidor; todo estado en el
+cliente (React state), datos por fetch a la API.
+
+## 2. Tokens de diseño (css/tokens.css)
+
+```
+:root {
+  /* color: neutro con acento unico */
+  --c-fondo: #f7f7f5;        --c-superficie: #ffffff;
+  --c-texto: #1f2933;        --c-texto-suave: #52606d;
+  --c-borde: #e4e7eb;        --c-acento: #0b7285;      /* teal */
+  --c-alza: #c92a2a;         --c-baja: #2b8a3e;
+  --c-aviso: #e8590c;        --c-error: #c92a2a;
+  /* espaciado (mobile-first) */
+  --esp-1: 4px;  --esp-2: 8px;  --esp-3: 16px; --esp-4: 24px; --esp-5: 32px;
+  /* tipografia: system stack, escala 1.25 */
+  --t-xs: .75rem; --t-s: .875rem; --t-m: 1rem; --t-l: 1.25rem; --t-xl: 1.563rem;
+  /* misc */
+  --radio: 8px; --sombra: 0 1px 2px rgba(31,41,51,.08);
+}
+```
+
+Sin librerias: solo `layout.tsx` importa `tokens.css` + `global.css`. Nada de
+Tailwind ni componentes externos.
+
+## 3. Flujo de pantallas y navegacion
+
+```
+Dashboard (/)  --CTA "Armar mi plan"-->  Planificador (/planificador)
+Planificador --enlace--> Dashboard (ver precios)
+```
+
+Header: nombre del producto + dos enlaces (Precios, Planificador). Footer
+persistente con el disclaimer en todas las vistas.
+
+## 4. Dashboard (vista completa)
+
+- Fila superior: aviso de edad de datos (`AvisoDatos`) + toggle de granularidad
+  Dia/Mes/Anio (grupo de botones, aria-pressed).
+- Cuerpo en dos columnas (apiladas en mobile): tabla a la izquierda, grafico a
+  la derecha (Power BI style).
+- Tabla: producto, min, max, mediana, cambio 7d (%) con color alza/baja,
+  tienda del minimo. Orden default: |cambio 7d| desc. Clic en fila = fila
+  seleccionada (fondo token acento suave) y el grafico reacciona. Busqueda por
+  nombre encima de la tabla.
+- Grafico: linea de precio minimo + barras min-max por dia; eje Y en soles;
+  tooltips nativos (`<title>` por punto); eje X con fechas segun granularidad.
+  Si la serie cubre menos del rango pedido: banda "datos desde {fecha}".
+- Estados: skeleton mientras carga; vacio con explicacion de horarios de
+  ingesta; error con boton reintentar.
+
+Contrato: `GET /precios` (tabla) y `GET /historia?alimento=&dias=` (grafico).
+
+## 5. Planificador
+
+Paso 0. Mosaico de objetivos (5 tarjetas): titulo, descripcion de una linea y
+el efecto ("bajara el costo manteniendo toda la nutricion", "subira la
+proteina a X g/kg..."). Clic = prellenar trigger y abrir la confirmacion. En
+mobile: grid de 2 columnas.
+
+Paso 0b. Formulario avanzado (plegable, "opcion avanzada"): los 8 objetivos,
+metas, alergias, exclusiones. Salida: misma tarjeta de confirmacion.
+
+Chat (siempre visible): burbujas user/assistant, input abajo, limite de turnos
+mostrado sutilmente (turnos usados). `contexto_plan` viaja en cada request
+mientras exista plan activo. Las respuestas son compactas por diseño del
+prompt; el frontend no agrega texto.
+
+Pantalla de confirmacion unificada (chat y mosaico y formulario):
+- Persona (edad, sexo, peso, estatura, actividad), objetivo, metas derivadas
+  por el servidor (kcal rango, proteina g/dia, clamps si los hay), presupuesto
+  semanal, campo de indicaciones de menu (500 chars).
+- Botones: "Optimizar" (primario) y "Volver" (editar datos).
+
+Resultado con pestañas: **Canasta** / **Menú** / **Alternativas**.
+- Canasta: lista con gramos, costo y kcal por alimento (del `kcal_aporte` del
+  solver), rango de gasto semanal, excluidos, aviso de edad de datos.
+- Menu semanal: para cada dia del `menu.dias`, sus comidas con ingredientes y
+  gramos; si el plan vino sin narrativa, mostrar las recetas sugeridas y el
+  boton "Reintentar narrativa".
+- Alternativas: tarjetas por alternativa con costo, nº alimentos y las
+  diferencias clave vs la elegida (lista corta de alimentos que entran/salen);
+  boton "Usar esta canasta" que llama `/planes` con `narrar_alternativa`.
+- Aviso persistente de datos viejos si `aviso_datos` viene en el plan.
+
+## 6. Accesibilidad y mobile
+
+- Tablas semanticas con `<th>` scope; grafico con tabla de datos alternativa
+  oculta visualmente para lectores de pantalla.
+- Chat con `aria-live=polite` en la lista de mensajes; labels en todos los
+  inputs; errores de formulario anunciados tras la interaccion (guia
+  modern-web-guidance: validacion despues de la interaccion).
+- Breakpoints: una columna < 720px; dos columnas >= 720px; nada fijo en px
+  salvo radios/sombras; textos con escala relativa.
+
+## 7. Reglas no negociables (de AGENTS/Architecture)
+
+- Todo dato visible sale del JSON del solver o de la API; nunca del texto del
+  LLM salvo el campo `mensaje` del chat.
+- Sin persistencia: ni localStorage ni cookies; el estado del chat vive en
+  React state y viaja por request (Ley 29733).
+- Disclaimer persistente en el footer de todas las vistas.
+- Sin librerias de UI ni graficos: tokens + CSS propio + SVG propio.
