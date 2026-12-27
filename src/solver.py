@@ -238,6 +238,7 @@ def extraer_solucion(x, alimentos, objetivo, margen_abarrote, perfil,
     for a in alimentos:
         gramos = round(x[a["id"]].value() or 0.0, 1)
         if gramos > 0:
+            kcal_por_100g = a["nutrientes"].get("kcal") or 0.0
             seleccion.append({
                 "id": a["id"],
                 "nombre": a["nombre"],
@@ -247,6 +248,8 @@ def extraer_solucion(x, alimentos, objetivo, margen_abarrote, perfil,
                 "precio_por_gramo": a["precio_por_gramo"],
                 "nutrientes": a["nutrientes"],
                 "desperdicio": a["desperdicio"],
+                "kcal_aporte": round(kcal_por_100g * (1.0 - a["desperdicio"])
+                                     * gramos / 100.0, 1),
             })
 
     nutrientes = {}

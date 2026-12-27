@@ -59,7 +59,12 @@ type Canasta = {
     objetivo?: string;
   };
   alternativas?: Alternativa[];
-  alimentos?: { nombre: string; gramos: number; costo: number }[];
+  alimentos?: {
+    nombre: string;
+    gramos: number;
+    costo: number;
+    kcal_aporte?: number;
+  }[];
   nutrientes?: Record<string, number>;
   menu?: unknown;
 };
@@ -68,7 +73,12 @@ type Alternativa = {
   estado: string;
   costo_alimentos?: number;
   costo_total?: number;
-  alimentos?: { nombre: string; gramos: number; costo: number }[];
+  alimentos?: {
+    nombre: string;
+    gramos: number;
+    costo: number;
+    kcal_aporte?: number;
+  }[];
   nutrientes?: Record<string, number>;
 };
 
@@ -412,7 +422,7 @@ function CanastaVista({ canasta, elegir }: {
       <ul>
         {(canasta.alimentos ?? []).map((a) => (
           <li key={a.nombre}>
-            {a.nombre}: {a.gramos} g (S/ {a.costo})
+            {a.nombre}: {a.gramos} g (S/ {a.costo}, {a.kcal_aporte ?? 0} kcal)
           </li>
         ))}
       </ul>
