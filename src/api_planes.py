@@ -1,19 +1,15 @@
+import hashlib
 import json
-import os
 import time
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import boto3
 from boto3.dynamodb.conditions import Attr
 
-from src.cache_planes import clave_plan, item_cache
+from src.cache_planes import FACTOR_BUCKET, bucket, clave_plan, item_cache
 from src.chat_intake import extraer_json, extraer_texto
-from src.guardrails import (
-    validar_entrada_chat,
-    validar_nota_redaccion,
-    validar_salida_mensaje,
-)
+from src.guardrails import validar_nota_redaccion
 from src.quota import cargar_configuracion, contador_quota
 from src.requerimientos import KCAL_POR_GRASA
 from src.retrieval import cargar_recetario, filtrar_por_ingredientes
@@ -28,6 +24,10 @@ from src.validador_menu import validar_menu
 from src.validador_trigger import validar
 
 INTENTOS_BEDROCK = 2
+
+
+def hoy_utc() -> date:
+    return datetime.now(timezone.utc).date()
 
 
 def recetario_ambiente(config: dict) -> list:
@@ -92,7 +92,7 @@ def construir_alimentos(dynamodb, tabla_nombre, catalogo: list, tabla=None) -> t
                            for n, v in entrada["nutrientes"].items()},
         })
     version = max(fechas) if fechas else None
-    edad = ((date.today() - date.fromisoformat(version)).days
+    edad = ((hoy_utc() - date.fromisoformat(version)).days
             if version else None)
     return alimentos, excluidos, edad
 
@@ -188,22 +188,31 @@ def precios(evento, contexto) -> dict:
     }
 
 
+def _escanear(tabla, filtro) -> list:
+    items = []
+    kwargs = {"FilterExpression": filtro}
+    while True:
+        respuesta = tabla.scan(**kwargs)
+        items.extend(respuesta.get("Items", []))
+        ultimo = respuesta.get("LastEvaluatedKey")
+        if not ultimo:
+            return items
+        kwargs["ExclusiveStartKey"] = ultimo
+
+
 def listar_precios(dynamodb, tabla_nombre: str) -> dict:
     tabla = dynamodb.Table(tabla_nombre)
-    respuesta = tabla.scan(
-        FilterExpression=Attr("pk").begins_with("PRICE#"))
+    items = _escanear(tabla, Attr("pk").begins_with("PRICE#"))
     grupos = {item["pk"].split("#", 1)[1]: item.get("grupo")
-              for item in tabla.scan(
-                  FilterExpression=Attr("pk").begins_with("NUTRI#")
-              ).get("Items", [])}
+              for item in _escanear(
+                  tabla, Attr("pk").begins_with("NUTRI#"))}
     frescura = {
         item["pk"].split("#", 2)[2]: (item.get("fecha") or "")[:10]
-        for item in tabla.scan(
-            FilterExpression=Attr("pk").begins_with("META#freshness#")
-        ).get("Items", [])
+        for item in _escanear(
+            tabla, Attr("pk").begins_with("META#freshness#"))
     }
     precios = []
-    for item in respuesta.get("Items", []):
+    for item in items:
         alimento = item["pk"].split("#", 1)[1]
         fecha = (item.get("fecha") or "")[:10]
         precios.append({
@@ -220,13 +229,13 @@ def listar_precios(dynamodb, tabla_nombre: str) -> dict:
     version_datos = max(fechas) if fechas else None
     edad = None
     if version_datos:
-        edad = (date.today() - date.fromisoformat(version_datos)).days
+        edad = (hoy_utc() - date.fromisoformat(version_datos)).days
     por_fuente = {}
     for fuente, fecha in frescura.items():
         if fecha:
             por_fuente[fuente] = {
                 "fecha": fecha,
-                "edad_dias": (date.today() - date.fromisoformat(fecha)).days,
+                "edad_dias": (hoy_utc() - date.fromisoformat(fecha)).days,
             }
     return {
         "version_datos": version_datos,
@@ -244,7 +253,7 @@ def plan(evento, contexto) -> dict:
     config = cargar_configuracion()
     cuerpo = json.loads(evento.get("body") or "{}")
     dynamodb = boto3.resource("dynamodb")
-    fecha_hoy = date.today().isoformat()
+    fecha_hoy = hoy_utc().isoformat()
     tabla = dynamodb.Table(config["DYNAMODB_TABLE"])
     revision = validar(cuerpo)
     if revision["estado"] != "valido":
@@ -254,14 +263,27 @@ def plan(evento, contexto) -> dict:
     requerimientos = requerimientos_semanales(revision["requerimientos"], dias)
     metas = metas_semanales(revision["metas"], dias)
     presupuesto = presupuesto_del_horizonte(revision["presupuesto"], dias)
-    pisos, techos = derivar_pisos_y_techos(
-        revision["requerimientos"], config, dias)
-    version_precios = cuerpo.get("version_precios", fecha_hoy)
-    narrar_alternativa = max(0, int(cuerpo.get("narrar_alternativa", 0) or 0))
+    version_precios = cuerpo.get("version_precios") or fecha_hoy
+    try:
+        narrar_alternativa = max(
+            0, int(cuerpo.get("narrar_alternativa", 0) or 0))
+    except (TypeError, ValueError):
+        narrar_alternativa = 0
     nota_redaccion = validar_nota_redaccion(
         str(cuerpo.get("nota_redaccion") or ""))
     alergias_total = (tuple(revision["alergias"])
                       + tuple(revision["exclusiones"]))
+    requerimientos_bucket = {n: bucket(v, FACTOR_BUCKET)
+                             for n, v in requerimientos.items()}
+    metas_bucket = {n: (m[0], bucket(m[1], FACTOR_BUCKET))
+                    for n, m in metas.items()}
+    presupuesto_bucket = (bucket(presupuesto, FACTOR_BUCKET)
+                          if presupuesto else None)
+    requerimientos_dia_bucket = {
+        n: bucket(v, FACTOR_BUCKET)
+        for n, v in revision["requerimientos"].items()}
+    pisos, techos = derivar_pisos_y_techos(
+        requerimientos_dia_bucket, config, dias)
     clave = clave_plan(requerimientos, revision["objetivo"], metas,
                        presupuesto, alergias_total,
                        version_precios, dias)
@@ -270,7 +292,7 @@ def plan(evento, contexto) -> dict:
     ahora = int(time.time())
     nota_hash = hashlib.sha256(
         nota_redaccion.strip().lower().encode()).hexdigest()[:12]
-    if cacheada and cacheada.get("expira_en", 0) > ahora:
+    if cacheada and cacheada.get("expires_at", 0) > ahora:
         plan_cacheado = json.loads(cacheada["canasta"])
         todas = plan_cacheado.get("todas", [])
         narrada_previa = plan_cacheado.get("narrada", 0)
@@ -299,12 +321,12 @@ def plan(evento, contexto) -> dict:
                        / "grupos_intercambio.json"),
         alimentos)
     alternativas = resolver_alternativas(
-        alimentos, requerimientos, "balanceado",
-        presupuesto=presupuesto,
+        alimentos, requerimientos_bucket, "balanceado",
+        presupuesto=presupuesto_bucket,
         alergias=excluidos_por_usuario,
         margen_abarrote=float(config.get("MARGEN_ABARROTE", 0)),
         objetivo=revision["objetivo"],
-        metas=metas,
+        metas=metas_bucket,
         pisos_minimos=pisos,
         techos=techos,
         escala_hogar=escala_temporal(dias),
@@ -345,6 +367,8 @@ def plan(evento, contexto) -> dict:
     if canasta["estado"] not in ("optimo", "optimo_sin_presupuesto"):
         return {"statusCode": 200, "body": json.dumps(canasta)}
 
+    recetas = filtrar_por_ingredientes(
+        recetario_ambiente(config), canasta["alimentos"])
     menu = redactar_menu(config, canasta, recetas, nota_redaccion)
     if menu is None:
         canasta["menu"] = {
