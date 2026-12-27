@@ -1,0 +1,42 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Ambiente de Terraform a desplegar
+        required: true
+        default: dev
+        type: choice
+        options: [dev, prod]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  desplegar:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Empaquetar Lambdas
+        run: |
+          pip install pulp==3.3.2 highspy==1.11.0 polars==1.44.2 pandas httpx boto3
+          python scripts/build_zips.py
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.7
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: terraform init, plan y apply
+        working-directory: infra
+        run: |
+          terraform init
+          terraform plan -var-file="terraform.${{ inputs.environment }}.tfvars" -out=tfplan
+          terraform apply -auto-approve tfplan

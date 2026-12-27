@@ -23,12 +23,12 @@ resource "aws_amplify_app" "frontend" {
       phases = {
         preBuild = {
           commands = [
-            "cd $AMPLIFY_MONOREPO_APP_ROOT",
+            "cd frontend",
             "npm ci"
           ]
         }
         build = {
-          commands = ["npm run build"]
+          commands = ["cd frontend && npm run build"]
         }
       }
       artifacts = {
@@ -48,8 +48,7 @@ resource "aws_amplify_branch" "principal" {
   stage       = "PRODUCTION"
 
   environment_variables = {
-    AMPLIFY_MONOREPO_APP_ROOT = "frontend"
-    NEXT_PUBLIC_API_URL       = aws_apigatewayv2_stage.principal.invoke_url
+    NEXT_PUBLIC_API_URL = aws_apigatewayv2_stage.principal.invoke_url
   }
 }
 

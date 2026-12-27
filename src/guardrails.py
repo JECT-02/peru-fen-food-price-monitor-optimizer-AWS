@@ -3,7 +3,7 @@ import unicodedata
 
 LONGITUD_MENSAJE_MAX = 1000
 LONGITUD_CONTENIDO_MAX = 2000
-MENSAJES_ESTADO_MAX = 24
+MENSAJES_ESTADO_MAX = 10
 NOTA_MAX = 500
 
 CARACTERES_INVISIBLES = (
@@ -28,20 +28,31 @@ PATRONES_INYECCION = (
 )
 
 TEMAS_DIETA = (
-    "comida", "alimento", "dieta", "caloria", "caloría", "kcal", "proteina",
-    "proteína", "nutriente", "receta", "menu", "menú", "desayuno", "almuerzo",
-    "cena", "snack", "presupuesto", "sol", "precio", "precios", "canasta",
-    "comprar", "mercado", "papa", "arroz", "pollo", "huevos", "leche",
-    "fruta", "frutas", "verdura", "verduras", "azucar", "azúcar", "aceite",
-    "peso", "estatura", "kg", "gramos", "anemia", "hierro", "calcio",
-    "vitamina", "carbohidrato", "grasa", "cocinar", "cocina",
-    "gustar", "comer", "ingresar", "edad", "actividad", "fisica", "física",
-    "alergia", "alergias", "sin ", "prefer", "quiero", "necesito", "puedo",
-    " plan", "objetivo", "ahorrar", "musculo", "músculo", "masa",
-    " anos", "años", "anios", "cm ", " centimetros", "soles", "semana",
-    " dias", "dia ", "varon", "mujer", "sedent", "ligero", "moderado",
-    "tengo", "mido", "soy alergico", "persona", "cual es", "cuantos",
+    "comida", "alimento", "alimentos", "dieta", "caloria", "calorias", "kcal",
+    "proteina", "proteinas", "nutriente", "nutrientes", "receta", "recetas",
+    "menu", "desayuno", "almuerzo", "cena", "snack", "presupuesto", "precio",
+    "precios", "canasta", "comprar", "mercado", "papa", "papas", "arroz",
+    "pollo", "huevo", "huevos", "leche", "fruta", "frutas", "verdura",
+    "verduras", "azucar", "aceite", "peso", "estatura", "kg", "gramos",
+    "anemia", "hierro", "calcio", "vitamina", "vitaminas", "carbohidrato",
+    "carbohidratos", "grasa", "grasas", "cocinar", "cocina", "comer",
+    "ingrediente", "ingredientes", "edad", "actividad", "fisica", "alergia",
+    "alergias", "alergico", "prefiero", "preferir", "objetivo", "ahorrar",
+    "musculo", "masa", "anos", "anios", "cm", "centimetros", "soles",
+    "semana", "semanal", "dias", "dia", "varon", "mujer", "sedentario",
+    "ligero", "moderado", "mido", "dieta", "plan", "nutricion",
+    "hola", "buenas", "buenos", "gracias", "saludo",
 )
+
+MAPA_HOMOGLIFOS = str.maketrans({
+    "\u0430": "a", "\u0410": "A", "\u0435": "e", "\u0415": "E",
+    "\u043e": "o", "\u041e": "O", "\u0440": "p", "\u0420": "P",
+    "\u0441": "c", "\u0421": "C", "\u0443": "y", "\u0423": "Y",
+    "\u0445": "x", "\u0425": "X", "\u0456": "i", "\u0406": "I",
+    "\u0458": "j", "\u0408": "J", "\u0455": "s", "\u0405": "S",
+    "\u04bb": "h", "\u04ba": "H", "\u0501": "d", "\u0500": "D",
+    "\u03bf": "o", "\u039f": "O", "\u03b1": "a", "\u0391": "A",
+})
 
 
 def normalizar_entrada(texto: str) -> str:
@@ -50,6 +61,7 @@ def normalizar_entrada(texto: str) -> str:
         limpio = limpio.replace(caracter, "")
     limpio = "".join(
         ch for ch in limpio if not (0xE0000 <= ord(ch) <= 0xE007F))
+    limpio = limpio.translate(MAPA_HOMOGLIFOS)
     return " ".join(limpio.split())
 
 
@@ -70,9 +82,62 @@ def detectar_inyeccion(texto: str) -> list:
     return patrones
 
 
+def _sin_tildes(texto: str) -> str:
+    separado = unicodedata.normalize("NFKD", texto or "")
+    return "".join(c for c in separado if not unicodedata.combining(c)).lower()
+
+
 def tema_de_dieta(texto: str) -> bool:
-    bajo = normalizar_entrada(texto).lower()
-    return any(tema in bajo for tema in TEMAS_DIETA)
+    bajo = _sin_tildes(normalizar_entrada(texto))
+    if not bajo:
+        return False
+    return any(
+        re.search(r"(?<![a-z0-9])" + re.escape(tema) + r"(?![a-z0-9])", bajo)
+        for tema in TEMAS_DIETA)
+
+
+PATRON_OPCION = re.compile(r"^\s*(?:[-*\u2022]|\d+[.)])\s+\S")
+
+
+def _segmentos_respuesta(texto: str) -> list:
+    sin_opciones = " ".join(
+        linea for linea in texto.strip().splitlines()
+        if not PATRON_OPCION.match(linea)
+    )
+    partes = re.split(r"(?<=[.!?])\s+|\n+", sin_opciones.strip())
+    return [parte.strip() for parte in partes if parte.strip()]
+
+
+def _contar_opciones(texto: str) -> int:
+    return sum(1 for linea in texto.splitlines()
+               if PATRON_OPCION.match(linea))
+
+
+def validar_formato_chat(texto) -> bool:
+    if not isinstance(texto, str) or not texto.strip():
+        return False
+    return (len(_segmentos_respuesta(texto)) <= 3
+            and _contar_opciones(texto) <= 3)
+
+
+def recortar_respuesta_chat(texto: str) -> str:
+    salida = []
+    opciones = 0
+    oraciones = 0
+    for linea in texto.splitlines():
+        if PATRON_OPCION.match(linea):
+            if opciones < 3:
+                salida.append(linea)
+                opciones += 1
+            continue
+        partes = re.split(r"(?<=[.!?])\s+", linea.strip())
+        for parte in partes:
+            if parte.strip() and oraciones < 3:
+                salida.append(parte.strip())
+                oraciones += 1
+    if not salida:
+        return texto
+    return " ".join(salida)
 
 
 def _contenido_valido(contenido) -> bool:

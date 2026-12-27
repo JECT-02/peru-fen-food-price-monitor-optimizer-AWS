@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import datetime, timezone
 
 import boto3
 
@@ -6,7 +6,7 @@ import boto3
 def handler(evento, contexto) -> dict:
     catalogo = evento["catalogo"]
     tabla = boto3.resource("dynamodb").Table(evento["tabla"])
-    fecha = date.today().isoformat()
+    fecha = datetime.now(timezone.utc).date().isoformat()
     escritos = 0
     for entrada in catalogo["alimentos"]:
         tabla.put_item(Item={

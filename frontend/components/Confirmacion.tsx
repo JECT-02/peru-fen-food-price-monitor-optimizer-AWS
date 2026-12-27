@@ -172,7 +172,12 @@ export default function Confirmacion({
                 <div className="dato" key={clave}>
                   <dt>{etiqueta}</dt>
                   <dd>
-                    {numero(valor, 1)} {unidad}
+                    {clave === "kcal"
+                      ? `${numero(valor * 0.9, 0)} a ${numero(
+                          valor * 1.1,
+                          0
+                        )} ${unidad} (banda 90-110 %)`
+                      : `${numero(valor, 1)} ${unidad}`}
                   </dd>
                 </div>
               );

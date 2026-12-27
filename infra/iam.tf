@@ -32,6 +32,16 @@ data "aws_iam_policy_document" "scrapers" {
   }
 
   statement {
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.staging.arn]
+  }
+
+  statement {
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.staging.arn}/*"]
+  }
+
+  statement {
     actions = [
       "logs:CreateLogStream",
       "logs:PutLogEvents",
@@ -56,7 +66,7 @@ data "aws_iam_policy_document" "scrapers" {
   }
 
   statement {
-    actions   = ["dynamodb:PutItem"]
+    actions   = ["dynamodb:GetItem", "dynamodb:PutItem"]
     resources = [aws_dynamodb_table.precios.arn]
   }
 

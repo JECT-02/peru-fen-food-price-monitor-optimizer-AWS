@@ -127,10 +127,48 @@ resource "aws_iam_role_policy" "stepfunctions" {
         Effect = "Allow"
         Action = [
           "athena:StartQueryExecution",
+          "athena:GetQueryExecution",
           "athena:GetQueryResults",
-          "athena:StopQueryExecution"
+          "athena:StopQueryExecution",
+          "athena:GetWorkGroup"
         ]
         Resource = ["*"]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:GetBucketLocation",
+          "s3:GetObject",
+          "s3:ListBucket",
+          "s3:PutObject"
+        ]
+        Resource = [
+          aws_s3_bucket.lakehouse_results.arn,
+          "${aws_s3_bucket.lakehouse_results.arn}/*",
+          aws_s3_bucket.staging.arn,
+          "${aws_s3_bucket.staging.arn}/*"
+        ]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "glue:CreateDatabase",
+          "glue:GetDatabase",
+          "glue:GetTable",
+          "glue:GetTables",
+          "glue:GetPartition",
+          "glue:GetPartitions",
+          "glue:CreateTable",
+          "glue:UpdateTable",
+          "glue:DeleteTable",
+          "glue:BatchCreatePartition",
+          "glue:BatchDeletePartition"
+        ]
+        Resource = [
+          "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:catalog",
+          "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:database/${aws_glue_catalog_database.lakehouse.name}",
+          "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:table/${aws_glue_catalog_database.lakehouse.name}/*"
+        ]
       },
       {
         Effect   = "Allow"

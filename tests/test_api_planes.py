@@ -13,6 +13,7 @@ from src.api_planes import (
     ids_excluidos,
     leer_historia,
     metas_semanales,
+    llamar_bedrock,
     plan,
     presupuesto_del_horizonte,
     requerimientos_semanales,
@@ -337,6 +338,141 @@ class PruebasPlanCompleto(unittest.TestCase):
         self.assertEqual(
             clave_plan(base, **{**argumentos, "alergias": ("Maní",)}),
             clave_plan(base, **argumentos))
+
+
+    def test_techos_incluyen_tope_de_grasa_del_35_por_ciento(self):
+        _, techos = derivar_pisos_y_techos(
+            {"kcal": 2000.0},
+            {**CONFIG, "grasa_pct_energia_max": 0.35}, 7)
+        self.assertAlmostEqual(techos["grasa"],
+                               0.35 * 2000.0 * 7 / 9.0, places=2)
+
+    def test_clave_de_cache_agrupa_alergias_y_varia_con_parametros(self):
+        base = {"kcal": 17549.7, "proteina": 392.0}
+        argumentos = dict(
+            objetivo="min_costo", metas={}, presupuesto=200.0,
+            version_precios="2026-12-27", dias=7,
+        )
+        self.assertEqual(
+            clave_plan(base, alergias=("cacahuate",), **argumentos),
+            clave_plan(base, alergias=("mani",), **argumentos))
+        self.assertEqual(
+            clave_plan(base, alergias=("huevos",), **argumentos),
+            clave_plan(base, alergias=("huevo",), **argumentos))
+        self.assertNotEqual(
+            clave_plan(base, alergias=("mani",), **argumentos),
+            clave_plan(base, alergias=("lacteos",), **argumentos))
+        self.assertNotEqual(
+            clave_plan(base, alergias=(), ranuras=[], **argumentos),
+            clave_plan(base, alergias=(), ranuras=[{"ranura": "x"}],
+                       **argumentos))
+        self.assertNotEqual(
+            clave_plan(base, alergias=(), margen_abarrote=0.0, **argumentos),
+            clave_plan(base, alergias=(), margen_abarrote=10.0, **argumentos))
+
+
+class PruebasBedrockGuardrail(unittest.TestCase):
+    def test_llamar_bedrock_pasa_guardrail_y_respeta_intervencion(self):
+        class Cuerpo:
+            def __init__(self, datos):
+                self.datos = datos
+
+            def read(self):
+                return json.dumps(self.datos).encode()
+
+        class Cliente:
+            def __init__(self):
+                self.parametros = []
+
+            def invoke_model(self, **kwargs):
+                self.parametros.append(kwargs)
+                return {"body": Cuerpo(
+                    {"amazon-bedrock-guardrailAction": "INTERVENED"})}
+
+        cliente = Cliente()
+        with patch("src.api_planes.boto3.client", return_value=cliente):
+            salida = llamar_bedrock(
+                {"BEDROCK_MODEL_ID": "deepseek.v3.2",
+                 "GUARDRAIL_ID": "gr-1", "GUARDRAIL_VERSION": "1"},
+                [{"role": "user", "content": "hola"}])
+        self.assertIsNone(salida)
+        self.assertEqual(cliente.parametros[0]["guardrailIdentifier"], "gr-1")
+        self.assertEqual(cliente.parametros[0]["guardrailVersion"], "1")
+
+
+class PruebasCacheDosPersonas(unittest.TestCase):
+    def test_dos_personas_en_el_mismo_bucket_reciben_canasta_valida(self):
+        from src.solver import resolver
+        from tests.test_solver import (
+            ALIMENTOS,
+            GRUPOS_PROTEINA,
+            GRUPOS_VERDURA,
+            REQUERIMIENTOS_ADULTO,
+        )
+
+        persona_a = {n: v for n, v in REQUERIMIENTOS_ADULTO.items()}
+        persona_b = {n: round(v * 0.995, 2)
+                     for n, v in REQUERIMIENTOS_ADULTO.items()}
+        bucket_a = {n: bucket(v, FACTOR_BUCKET) for n, v in persona_a.items()}
+        bucket_b = {n: bucket(v, FACTOR_BUCKET) for n, v in persona_b.items()}
+        self.assertEqual(bucket_a, bucket_b)
+        argumentos = dict(objetivo="min_costo", metas={}, presupuesto=None,
+                          alergias=(), version_precios="2026-12-27", dias=7)
+        self.assertEqual(clave_plan(persona_a, **argumentos),
+                         clave_plan(persona_b, **argumentos))
+        self.assertNotEqual(
+            clave_plan(persona_a, objetivo="max_proteina", metas={},
+                       presupuesto=None, alergias=(),
+                       version_precios="2026-12-27", dias=7),
+            clave_plan(persona_a, **argumentos))
+        canasta = resolver(
+            ALIMENTOS, bucket_a, "balanceado", margen_abarrote=5.0,
+            grupos_proteina=GRUPOS_PROTEINA, grupos_verdura=GRUPOS_VERDURA,
+            objetivo="min_costo")
+        self.assertEqual(canasta["estado"], "optimo")
+        margen = 1.0 - FACTOR_BUCKET / 2.0
+        for nutriente, valor in canasta["nutrientes"].items():
+            self.assertGreaterEqual(
+                valor, 0.9 * persona_b[nutriente] * margen - 2.0,
+                nutriente)
+            self.assertLessEqual(
+                valor, 1.1 * persona_a[nutriente] / margen + 2.0,
+                nutriente)
+
+
+class PruebasCuotaRenarracion(unittest.TestCase):
+    def test_renarrar_consume_cuota(self):
+        plan_cacheado = {
+            "todas": [{"estado": "optimo", "objetivo": "min_costo",
+                       "alimentos": [], "nutrientes": {},
+                       "costo_alimentos": 1.0, "costo_total": 1.0}],
+            "narrada": 0, "nota_hash": "x", "alternativas": [],
+        }
+        cacheada = {"canasta": json.dumps(plan_cacheado),
+                    "expires_at": 9999999999}
+
+        class Tabla:
+            def get_item(self, Key):
+                if Key["pk"].startswith("CACHE#"):
+                    return {"Item": cacheada}
+                return {}
+
+        class Dynamo:
+            def Table(self, nombre):
+                return Tabla()
+
+        evento = {"body": json.dumps({
+            **TRIGGER_PLAN, "reintentar_narrativa": True})}
+        with mock.patch("src.api_planes.cargar_configuracion",
+                        return_value={**CONFIG_PLAN,
+                                      "BEDROCK_MODEL_ID": "deepseek.v3.2"}), \
+             mock.patch("src.api_planes.boto3.resource",
+                        return_value=Dynamo()), \
+             mock.patch("src.api_planes.contador_quota",
+                        return_value=False) as cuota:
+            respuesta = api.plan(evento, None)
+        self.assertEqual(respuesta["statusCode"], 429)
+        self.assertTrue(cuota.called)
 
 
 if __name__ == "__main__":

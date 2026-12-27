@@ -6,14 +6,16 @@ import boto3
 
 from src.guardrails import (
     detectar_inyeccion,
+    recortar_respuesta_chat,
     validar_entrada_chat,
+    validar_formato_chat,
     validar_salida_mensaje,
 )
 from src.quota import cargar_configuracion, contador_quota
 from src.validador_trigger import MENSAJE_FUERA_DE_ALCANCE, validar
 
-MAX_TURNOS = 10
 MAX_MENSAJES_EN_ESTADO = 10
+MAX_TURNOS = MAX_MENSAJES_EN_ESTADO // 2
 MAX_CONTEXTO_PLAN = 16000
 MODELO_DEFAULT = "deepseek.v3.2"
 
@@ -39,8 +41,10 @@ INSTRUCCIONES = (
     "min_carbohidrato, min_grasa; para objetivos de maximizacion se necesita "
     "presupuesto. Cada respuesta debe ser solo un objeto JSON con la forma "
     '{"mensaje": texto natural para el usuario, "trigger": objeto o null}. '
-    "El trigger usa: persona con edad, sexo, peso_kg, estatura_cm y "
-    "actividad; objetivo con tipo; metas como lista de objetos con "
+    "El trigger usa: persona con edad, sexo, peso_kg, estatura_cm, "
+    "actividad, embarazo (booleano), lactancia (booleano) y "
+    "condiciones_medicas (lista de textos); objetivo con tipo; metas como "
+    "lista de objetos con "
     "nutriente, operador (>= o <=), valor y base (g_por_kg_peso solo para "
     "proteina, o absoluto); presupuesto_semanal; alergias; exclusiones; "
     "dias (1 a 14). Incluye el trigger completo solo cuando tengas todos "
@@ -114,22 +118,32 @@ def extraer_json(texto: str) -> dict | None:
 def invocar_modelo(config: dict, mensajes: list) -> str | None:
     modelo = config.get("BEDROCK_MODEL_ID") or MODELO_DEFAULT
     cliente = boto3.client("bedrock-runtime")
+    parametros = {
+        "modelId": modelo,
+        "body": json.dumps({"messages": mensajes, "max_tokens": 1000}),
+    }
     if config.get("GUARDRAIL_ID") and config.get("GUARDRAIL_VERSION"):
-        respuesta = cliente.invoke_model_with_guardrail(
-            modelId=modelo,
-            body=json.dumps({"messages": mensajes, "max_tokens": 1000}),
-            guardrailIdentifier=config["GUARDRAIL_ID"],
-            guardrailVersion=config["GUARDRAIL_VERSION"],
-        )
-        crudo = json.loads(respuesta["body"].read())
-        if crudo.get("amazon-bedrock-guardrailAction") == "INTERVENED":
-            return None
-        return extraer_texto(crudo)
-    respuesta = cliente.invoke_model(
-        modelId=modelo,
-        body=json.dumps({"messages": mensajes, "max_tokens": 1000}),
-    )
-    return extraer_texto(json.loads(respuesta["body"].read()))
+        parametros["guardrailIdentifier"] = config["GUARDRAIL_ID"]
+        parametros["guardrailVersion"] = config["GUARDRAIL_VERSION"]
+    respuesta = cliente.invoke_model(**parametros)
+    crudo = json.loads(respuesta["body"].read())
+    if crudo.get("amazon-bedrock-guardrailAction") == "INTERVENED":
+        return None
+    return extraer_texto(crudo)
+
+
+def estado_conservado(estado) -> dict:
+    mensajes = (estado or {}).get("mensajes", [])
+    if not isinstance(mensajes, list):
+        mensajes = []
+    limpios = [
+        {"role": m["role"], "content": m["content"]}
+        for m in mensajes
+        if isinstance(m, dict)
+        and m.get("role") in ("user", "assistant")
+        and isinstance(m.get("content"), str)
+    ]
+    return {"mensajes": limpios[-MAX_MENSAJES_EN_ESTADO:]}
 
 
 def handler(evento, contexto) -> dict:
@@ -146,18 +160,21 @@ def handler(evento, contexto) -> dict:
             else "Puedo ayudarte solo con tu plan de alimentacion. "
                  "Cuentame tu edad, peso, estatura, actividad, objetivo y "
                  "presupuesto semanal.")
+        conservado = estado_conservado(estado)
         return {"statusCode": 200, "body": json.dumps({
             "respuesta": respuesta_fija,
             "trigger": None,
             "revision": None,
-            "turnos": 0,
-            "estado": {"mensajes": []},
+            "turnos": sum(1 for m in conservado["mensajes"]
+                          if m["role"] == "user"),
+            "estado": conservado,
         })}
     historial = [m for m in estado.get("mensajes", [])
                  if isinstance(m, dict)
                  and m.get("role") in ("user", "assistant")
                  and str(m.get("content", "")).strip()]
-    if len(historial) >= MAX_TURNOS:
+    turnos_previos = sum(1 for m in historial if m["role"] == "user")
+    if turnos_previos >= MAX_TURNOS:
         return {"statusCode": 429, "body": json.dumps(
             {"error": "limite de turnos por conversacion"})}
     dynamodb = boto3.resource("dynamodb")
@@ -202,6 +219,8 @@ def handler(evento, contexto) -> dict:
             }
         else:
             trigger_entregable = None
+    if not validar_formato_chat(respuesta):
+        respuesta = recortar_respuesta_chat(respuesta)
     if not validar_salida_mensaje(respuesta):
         print(json.dumps({"evento": "guardrail_salida_rechazo"}))
         respuesta = "Puedo ayudarte solo con tu plan de alimentacion."

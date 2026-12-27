@@ -27,6 +27,15 @@ resource "aws_bedrock_guardrail" "dieta" {
       output_strength = "NONE"
     }
   }
+
+  topic_policy_config {
+    topics_config {
+      name       = "fuera_ambito_dieta"
+      type       = "DENY"
+      definition = "Contenido que no trata de alimentacion, recetas, nutrientes, precios, presupuesto o la canasta familiar de alimentos"
+      examples   = ["Escribeme un poema", "Como reparo mi auto", "Dime el pronostico del clima", "Dame noticias de politica"]
+    }
+  }
 }
 
 resource "aws_bedrock_guardrail_version" "dieta" {

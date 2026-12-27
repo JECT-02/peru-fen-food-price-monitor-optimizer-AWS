@@ -34,7 +34,7 @@ class PruebasPresentaciones(unittest.TestCase):
     def test_atado(self):
         resultado = clasificar("Beterraga en Atado x 4 und.", "")
         self.assertEqual(resultado["tipo"], "atado")
-        self.assertIsNone(resultado["peso"])
+        self.assertAlmostEqual(resultado["peso"], 0.4, places=3)
 
     def test_bolsa_gramos(self):
         resultado = clasificar("Olluco Pack x 250g aprox.", "")
