@@ -139,6 +139,32 @@ class PruebasValidadorTrigger(unittest.TestCase):
         self.assertEqual(resultado["estado"], "valido")
         self.assertEqual(resultado["objetivo"], "min_costo")
 
+    def test_presupuesto_no_numerico_rechaza(self):
+        datos = base_con(objetivo={"tipo": "max_proteina"},
+                         presupuesto_semanal="abc")
+        resultado = validar(datos)
+        self.assertEqual(resultado["estado"], "invalido")
+
+    def test_meta_no_dict_rechaza(self):
+        datos = base_con(metas=["proteina"])
+        resultado = validar(datos)
+        self.assertEqual(resultado["estado"], "invalido")
+
+    def test_alergias_como_texto_rechaza(self):
+        resultado = validar(base_con(alergias="mani"))
+        self.assertEqual(resultado["estado"], "invalido")
+
+    def test_exclusiones_como_texto_rechaza(self):
+        resultado = validar(base_con(exclusiones="cerdo"))
+        self.assertEqual(resultado["estado"], "invalido")
+
+    def test_proteina_con_techo_bajo_no_se_eleva(self):
+        datos = base_con(metas=[{"nutriente": "proteina", "operador": "<=",
+                                 "valor": 0.5, "base": "g_por_kg_peso"}])
+        resultado = validar(datos)
+        self.assertAlmostEqual(resultado["metas"]["proteina"]["valor_dia"],
+                               35.0, places=1)
+
     def test_deficit_kcal_se_limita(self):
         datos = base_con(metas=[{"nutriente": "kcal", "operador": "<=",
                                  "valor": 500.0}])
@@ -147,6 +173,67 @@ class PruebasValidadorTrigger(unittest.TestCase):
         piso = resultado["requerimientos"]["kcal"] * 0.8
         self.assertAlmostEqual(resultado["metas"]["kcal"]["valor_dia"],
                                piso, places=1)
+
+    def test_objetivos_sin_meta_derivan_del_requerimiento(self):
+        casos = {
+            "max_proteina": ("proteina", ">="),
+            "max_hierro": ("hierro", ">="),
+            "min_carbohidrato": ("carbohidrato", "<="),
+            "min_grasa": ("grasa", "<="),
+        }
+        for objetivo, (nutriente, operador) in casos.items():
+            with self.subTest(objetivo=objetivo):
+                resultado = validar(base_con(objetivo={"tipo": objetivo}))
+                self.assertEqual(resultado["estado"], "valido")
+                meta = resultado["metas"][nutriente]
+                self.assertEqual(meta["operador"], operador)
+                self.assertAlmostEqual(
+                    meta["valor_dia"],
+                    resultado["requerimientos"][nutriente], places=1)
+
+    def test_max_proteina_sugerida_2g_por_kg_se_deriva(self):
+        resultado = validar(base_con(
+            objetivo={"tipo": "max_proteina"},
+            metas=[{"nutriente": "proteina", "operador": ">=",
+                    "valor": 2.0, "base": "g_por_kg_peso"}]))
+        self.assertEqual(resultado["estado"], "valido")
+        self.assertAlmostEqual(
+            resultado["metas"]["proteina"]["valor_dia"], 140.0, places=1)
+
+    def test_presupuesto_no_numerico_rechaza(self):
+        resultado = validar(base_con(
+            objetivo={"tipo": "max_proteina"}, presupuesto_semanal="abc"))
+        self.assertEqual(resultado["estado"], "invalido")
+        self.assertIn("presupuesto no numerico", resultado["motivo"])
+
+    def test_elemento_de_meta_no_objeto_rechaza(self):
+        resultado = validar(base_con(metas=["proteina"]))
+        self.assertEqual(resultado["estado"], "invalido")
+        self.assertIn("objeto", resultado["motivo"])
+
+    def test_alergias_y_exclusiones_no_lista_rechazan(self):
+        for campo in ("alergias", "exclusiones"):
+            with self.subTest(campo=campo):
+                resultado = validar(base_con(**{campo: "mani"}))
+                self.assertEqual(resultado["estado"], "invalido")
+                self.assertIn("lista", resultado["motivo"])
+
+    def test_proteina_con_techo_bajo_se_limita_hacia_abajo(self):
+        from src.requerimientos import cargar_configuracion
+        from src.validador_trigger import clamps_de_meta
+
+        persona = {"peso_kg": 70.0}
+        requerimientos = {"kcal": 2500.0, "proteina": 56.0}
+        meta, clamps = clamps_de_meta(
+            "proteina", "<=", 30.0, persona, requerimientos,
+            cargar_configuracion())
+        self.assertLessEqual(meta["valor_dia"], 30.0)
+        self.assertEqual(clamps, [])
+        meta_alta, clamps_alta = clamps_de_meta(
+            "proteina", "<=", 300.0, persona, requerimientos,
+            cargar_configuracion())
+        self.assertAlmostEqual(meta_alta["valor_dia"], 154.0, places=1)
+        self.assertTrue(clamps_alta)
 
 
 if __name__ == "__main__":

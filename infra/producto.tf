@@ -191,6 +191,12 @@ resource "aws_apigatewayv2_route" "precios" {
   target    = "integrations/${aws_apigatewayv2_integration.planes.id}"
 }
 
+resource "aws_apigatewayv2_route" "historia" {
+  api_id    = aws_apigatewayv2_api.planes.id
+  route_key = "GET /historia"
+  target    = "integrations/${aws_apigatewayv2_integration.planes.id}"
+}
+
 resource "aws_apigatewayv2_integration" "chat" {
   api_id                 = aws_apigatewayv2_api.planes.id
   integration_type       = "AWS_PROXY"

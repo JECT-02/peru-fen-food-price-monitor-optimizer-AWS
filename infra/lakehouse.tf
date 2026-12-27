@@ -64,7 +64,7 @@ resource "aws_dynamodb_table" "precios" {
   }
 
   ttl {
-    attribute_name = "expira_en"
+    attribute_name = "expires_at"
     enabled        = true
   }
 }

@@ -66,10 +66,16 @@ def clamps_de_meta(nutriente: str, operador: str, valor_dia: float,
     if nutriente == "proteina":
         minimo = config["proteina_meta_g_por_kg_min"] * persona["peso_kg"]
         maximo = config["proteina_meta_g_por_kg_max"] * persona["peso_kg"]
-        if valor_dia < minimo:
-            valor_dia, clamps = minimo, ["proteina elevada al basal 0.8 g/kg"]
+        if operador == ">=":
+            if valor_dia < minimo:
+                valor_dia, clamps = minimo, [
+                    "proteina elevada al basal 0.8 g/kg"]
+            elif valor_dia > maximo:
+                valor_dia, clamps = maximo, [
+                    "proteina limitada al techo 2.2 g/kg"]
         elif valor_dia > maximo:
-            valor_dia, clamps = maximo, ["proteina limitada al techo 2.2 g/kg"]
+            valor_dia, clamps = maximo, [
+                "proteina limitada al techo 2.2 g/kg"]
     elif nutriente == "kcal" and operador == "<=":
         piso = requerimientos["kcal"] * (1.0 - config["deficit_maximo_pct"])
         if valor_dia < piso:
@@ -106,6 +112,8 @@ def validar_metas(cuerpo: dict, objetivo: str, persona: dict,
     metas = {}
     clamps = []
     for bruta in metas_brutas:
+        if not isinstance(bruta, dict):
+            return "cada meta debe ser un objeto"
         nutriente = bruta.get("nutriente")
         operador = bruta.get("operador")
         valor = bruta.get("valor")
@@ -135,7 +143,12 @@ def validar_metas(cuerpo: dict, objetivo: str, persona: dict,
         metas[nutriente] = normalizada
         clamps.extend(nuevos)
     if nutriente_objetivo and nutriente_objetivo not in metas:
-        return "objetivo requiere meta sobre su nutriente"
+        operador = ">=" if objetivo in OBJETIVOS_MAX else "<="
+        normalizada, nuevos = clamps_de_meta(
+            nutriente_objetivo, operador,
+            requerimientos[nutriente_objetivo], persona, requerimientos, config)
+        metas[nutriente_objetivo] = normalizada
+        clamps.extend(nuevos)
     return {"metas": metas, "clamps": clamps}
 
 
@@ -174,10 +187,6 @@ def validar(cuerpo: dict) -> dict:
     metas = revision["metas"]
 
     presupuesto = cuerpo.get("presupuesto_semanal")
-    if objetivo in OBJETIVOS_MAX and (presupuesto is None
-                                      or float(presupuesto) <= 0):
-        return rechazo("invalido",
-                       "objetivo de maximizacion requiere presupuesto")
     if presupuesto is not None:
         try:
             presupuesto = float(presupuesto)
@@ -185,6 +194,10 @@ def validar(cuerpo: dict) -> dict:
             return rechazo("invalido", "presupuesto no numerico")
         if presupuesto < 0:
             return rechazo("invalido", "presupuesto negativo")
+    if objetivo in OBJETIVOS_MAX and (presupuesto is None
+                                      or presupuesto <= 0):
+        return rechazo("invalido",
+                       "objetivo de maximizacion requiere presupuesto")
 
     dias = cuerpo.get("dias", 7)
     try:
@@ -194,9 +207,15 @@ def validar(cuerpo: dict) -> dict:
     if dias < DIAS_RANGO[0] or dias > DIAS_RANGO[1]:
         return rechazo("invalido", "dias fuera del rango permitido")
 
-    alergias = sorted({str(a).strip() for a in cuerpo.get("alergias", [])
+    alergias_brutas = cuerpo.get("alergias", [])
+    exclusiones_brutas = cuerpo.get("exclusiones", [])
+    if not isinstance(alergias_brutas, list):
+        return rechazo("invalido", "alergias debe ser una lista")
+    if not isinstance(exclusiones_brutas, list):
+        return rechazo("invalido", "exclusiones debe ser una lista")
+    alergias = sorted({str(a).strip() for a in alergias_brutas
                        if str(a).strip()})
-    exclusiones = sorted({str(e).strip() for e in cuerpo.get("exclusiones", [])
+    exclusiones = sorted({str(e).strip() for e in exclusiones_brutas
                           if str(e).strip()})
 
     return {

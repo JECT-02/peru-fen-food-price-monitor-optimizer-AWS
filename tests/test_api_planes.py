@@ -1,15 +1,23 @@
 import json
 import unittest
+from datetime import date
+from unittest import mock
+from unittest.mock import patch
 
+import src.api_planes as api
 from src.api_planes import (
     construir_alimentos,
     derivar_pisos_y_techos,
     escala_temporal,
+    historia,
     ids_excluidos,
+    leer_historia,
     metas_semanales,
+    plan,
     presupuesto_del_horizonte,
     requerimientos_semanales,
 )
+from src.cache_planes import FACTOR_BUCKET, bucket, clave_plan
 
 CONFIG = {
     "carbohidrato_piso_g_dia": 130.0,
@@ -44,6 +52,26 @@ def construir_alimentos_falso(items):
             return {"Items": [i for i in items if i["pk"] == pk]}
 
     return construir_alimentos(None, None, CATALOGO, tabla=TablaFalsa())
+
+
+class TablaHistoriaFalsa:
+    def __init__(self, paginas):
+        self.paginas = list(paginas)
+        self.consultas = []
+
+    def query(self, **kwargs):
+        self.consultas.append(kwargs)
+        return self.paginas.pop(0)
+
+
+class DynamoHistoriaFalso:
+    def __init__(self, tabla):
+        self.tabla = tabla
+        self.nombres = []
+
+    def Table(self, nombre):
+        self.nombres.append(nombre)
+        return self.tabla
 
 
 class PruebasApiPlanes(unittest.TestCase):
@@ -101,6 +129,214 @@ class PruebasApiPlanes(unittest.TestCase):
         alimentos, excluidos, _ = construir_alimentos_falso(items)
         self.assertEqual(alimentos, [])
         self.assertEqual(excluidos[0][1], "precio ausente o invalido")
+
+    def test_leer_historia_pagina_ordena_y_convierte_valores(self):
+        tabla = TablaHistoriaFalsa([
+            {"Items": [
+                {"fecha": "2026-12-27", "precio_min": "4.20",
+                 "precio_max": "4.90", "precio_mediana": "4.50",
+                 "fuente": "plazavea"},
+                {"fecha": "2026-12-21", "precio_min": 4.10,
+                 "precio_max": None, "precio_mediana": "",
+                 "fuente": "metro"},
+            ], "LastEvaluatedKey": {"pk": "HIST#Arroz", "fecha": "2026-12-21"}},
+            {"Items": [
+                {"fecha": "2026-12-25", "precio_min": "4.30",
+                 "precio_max": "5.00", "precio_mediana": "4.60",
+                 "fuente": "plazavea"},
+            ]},
+        ])
+        dynamo = DynamoHistoriaFalso(tabla)
+        resultado = leer_historia(dynamo, "tabla", "Arroz",
+                                  7, hoy=date(2026, 12, 27))
+        self.assertEqual(dynamo.nombres, ["tabla"])
+        self.assertEqual(resultado["alimento"], "Arroz")
+        self.assertEqual(resultado["dias"], 7)
+        self.assertEqual([p["fecha"] for p in resultado["puntos"]],
+                         ["2026-12-21", "2026-12-25", "2026-12-27"])
+        primero = resultado["puntos"][0]
+        self.assertEqual(primero["precio_min"], 4.10)
+        self.assertIsNone(primero["precio_max"])
+        self.assertIsNone(primero["precio_mediana"])
+        self.assertEqual(resultado["puntos"][2]["precio_mediana"], 4.50)
+        self.assertEqual(len(tabla.consultas), 2)
+        self.assertIn("KeyConditionExpression", tabla.consultas[0])
+        self.assertIn("ExclusiveStartKey", tabla.consultas[1])
+
+    def test_historia_valida_parametros(self):
+        casos = [
+            ({}, "alimento requerido"),
+            ({"alimento": "  "}, "alimento requerido"),
+            ({"alimento": "Arroz", "dias": "abc"}, "dias no numerico"),
+            ({"alimento": "Arroz", "dias": "0"}, "dias fuera del rango"),
+            ({"alimento": "Arroz", "dias": "366"},
+             "dias fuera del rango"),
+        ]
+        for parametros, mensaje in casos:
+            with self.subTest(parametros=parametros):
+                respuesta = historia(
+                    {"queryStringParameters": parametros}, None)
+                self.assertEqual(respuesta["statusCode"], 400)
+                self.assertIn(mensaje, json.loads(respuesta["body"])["error"])
+
+    def test_historia_usa_dias_por_defecto_y_consulta_la_serie(self):
+        with patch("src.api_planes.cargar_configuracion",
+                   return_value={"DYNAMODB_TABLE": "tabla"}), \
+             patch("src.api_planes.boto3.resource") as recurso, \
+             patch("src.api_planes.leer_historia",
+                   return_value={"alimento": "Arroz", "dias": 7,
+                                 "puntos": []}) as leer:
+            respuesta = historia(
+                {"queryStringParameters": {"alimento": "Arroz"}}, None)
+        self.assertEqual(respuesta["statusCode"], 200)
+        leer.assert_called_once_with(
+            recurso.return_value, "tabla", "Arroz", 7)
+
+    def test_plan_solo_revision_valida_sin_consumir_cupo_ni_resolver(self):
+        cuerpo = {
+            "persona": {"edad": 30, "sexo": "varon", "peso_kg": 70.0,
+                        "estatura_cm": 170.0, "actividad": "moderado"},
+            "objetivo": {"tipo": "max_proteina"},
+            "presupuesto_semanal": 200.0,
+            "solo_revision": True,
+        }
+        with patch("src.api_planes.cargar_configuracion",
+                   return_value={"DYNAMODB_TABLE": "tabla"}), \
+             patch("src.api_planes.boto3.resource") as recurso, \
+             patch("src.api_planes.resolver_alternativas") as solver:
+            respuesta = plan(
+                {"routeKey": "POST /planes", "body": json.dumps(cuerpo)},
+                None)
+        self.assertEqual(respuesta["statusCode"], 200)
+        datos = json.loads(respuesta["body"])
+        self.assertEqual(datos["estado"], "valido")
+        self.assertEqual(datos["objetivo"], "max_proteina")
+        self.assertAlmostEqual(datos["metas"]["proteina"]["valor_dia"], 56.0)
+        self.assertIn("kcal", datos["requerimientos"])
+        solver.assert_not_called()
+        recurso.return_value.Table.assert_called_once_with("tabla")
+        tabla = recurso.return_value.Table.return_value
+        tabla.get_item.assert_not_called()
+        tabla.put_item.assert_not_called()
+
+    def test_plan_solo_revision_rechaza_datos_invalidos(self):
+        cuerpo = {
+            "persona": {"edad": 30, "sexo": "varon", "peso_kg": 70.0,
+                        "estatura_cm": 170.0, "actividad": "moderado"},
+            "objetivo": {"tipo": "max_proteina"},
+            "presupuesto_semanal": 200.0,
+            "dias": 30,
+            "solo_revision": True,
+        }
+        with patch("src.api_planes.cargar_configuracion",
+                   return_value={"DYNAMODB_TABLE": "tabla"}), \
+             patch("src.api_planes.boto3.resource"):
+            respuesta = plan(
+                {"routeKey": "POST /planes", "body": json.dumps(cuerpo)},
+                None)
+        self.assertEqual(respuesta["statusCode"], 400)
+        self.assertEqual(json.loads(respuesta["body"])["estado"], "invalido")
+
+
+TRIGGER_PLAN = {
+    "persona": {"edad": 30, "sexo": "varon", "peso_kg": 70.0,
+                "estatura_cm": 170.0, "actividad": "moderado"},
+    "objetivo": {"tipo": "min_costo"},
+    "presupuesto_semanal": 200.0,
+}
+
+CONFIG_PLAN = {
+    "DYNAMODB_TABLE": "t",
+    "carbohidrato_piso_g_dia": 130.0,
+    "grasa_pct_energia_min": 0.2,
+    "limites_superiores": {"hierro": 45.0, "calcio": 2500.0,
+                           "vitamina_a": 3000.0, "vitamina_c": 2000.0},
+}
+
+ALIMENTO_PLAN = {
+    "id": 1, "nombre": "Arroz grano blanco", "grupo": "Cereales",
+    "precio_por_gramo": 0.0045, "desperdicio": 0.0,
+    "m_gramos": 50.0, "M_gramos": 3500.0,
+    "nutrientes": {"kcal": 358.0, "proteina": 7.8, "grasa": 0.7,
+                   "carbohidrato": 77.6, "hierro": 3.6, "calcio": 6.0,
+                   "vitamina_a": 0.0, "vitamina_c": 0.9},
+}
+
+
+class TablaFalsaPlan:
+    def __init__(self):
+        self.items = []
+
+    def get_item(self, Key):
+        return {}
+
+    def put_item(self, Item):
+        self.items.append(Item)
+
+
+class DynamoFalsoPlan:
+    def __init__(self):
+        self.tabla = TablaFalsaPlan()
+
+    def Table(self, nombre):
+        return self.tabla
+
+
+class PruebasPlanCompleto(unittest.TestCase):
+    def test_plan_genera_canasta_y_guarda_cache(self):
+        dynamo = DynamoFalsoPlan()
+        alternativa = {
+            "estado": "optimo", "objetivo": "min_costo",
+            "costo_alimentos": 10.0, "costo_total": 12.0,
+            "alimentos": [ALIMENTO_PLAN], "nutrientes": {"kcal": 14000.0},
+            "margen_abarrote": 2.0,
+        }
+        evento = {"body": json.dumps({**TRIGGER_PLAN,
+                                      "nota_redaccion": "sin picante"})}
+        with mock.patch("src.api_planes.cargar_configuracion",
+                        return_value=CONFIG_PLAN), \
+             mock.patch("src.api_planes.boto3.resource",
+                        return_value=dynamo), \
+             mock.patch("src.api_planes.contador_quota", return_value=True), \
+             mock.patch("src.api_planes.construir_alimentos",
+                        return_value=([ALIMENTO_PLAN], [], 0)), \
+             mock.patch("src.api_planes.cargar_ranuras", return_value={}), \
+             mock.patch("src.api_planes.ranuras_del_catalogo",
+                        return_value=({}, [])), \
+             mock.patch("src.api_planes.resolver_alternativas",
+                        return_value=[alternativa]) as resolver, \
+             mock.patch("src.api_planes.recetario_ambiente",
+                        return_value=[]), \
+             mock.patch("src.api_planes.filtrar_por_ingredientes",
+                        return_value=[]), \
+             mock.patch("src.api_planes.redactar_menu",
+                        return_value={"dias": []}):
+            respuesta = api.plan(evento, None)
+        self.assertEqual(respuesta["statusCode"], 200)
+        cuerpo = json.loads(respuesta["body"])
+        self.assertEqual(cuerpo["estado"], "optimo")
+        self.assertEqual(len(dynamo.tabla.items), 1)
+        self.assertIn("expires_at", dynamo.tabla.items[0])
+        llamada = resolver.call_args
+        self.assertEqual(llamada.kwargs["presupuesto"],
+                         bucket(200.0, FACTOR_BUCKET))
+
+    def test_clave_de_cache_agrupa_mismo_bucket_y_tildes(self):
+        base = {"kcal": 17549.7, "proteina": 392.0}
+        vecino = {"kcal": 17549.7 + 1.0, "proteina": 392.0}
+        self.assertEqual(bucket(base["kcal"], FACTOR_BUCKET),
+                         bucket(vecino["kcal"], FACTOR_BUCKET))
+        argumentos = dict(
+            objetivo="min_costo",
+            metas={"proteina": (">=", 1078.0)},
+            presupuesto=200.0,
+            alergias=("mani",), version_precios="2026-12-27", dias=7,
+        )
+        self.assertEqual(clave_plan(base, **argumentos),
+                         clave_plan(vecino, **argumentos))
+        self.assertEqual(
+            clave_plan(base, **{**argumentos, "alergias": ("Maní",)}),
+            clave_plan(base, **argumentos))
 
 
 if __name__ == "__main__":
