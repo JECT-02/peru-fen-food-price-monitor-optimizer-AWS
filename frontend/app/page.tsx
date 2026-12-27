@@ -31,6 +31,14 @@ type Revision = {
   estado: string;
   motivo?: string;
   clamps?: string[];
+  requerimientos?: Record<string, number>;
+  metas?: Record<string, { operador: string; valor_dia: number }>;
+  vista_previa?: {
+    persona: Trigger["persona"];
+    objetivo: string;
+    metas: Trigger["metas"];
+    presupuesto?: number;
+  };
 };
 
 type Canasta = {
@@ -42,6 +50,14 @@ type Canasta = {
   excluidos?: string[];
   clamps?: string[];
   narrada?: number;
+  edad_datos?: number | null;
+  aviso_datos?: string | null;
+  rango_costo?: { min: number; max: number };
+  conflicto?: {
+    metas?: Record<string, unknown>;
+    presupuesto?: number | null;
+    objetivo?: string;
+  };
   alternativas?: Alternativa[];
   alimentos?: { nombre: string; gramos: number; costo: number }[];
   nutrientes?: Record<string, number>;
@@ -83,7 +99,15 @@ export default function Planificador() {
           nota_redaccion: notaRedaccion,
         }),
       });
-      setCanasta(await respuesta.json());
+      const datos = await respuesta.json();
+      if (respuesta.status === 400 || respuesta.status === 429) {
+        setCanasta({
+          estado: "error",
+          mensaje: datos.error ?? datos.motivo ?? "Solicitud rechazada.",
+        });
+        return;
+      }
+      setCanasta(datos);
     } finally {
       setEnviando(false);
     }
@@ -134,6 +158,15 @@ export default function Planificador() {
   async function planDirecto(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     const datos = new FormData(evento.currentTarget);
+    const objetivo = String(datos.get("objetivo"));
+    const tipoMeta = datos.get("meta_nutriente") as string | null;
+    const metaValor = Number(datos.get("meta_valor") ?? 0);
+    const metas = tipoMeta && metaValor > 0 ? [{
+      nutriente: tipoMeta,
+      operador: objetivo.startsWith("max") ? ">=" : "<=",
+      valor: metaValor,
+      base: tipoMeta === "proteina" ? "g_por_kg_peso" : "absoluto",
+    }] : [];
     const disparador: Trigger = {
       persona: {
         edad: Number(datos.get("edad")),
@@ -143,7 +176,8 @@ export default function Planificador() {
         actividad: String(datos.get("actividad")) as
           Trigger["persona"]["actividad"],
       },
-      objetivo: { tipo: String(datos.get("objetivo")) },
+      objetivo: { tipo: objetivo },
+      metas,
       presupuesto_semanal: Number(datos.get("presupuesto")),
       alergias: String(datos.get("alergias") ?? "")
         .split(",")
@@ -155,9 +189,16 @@ export default function Planificador() {
         .filter(Boolean),
     };
     setTrigger(disparador);
-    setRevision({ estado: "valido" });
+    setRevision({
+      estado: "valido",
+      vista_previa: {
+        persona: disparador.persona,
+        objetivo,
+        metas,
+        presupuesto: disparador.presupuesto_semanal,
+      },
+    });
     setCanasta(null);
-    await pedirPlan(0);
   }
 
   return (
@@ -201,12 +242,32 @@ export default function Planificador() {
         <section>
           <h2>Confirmar plan</h2>
           <p>Objetivo: {trigger.objetivo.tipo}</p>
+          {(revision.requerimientos ?? null) && (
+            <p>
+              Requerimientos diarios derivados: kcal{" "}
+              {Math.round(revision.requerimientos!.kcal)}, proteina{" "}
+              {Math.round(revision.requerimientos!.proteina)} g
+            </p>
+          )}
           {trigger.metas?.map((m, i) => (
             <p key={i}>
               Meta: {m.nutriente} {m.operador} {m.valor}{" "}
               {m.base === "g_por_kg_peso" ? "g/kg de peso" : "g/dia"}
             </p>
           ))}
+          {revision.metas && Object.entries(revision.metas).length > 0 &&
+            Object.entries(revision.metas).map(([n, m], i) => (
+              <p key={`r${i}`}>
+                Meta derivada: {n} {m.operador} {Math.round(m.valor_dia)} g/dia
+              </p>
+            ))}
+          {revision.vista_previa && (
+            <p>
+              Datos: {revision.vista_previa.persona.edad} anos,{" "}
+              {revision.vista_previa.persona.peso_kg} kg, presupuesto S/{" "}
+              {revision.vista_previa.presupuesto}
+            </p>
+          )}
           {(revision.clamps ?? []).map((c, i) => (
             <p key={i}>{c}</p>
           ))}
@@ -267,8 +328,19 @@ export default function Planificador() {
               <option value="max_proteina">Maximizar proteina</option>
               <option value="max_hierro">Maximizar hierro</option>
               <option value="max_calcio">Maximizar calcio</option>
+              <option value="max_vitamina_a">Maximizar vitamina A</option>
+              <option value="max_vitamina_c">Maximizar vitamina C</option>
               <option value="min_carbohidrato">Menos carbohidratos</option>
+              <option value="min_grasa">Menos grasa</option>
             </select>
+          </label>
+          <label>
+            Meta (solo para objetivos max/min)
+            <input name="meta_nutriente" type="text" placeholder="ej: proteina" />
+          </label>
+          <label>
+            Valor de la meta
+            <input name="meta_valor" type="number" step="0.1" min={0} />
           </label>
           <label>
             Presupuesto semanal (S/)
@@ -283,7 +355,7 @@ export default function Planificador() {
             <input name="exclusiones" type="text" />
           </label>
           <button type="submit" disabled={enviando}>
-            Generar plan
+            Revisar y confirmar
           </button>
         </form>
       </section>
@@ -302,14 +374,35 @@ function CanastaVista({ canasta, elegir }: {
       <section>
         <h2>Plan</h2>
         <p>{canasta.mensaje ?? "No fue posible armar la canasta."}</p>
+        {canasta.conflicto && (
+          <p>
+            Metas declaradas:{" "}
+            {JSON.stringify(canasta.conflicto.metas ?? {})}
+          </p>
+        )}
+      </section>
+    );
+  }
+  if (canasta.estado === "error") {
+    return (
+      <section>
+        <h2>Plan</h2>
+        <p>{canasta.mensaje ?? "Solicitud rechazada."}</p>
       </section>
     );
   }
   const narrada = canasta.narrada ?? 0;
+  const rango = canasta.rango_costo;
   return (
     <section>
       <h2>Plan</h2>
       <p>Objetivo: {canasta.objetivo}</p>
+      {canasta.aviso_datos && <p>{canasta.aviso_datos}</p>}
+      {rango && (
+        <p>
+          Rango de gasto semanal: S/ {rango.min} - S/ {rango.max}
+        </p>
+      )}
       <p>Costo semanal de alimentos: S/ {canasta.costo_alimentos}</p>
       <p>Costo total estimado: S/ {canasta.costo_total}</p>
       {(canasta.clamps ?? []).map((c, i) => (
@@ -357,7 +450,60 @@ function CanastaVista({ canasta, elegir }: {
           <p>{(canasta.excluidos ?? []).join(", ")}</p>
         </>
       )}
+      <MenuVista menu={canasta.menu} />
       <p>{DISCLAIMER}</p>
+    </section>
+  );
+}
+
+type MenuDatos = {
+  dias?: {
+    comidas?: {
+      nombre?: string;
+      ingredientes?: Record<string, number>;
+    }[];
+  }[];
+  recetas_sugeridas?: string[];
+  nota?: string;
+};
+
+function MenuVista({ menu }: { menu: unknown }) {
+  if (!menu || typeof menu !== "object") {
+    return null;
+  }
+  const datos = menu as MenuDatos;
+  if (!datos.dias || datos.dias.length === 0) {
+    if (datos.recetas_sugeridas && datos.recetas_sugeridas.length > 0) {
+      return (
+        <section>
+          <h3>Menu semanal</h3>
+          <p>{datos.nota ?? "Recetas sugeridas para esta canasta:"}</p>
+          <p>{datos.recetas_sugeridas.join(", ")}</p>
+        </section>
+      );
+    }
+    return null;
+  }
+  return (
+    <section>
+      <h3>Menu semanal</h3>
+      {datos.dias.map((dia, i) => (
+        <div key={i}>
+          <p>
+            <strong>Dia {i + 1}</strong>
+          </p>
+          <ul>
+            {(dia.comidas ?? []).map((comida, j) => (
+              <li key={j}>
+                {comida.nombre ?? "Comida"}:{" "}
+                {Object.entries(comida.ingredientes ?? {})
+                  .map(([ing, g]) => `${ing} ${g} g`)
+                  .join(", ")}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </section>
   );
 }

@@ -89,7 +89,7 @@ class PruebasApiPlanes(unittest.TestCase):
     def test_construir_alimentos_desde_precio_min(self):
         items = [{"pk": "PRICE#Arroz grano blanco", "precio_min": "4.50",
                   "fecha": "2026-12-21"}]
-        alimentos, excluidos = construir_alimentos_falso(items)
+        alimentos, excluidos, _ = construir_alimentos_falso(items)
         self.assertEqual(len(alimentos), 1)
         self.assertEqual(alimentos[0]["precio_por_gramo"], 0.0045)
         self.assertEqual([e[0] for e in excluidos], ["Queso fresco",
@@ -98,7 +98,7 @@ class PruebasApiPlanes(unittest.TestCase):
     def test_construir_alimentos_excluye_precio_invalido(self):
         items = [{"pk": "PRICE#Arroz grano blanco", "precio_min": "0",
                   "fecha": "2026-12-21"}]
-        alimentos, excluidos = construir_alimentos_falso(items)
+        alimentos, excluidos, _ = construir_alimentos_falso(items)
         self.assertEqual(alimentos, [])
         self.assertEqual(excluidos[0][1], "precio ausente o invalido")
 

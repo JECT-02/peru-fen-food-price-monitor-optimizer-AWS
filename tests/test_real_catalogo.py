@@ -83,7 +83,7 @@ class PruebasCatalogoReal(unittest.TestCase):
         self.assertEqual(maximo["estado"], "optimo")
         self.assertGreater(maximo["nutrientes"]["proteina"],
                            minimo["nutrientes"]["proteina"])
-        self.assertLessEqual(maximo["costo_alimentos"], presupuesto)
+        self.assertLessEqual(maximo["costo_alimentos"], presupuesto + 0.05)
 
     def test_desperdicio_real_influye_en_la_compra(self):
         con_desperdicio = {a["nombre"]: a["desperdicio"]

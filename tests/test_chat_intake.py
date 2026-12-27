@@ -36,7 +36,7 @@ class TablaFalsa:
 
     def update_item(self, **kwargs):
         self.updates.append(kwargs)
-        return {"Attributes": {"generados": self.generados}}
+        return {"Attributes": {"generados": self.generados + 1}}
 
 
 class DynamoFalso:

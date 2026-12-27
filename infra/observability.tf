@@ -8,6 +8,31 @@ resource "aws_cloudwatch_log_group" "scraper_sisap" {
   retention_in_days = 14
 }
 
+resource "aws_cloudwatch_log_group" "silver" {
+  name              = "/aws/lambda/${var.project}-${var.environment}-silver"
+  retention_in_days = 14
+}
+
+resource "aws_cloudwatch_log_group" "dynamodb_loader" {
+  name              = "/aws/lambda/${var.project}-${var.environment}-dynamodb-loader"
+  retention_in_days = 14
+}
+
+resource "aws_cloudwatch_log_group" "planes" {
+  name              = "/aws/lambda/${var.project}-${var.environment}-planes"
+  retention_in_days = 14
+}
+
+resource "aws_cloudwatch_log_group" "chat" {
+  name              = "/aws/lambda/${var.project}-${var.environment}-chat"
+  retention_in_days = 14
+}
+
+resource "aws_cloudwatch_log_group" "catalogo_loader" {
+  name              = "/aws/lambda/${var.project}-${var.environment}-catalogo-loader"
+  retention_in_days = 14
+}
+
 resource "aws_sns_topic" "alertas" {
   name = "${var.project}-${var.environment}-alertas"
 }

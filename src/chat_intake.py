@@ -99,7 +99,8 @@ def handler(evento, contexto) -> dict:
             {"error": "limite de turnos por conversacion"})}
     dynamodb = boto3.resource("dynamodb")
     if not contador_quota(dynamodb, config["DYNAMODB_TABLE"],
-                          date.today().isoformat()):
+                          date.today().isoformat(),
+                          int(config.get("QUOTA_DIARIA", 200))):
         return {"statusCode": 429, "body": json.dumps(
             {"error": "cupo diario agotado"})}
     mensajes.append({"role": "user",
@@ -117,6 +118,7 @@ def handler(evento, contexto) -> dict:
         respuesta = texto or "No pude procesar tu mensaje, intenta de nuevo."
         trigger = None
     revision = None
+    trigger_entregable = trigger
     if trigger is not None:
         resultado = validar(trigger)
         revision = {"estado": resultado["estado"]}
@@ -124,11 +126,19 @@ def handler(evento, contexto) -> dict:
             revision["motivo"] = resultado["motivo"]
         if "clamps" in resultado:
             revision["clamps"] = resultado["clamps"]
+        if resultado["estado"] == "valido":
+            revision["requerimientos"] = resultado["requerimientos"]
+            revision["metas"] = {
+                n: {**m, "valor_dia": m["valor_dia"]}
+                for n, m in resultado["metas"].items()
+            }
+        else:
+            trigger_entregable = None
     mensajes.append({"role": "assistant", "content": respuesta})
     turnos = sum(1 for m in mensajes if m["role"] == "user")
     return {"statusCode": 200, "body": json.dumps({
         "respuesta": respuesta,
-        "trigger": trigger,
+        "trigger": trigger_entregable,
         "revision": revision,
         "turnos": turnos,
         "estado": {"mensajes": mensajes[-MAX_MENSAJES_EN_ESTADO:]},

@@ -55,7 +55,7 @@ class PruebasRenarrar(unittest.TestCase):
              patch("src.api_planes.cargar_recetario", return_value=[]):
             respuesta = renarrar_alternativa(
                 {}, tabla, CLAVE, CACHEADA, cacheado, narrar,
-                "sin picante")
+                "sin picante", "notahash")
         cuerpo = json.loads(respuesta["body"])
         return cuerpo, tabla
 

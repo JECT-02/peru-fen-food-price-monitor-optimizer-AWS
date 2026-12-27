@@ -23,6 +23,16 @@ from src.validador_trigger import validar
 INTENTOS_BEDROCK = 2
 
 
+def recetario_ambiente(config: dict) -> list:
+    bucket_recetario = config.get("RECETARIO_BUCKET")
+    if bucket_recetario:
+        cuerpo = boto3.client("s3").get_object(
+            Bucket=bucket_recetario, Key="recetario.json")["Body"].read()
+        return json.loads(cuerpo)
+    return cargar_recetario(
+        Path(__file__).resolve().parents[1] / "data" / "recetario.json")
+
+
 def derivar_pisos_y_techos(requerimientos_dia: dict, config: dict,
                            dias: int) -> tuple:
     pisos = {
@@ -39,6 +49,7 @@ def construir_alimentos(dynamodb, tabla_nombre, catalogo: list, tabla=None) -> t
         tabla = dynamodb.Table(tabla_nombre)
     alimentos = []
     excluidos = []
+    fechas = []
     for entrada in catalogo:
         respuesta = tabla.query(
             KeyConditionExpression="pk = :pk",
@@ -51,6 +62,9 @@ def construir_alimentos(dynamodb, tabla_nombre, catalogo: list, tabla=None) -> t
             excluidos.append((entrada["nombre"], "sin precio en DynamoDB"))
             continue
         precio_min = items[0].get("precio_min")
+        fecha_item = (items[0].get("fecha") or "")[:10]
+        if fecha_item:
+            fechas.append(fecha_item)
         if precio_min is None or float(precio_min) <= 0:
             excluidos.append((entrada["nombre"], "precio ausente o invalido"))
             continue
@@ -70,7 +84,10 @@ def construir_alimentos(dynamodb, tabla_nombre, catalogo: list, tabla=None) -> t
             "nutrientes": {n: (float(v) if v is not None else None)
                            for n, v in entrada["nutrientes"].items()},
         })
-    return alimentos, excluidos
+    version = max(fechas) if fechas else None
+    edad = ((date.today() - date.fromisoformat(version)).days
+            if version else None)
+    return alimentos, excluidos, edad
 
 
 def ids_excluidos(alimentos: list, alergias: tuple, exclusiones: tuple) -> tuple:
@@ -219,9 +236,6 @@ def plan(evento, contexto) -> dict:
     dynamodb = boto3.resource("dynamodb")
     fecha_hoy = date.today().isoformat()
     tabla = dynamodb.Table(config["DYNAMODB_TABLE"])
-    if not contador_quota(dynamodb, config["DYNAMODB_TABLE"], fecha_hoy):
-        return {"statusCode": 429, "body": json.dumps(
-            {"error": "cupo diario agotado"})}
     revision = validar(cuerpo)
     if revision["estado"] != "valido":
         return {"statusCode": 400, "body": json.dumps(revision)}
@@ -243,22 +257,29 @@ def plan(evento, contexto) -> dict:
     cacheada = tabla.get_item(Key={"pk": f"CACHE#{clave}",
                                    "fecha": fecha_hoy}).get("Item")
     ahora = int(time.time())
+    nota_hash = hashlib.sha256(
+        nota_redaccion.strip().lower().encode()).hexdigest()[:12]
     if cacheada and cacheada.get("expira_en", 0) > ahora:
         plan_cacheado = json.loads(cacheada["canasta"])
         todas = plan_cacheado.get("todas", [])
         narrada_previa = plan_cacheado.get("narrada", 0)
-        if (narrar_alternativa == narrada_previa
+        misma_nota = plan_cacheado.get("nota_hash") == nota_hash
+        if (narrar_alternativa == narrada_previa and misma_nota
                 or narrar_alternativa >= len(todas)
                 or not config.get("BEDROCK_MODEL_ID")):
             return {"statusCode": 200, "body": cacheada["canasta"]}
         return renarrar_alternativa(
             config, tabla, clave, cacheada, plan_cacheado,
-            narrar_alternativa, nota_redaccion)
+            narrar_alternativa, nota_redaccion, nota_hash)
+    if not contador_quota(dynamodb, config["DYNAMODB_TABLE"], fecha_hoy,
+                          int(config.get("QUOTA_DIARIA", 200))):
+        return {"statusCode": 429, "body": json.dumps(
+            {"error": "cupo diario agotado"})}
 
     catalogo = json.loads((
         Path(__file__).resolve().parents[1] / "data" / "catalogo_nutricional.json"
     ).read_text(encoding="utf-8"))
-    alimentos, excluidos = construir_alimentos(
+    alimentos, excluidos, edad_datos = construir_alimentos(
         dynamodb, config["DYNAMODB_TABLE"], catalogo["alimentos"], tabla=tabla)
     excluidos_por_usuario = ids_excluidos(
         alimentos, revision["alergias"], revision["exclusiones"])
@@ -282,21 +303,31 @@ def plan(evento, contexto) -> dict:
         a for i, a in enumerate(alternativas) if i != narrada
     ]
     canasta["narrada"] = narrada
+    canasta["nota_hash"] = nota_hash
     canasta["excluidos"] = [e[0] for e in excluidos]
     canasta["clamps"] = revision["clamps"]
+    canasta["edad_datos"] = edad_datos
+    canasta["aviso_datos"] = (f"precios de hace {edad_datos} dias"
+                              if edad_datos is not None and edad_datos > 1
+                              else None)
+    print(json.dumps({"evento": "alimentos_excluidos",
+                      "alimentos": canasta["excluidos"]}))
+    if str(canasta["estado"]).startswith("optimo"):
+        costos = [a["costo_total"] for a in alternativas
+                  if a.get("costo_total") is not None]
+        if costos:
+            canasta["rango_costo"] = {"min": min(costos), "max": max(costos)}
     if canasta["estado"] == "infactible":
         canasta["mensaje"] = (
             "La canasta no alcanza con el presupuesto y las metas "
             "declaradas; ajusta el objetivo en la conversacion.")
+        canasta["conflicto"] = {"metas": revision["metas"],
+                                "presupuesto": presupuesto,
+                                "objetivo": revision["objetivo"]}
         return {"statusCode": 200, "body": json.dumps(canasta)}
     if canasta["estado"] not in ("optimo", "optimo_sin_presupuesto"):
         return {"statusCode": 200, "body": json.dumps(canasta)}
 
-    recetas = filtrar_por_ingredientes(
-        cargar_recetario(
-            Path(__file__).resolve().parents[1] / "data" / "recetario.json"),
-        canasta["alimentos"],
-    )
     menu = redactar_menu(config, canasta, recetas, nota_redaccion)
     if menu is None:
         canasta["menu"] = {
@@ -313,14 +344,13 @@ def plan(evento, contexto) -> dict:
 
 def renarrar_alternativa(config: dict, tabla, clave: str, cacheada: dict,
                          plan_cacheado: dict, narrar_alternativa: int,
-                         nota_redaccion: str) -> dict:
+                         nota_redaccion: str, nota_hash: str) -> dict:
     todas = plan_cacheado.get("todas", [])
     if narrar_alternativa >= len(todas):
         return {"statusCode": 200, "body": cacheada["canasta"]}
     elegida = dict(todas[narrar_alternativa])
     recetas = filtrar_por_ingredientes(
-        cargar_recetario(
-            Path(__file__).resolve().parents[1] / "data" / "recetario.json"),
+        recetario_ambiente(config),
         elegida["alimentos"],
     )
     menu = redactar_menu(config, elegida, recetas, nota_redaccion)
@@ -332,6 +362,7 @@ def renarrar_alternativa(config: dict, tabla, clave: str, cacheada: dict,
     todas[narrar_alternativa] = elegida
     plan_cacheado["todas"] = todas
     plan_cacheado["narrada"] = narrar_alternativa
+    plan_cacheado["nota_hash"] = nota_hash
     plan_cacheado["alternativas"] = [
         a for i, a in enumerate(todas) if i != narrar_alternativa
     ]
