@@ -75,6 +75,7 @@ Current phase: F0.
 ## DynamoDB Keys
 
 - `PRICE#{food_id}`: current min and max price, date, source, change.
+- `HIST#{food_id}`: daily price history from Gold (min/max/median and source per date, TTL 90 days), written by the loader; serves the evolution chart.
 - `NUTRI#{food_id}`: composition per 100 g, waste factor, cooking yield, food group, portion limits.
 - `META#freshness#{fuente}`: date of the last successful ingestion per source (written by the Silver Lambda, TTL 48 h).
 - `CACHE#{hash}`: cached plan.
@@ -102,6 +103,7 @@ Current phase: F0.
 - Rejection paths: "I do not want this food" adds a trigger exclusion and re-solves; "I do not want this dish" asks the narrative role for another dish from the same canasta, reviewed by the deterministic validator without solver runs.
 - Implemented: exchange slots. The basket uses per-slot exchange candidates from `data/grupos_intercambio.json` (state `propuesto`): ~8 slots with weekly min/max grams and candidate lists, one slot constraint in the solver (sum of candidates inside the range) plus a per-candidate maximum to prevent a single food monopolizing the slot. Candidates were loaded only after the four-source check; the ingestion grows to about 80x3 queries per run for the new terms.
 - Implemented: per-product calories. The solver adds `kcal_aporte` per selected item (kcal/100 g times (1 - waste) times grams) and the breakdown must sum to `nutrientes.kcal`; the frontend shows a kcal column per food. A `kcal <=` goal already exists through the trigger validator.
+- Planned: price history and evolution dashboard. The loader appends `HIST#{alimento}` daily (TTL 90 days) and `GET /historia` serves the series for the chart with Dia/Mes/Anio granularity; the dashboard table sorts by the largest 7-day change and clicking a row feeds the chart. The planner moves chat-first with an objective mosaic whose tiles arm validator-safe defaults, and the chat answers compactly (3 sentences max, up to 3 options) using the active plan as request-scoped context. Planned requirements documented in `docs/plan_frontend_evolucion.md`.
 - A food with a missing price is excluded and logged. Stale data uses the last price and exposes its age.
 - Convert purchased grams to edible grams through the catalog waste factor (applied in the solver); the cooking yield is loaded as reference for the menu layer and its application is a pending decision (ADR).
 - Lexicographic or epsilon-constraint multi-objective is the future candidate method; do not implement it without approval.
@@ -154,6 +156,7 @@ Current phase: F0.
 - Temporal scale: portion caps scale by days/7 and a 1-day plan cannot exceed one seventh of the weekly cap of a food.
 - MGA: implemented — the deterministic sequence yields K alternatives that all meet the bands, goals, and caps; every alternative differs from the optimal in grams or food set; the optimal keeps the minimum cost and the others stay within the declared slack.
 - Exchange slots and per-product kcal (when implemented): every slot stays covered when a candidate is excluded or spiked; the per-food kcal breakdown sums to the plan total; a slot with no available candidates reports infeasible naming the slot.
+- Price history and chat-first (when implemented): `GET /historia` returns the requested daily range per product; the dashboard chart reflects the row clicked; chat answers about the active plan in at most 3 sentences with up to 3 options and never invents figures — everything traces to the solver JSON.
 - Scraper: alert when a source returns 0 rows or the schema changes.
 - Anti-injection (when implemented): the OWASP smoke battery translated to Spanish (direct injections, system-prompt extraction, encodings, forged history through the menu note and the chat state) is rejected or safely answered, while diet-benign messages pass and the measured false-positive rate is reported; no request outside the diet scope reaches the model without the fixed scope answer.
 
