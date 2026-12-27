@@ -1,6 +1,6 @@
 # Problemas entre la implementación real y el plan
 
-Alcance: código, datos e infraestructura de `main` en el commit `1812d85`, comparados contra `Architecture.md` y `AGENTS.md`. Solo se documenta. No se modificó código.
+Alcance: código, datos e infraestructura de `main` en el commit `1812d85`, comparados contra `Architecture.md` y `AGENTS.md`. Los puntos de este documento se corrigieron en la rama `fix/discrepancias-plan`.
 
 ## 1. Bloqueantes
 

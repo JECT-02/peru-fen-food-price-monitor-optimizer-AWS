@@ -14,8 +14,6 @@ def requerir(nombre: str) -> str:
 
 
 def cadena_conexion() -> str:
-    import pyodbc
-
     partes = [
         f"DRIVER={{{requerir('DB_DRIVER')}}}",
         f"SERVER={requerir('DB_SERVER')}",
