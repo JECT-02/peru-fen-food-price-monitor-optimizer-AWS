@@ -135,6 +135,75 @@ class PruebasSilverLambda(unittest.TestCase):
         self.assertEqual(registros[0]["fecha_dato"], fecha)
         self.assertEqual(registros[0]["precio_min"], 2.8)
 
+    def test_sin_validos_no_registra_freshness(self):
+        _, particion = dia_actual()
+        llave = f"bronze/vtex-plazavea/{particion}/1.json"
+        cuerpo = json.dumps([{
+            "productName": "Arroz extra 5 kg",
+            "items": [{
+                "name": "Bolsa 5 kg",
+                "referenceCode": "sku-1",
+                "ean": "1",
+                "sellers": [{
+                    "commertialOffer": {
+                        "Price": 0, "ListPrice": 0,
+                        "Availablity": "available",
+                    }
+                }],
+            }],
+        }]).encode()
+        s3 = S3Falso([llave], cuerpos={"vtex": cuerpo})
+        puestos = []
+
+        class TablaFalsa:
+            def get_item(self, Key):
+                return {}
+
+            def put_item(self, Item):
+                puestos.append(Item)
+
+        class DynFalso:
+            def Table(self, nombre):
+                return TablaFalsa()
+
+        with patch("src.silver_lambda.boto3.client", return_value=s3), \
+             patch("src.silver_lambda.boto3.resource",
+                   return_value=DynFalso()), \
+             patch.dict("os.environ", {"BRONZE_BUCKET": "b",
+                                       "STAGING_BUCKET": "s",
+                                       "DYNAMODB_TABLE": "t"}):
+            resultado = handler({"llaves": [llave]}, None)
+        self.assertEqual(resultado["validos"], 0)
+        self.assertFalse(any(item["pk"].startswith("META#freshness#")
+                             for item in puestos))
+
+    def test_con_validos_registra_freshness(self):
+        _, particion = dia_actual()
+        llave = f"bronze/vtex-plazavea/{particion}/1.json"
+        s3 = S3Falso([llave], cuerpo_por_defecto=CUERPO_VTEX)
+        puestos = []
+
+        class TablaFalsa:
+            def get_item(self, Key):
+                return {}
+
+            def put_item(self, Item):
+                puestos.append(Item)
+
+        class DynFalso:
+            def Table(self, nombre):
+                return TablaFalsa()
+
+        with patch("src.silver_lambda.boto3.client", return_value=s3), \
+             patch("src.silver_lambda.boto3.resource",
+                   return_value=DynFalso()), \
+             patch.dict("os.environ", {"BRONZE_BUCKET": "b",
+                                       "STAGING_BUCKET": "s",
+                                       "DYNAMODB_TABLE": "t"}):
+            handler({"llaves": [llave]}, None)
+        self.assertTrue(any(item["pk"].startswith("META#freshness#")
+                            for item in puestos))
+
 
 if __name__ == "__main__":
     unittest.main()

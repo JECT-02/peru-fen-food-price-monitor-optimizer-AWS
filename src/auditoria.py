@@ -74,13 +74,13 @@ def main() -> None:
     print(f"\nvalores nulos: {nulos[0][0]}")
     print("\nCOBERTURA (producto: registros / tiendas):")
     for fila in cobertura(cn):
-        print(f"  {fila.nombre_canonico}: {fila.registros} / {fila.tiendas}")
+        print(f"  {fila[0]}: {fila[1]} / {fila[2]}")
     print("\nFUERA DE RANGO (>2x o <0.5x del promedio del producto):")
     for fila in fuera_de_rango(cn):
-        print(f"  {fila.nombre_canonico} | {fila.cadena} | base S/ {fila.precio_base} vs promedio S/ {round(fila.promedio_producto, 2)}")
+        print(f"  {fila[0]} | {fila[1]} | base S/ {fila[3]} vs promedio S/ {round(fila[2], 2)}")
     print("\nSALTOS >300% ENTRE CORRIDAS (requiere mas de un dia):")
     for fila in saltos_entre_corridas(cn):
-        print(f"  {fila.nombre_canonico} | {fila.cadena} | S/ {fila.minimo} -> S/ {fila.maximo} (+{round(fila.variacion_pct, 1)}%)")
+        print(f"  {fila[0]} | {fila[1]} | S/ {fila[2]} -> S/ {fila[3]} (+{round(fila[4], 1)}%)")
     cn.close()
 
 

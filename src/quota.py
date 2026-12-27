@@ -23,7 +23,7 @@ def contador_quota(dynamodb, tabla_nombre, fecha, limite: int) -> bool:
     tabla = dynamodb.Table(tabla_nombre)
     respuesta = tabla.update_item(
         Key={"pk": f"QUOTA#{fecha}", "fecha": fecha},
-        UpdateExpression="ADD generados :uno SET expira_en :ttl",
+        UpdateExpression="ADD generados :uno SET expires_at :ttl",
         ExpressionAttributeValues={
             ":uno": 1,
             ":ttl": int(time.time()) + TTL_SEGUNDOS,

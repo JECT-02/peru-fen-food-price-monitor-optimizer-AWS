@@ -1,18 +1,17 @@
 import json
 import re
-from datetime import date
+from datetime import datetime, timezone
 
 import boto3
 
 from src.guardrails import (
     validar_entrada_chat,
-    validar_nota_redaccion,
     validar_salida_mensaje,
 )
 from src.quota import cargar_configuracion, contador_quota
 from src.validador_trigger import MENSAJE_FUERA_DE_ALCANCE, validar
 
-MAX_TURNOS = 12
+MAX_TURNOS = 10
 MAX_MENSAJES_EN_ESTADO = 10
 MODELO_DEFAULT = "deepseek.v3.2"
 
@@ -136,9 +135,10 @@ def handler(evento, contexto) -> dict:
         return {"statusCode": 429, "body": json.dumps(
             {"error": "limite de turnos por conversacion"})}
     dynamodb = boto3.resource("dynamodb")
-    if not contador_quota(dynamodb, config["DYNAMODB_TABLE"],
-                          date.today().isoformat(),
-                          int(config.get("QUOTA_DIARIA", 200))):
+    if not contador_quota(
+            dynamodb, config["DYNAMODB_TABLE"],
+            datetime.now(timezone.utc).date().isoformat(),
+            int(config.get("QUOTA_DIARIA", 200))):
         return {"statusCode": 429, "body": json.dumps(
             {"error": "cupo diario agotado"})}
     mensajes.append({"role": "user",

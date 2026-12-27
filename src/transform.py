@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from src.db import conectar
 from src.presentaciones import clasificar
 
@@ -87,7 +85,6 @@ def transformar(fila: dict) -> dict:
 
 def guardar(cn, transformadas: list) -> dict:
     cursor = cn.cursor()
-    cursor.execute("DELETE FROM dbo.producto_precio_neto")
     resumen = {"insertados": 0, "descartados": 0, "duplicados": 0, "incompletos": 0}
     for fila in transformadas:
         if fila["estado_dato"] == "descartado":
@@ -98,6 +95,10 @@ def guardar(cn, transformadas: list) -> dict:
             continue
         if fila["estado_dato"] == "incompleto":
             resumen["incompletos"] += 1
+        cursor.execute(
+            "DELETE FROM dbo.producto_precio_neto WHERE precio_id = ?",
+            fila["precio_id"],
+        )
         cursor.execute(
             "INSERT INTO dbo.producto_precio_neto "
             "(precio_id, producto_id, cadena, fecha_hora_consulta, producto_encontrado, "

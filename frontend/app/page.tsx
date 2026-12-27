@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 
@@ -85,6 +85,17 @@ type Alternativa = {
 const DISCLAIMER =
   "Herramienta de orientacion, no consejo medico. No apta para embarazo, lactancia ni condiciones medicas.";
 
+const OPERADOR_META: Record<string, string> = {
+  min_costo: "<=",
+  max_proteina: ">=",
+  max_hierro: ">=",
+  max_calcio: ">=",
+  max_vitamina_a: ">=",
+  max_vitamina_c: ">=",
+  min_carbohidrato: "<=",
+  min_grasa: "<=",
+};
+
 export default function Planificador() {
   const [mensajes, setMensajes] = useState<MensajeChat[]>([]);
   const [mensaje, setMensaje] = useState("");
@@ -93,6 +104,22 @@ export default function Planificador() {
   const [enviando, setEnviando] = useState(false);
   const [canasta, setCanasta] = useState<Canasta | null>(null);
   const [notaRedaccion, setNotaRedaccion] = useState("");
+  const [versionPrecios, setVersionPrecios] = useState<string | null>(null);
+
+  useEffect(() => {
+    let activo = true;
+    fetch(`${API}/precios`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((datos) => {
+        if (activo && datos?.version_datos) {
+          setVersionPrecios(datos.version_datos);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      activo = false;
+    };
+  }, []);
 
   async function pedirPlan(indiceAlternativa: number) {
     if (!trigger || enviando) {
@@ -107,6 +134,7 @@ export default function Planificador() {
           ...trigger,
           narrar_alternativa: indiceAlternativa,
           nota_redaccion: notaRedaccion,
+          ...(versionPrecios ? { version_precios: versionPrecios } : {}),
         }),
       });
       const datos = await respuesta.json();
@@ -146,7 +174,7 @@ export default function Planificador() {
         ]);
         return;
       }
-      setMensajes((prev) => [
+      setMensajes((prev) => datos.estado?.mensajes ?? [
         ...prev,
         { role: "user", content: texto },
         { role: "assistant", content: datos.respuesta ?? "" },
@@ -173,7 +201,7 @@ export default function Planificador() {
     const metaValor = Number(datos.get("meta_valor") ?? 0);
     const metas = tipoMeta && metaValor > 0 ? [{
       nutriente: tipoMeta,
-      operador: objetivo.startsWith("max") ? ">=" : "<=",
+      operador: OPERADOR_META[objetivo] ?? "<=",
       valor: metaValor,
       base: tipoMeta === "proteina" ? "g_por_kg_peso" : "absoluto",
     }] : [];

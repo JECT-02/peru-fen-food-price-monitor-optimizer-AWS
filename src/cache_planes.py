@@ -1,21 +1,32 @@
 import hashlib
 import json
+import math
 import time
-from datetime import date
+import unicodedata
+from datetime import datetime, timezone
 
 TTL_SEGUNDOS = 24 * 3600
 FACTOR_BUCKET = 0.07
 
 
 def bucket(valor: float, factor: float) -> float:
-    paso = max(1.0, valor * factor)
+    if not valor:
+        return 0.0
+    escala = 10 ** math.floor(math.log10(abs(valor)))
+    paso = max(1.0, escala * factor)
     return round(round(valor / paso) * paso, 2)
 
 
+def normalizar_alergia(texto: str) -> str:
+    limpio = unicodedata.normalize("NFKD", texto or "")
+    limpio = "".join(c for c in limpio if not unicodedata.combining(c))
+    return " ".join(limpio.lower().split())
+
+
 def token_alergias(alergias: tuple) -> list:
-    return sorted(
-        "a" + hashlib.sha256(a.lower().strip().encode()).hexdigest()[:10]
-        for a in alergias if a and a.strip())
+    return sorted({
+        "a" + hashlib.sha256(normalizar_alergia(a).encode()).hexdigest()[:10]
+        for a in alergias if normalizar_alergia(a)})
 
 
 def clave_plan(requerimientos: dict, objetivo: str, metas: dict,
@@ -44,7 +55,7 @@ def item_cache(clave: str, canasta: dict) -> dict:
     ahora = int(time.time())
     return {
         "pk": f"CACHE#{clave}",
-        "fecha": date.today().isoformat(),
+        "fecha": datetime.now(timezone.utc).date().isoformat(),
         "canasta": json.dumps(canasta),
-        "expira_en": ahora + TTL_SEGUNDOS,
+        "expires_at": ahora + TTL_SEGUNDOS,
     }
