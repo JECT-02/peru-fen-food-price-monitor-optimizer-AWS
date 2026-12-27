@@ -43,8 +43,8 @@ class PruebasCatalogoReal(unittest.TestCase):
             n: round(v * 7, 2)
             for n, v in requerimientos_persona(PERSONA).items()}
 
-    def test_catalogo_tiene_43_alimentos_y_desperdicio_real(self):
-        self.assertEqual(len(CATALOGO["alimentos"]), 43)
+    def test_catalogo_tiene_72_alimentos_y_desperdicio_real(self):
+        self.assertEqual(len(CATALOGO["alimentos"]), 72)
         con_desperdicio = [a for a in CATALOGO["alimentos"]
                            if (a.get("desperdicio") or 0) > 0]
         self.assertEqual(len(con_desperdicio), 24)

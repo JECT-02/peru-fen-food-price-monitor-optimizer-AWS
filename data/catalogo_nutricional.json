@@ -862,6 +862,586 @@
    "porcion_minima_g": 50.0,
    "porcion_maxima_g": 3500.0,
    "estado_limites": "propuesto"
+  },
+  {
+   "id": 44,
+   "nombre": "Papa canchan",
+   "grupo": "Tuberculos y raices",
+   "nutrientes": {
+    "calcio": 26.0,
+    "carbohidrato": 19.1,
+    "grasa": 0.1,
+    "hierro": 0.45,
+    "kcal": 66.0,
+    "proteina": 2.4,
+    "vitamina_a": 0.0,
+    "vitamina_c": 0.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 45,
+   "nombre": "Arracacha",
+   "grupo": "Tuberculos y raices",
+   "nutrientes": {
+    "calcio": 28.0,
+    "carbohidrato": 25.2,
+    "grasa": 0.3,
+    "hierro": 0.41,
+    "kcal": 94.0,
+    "proteina": 1.1,
+    "vitamina_a": 186.0,
+    "vitamina_c": 0.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 46,
+   "nombre": "Kiwicha",
+   "grupo": "Cereales y derivados",
+   "nutrientes": {
+    "calcio": 236.0,
+    "carbohidrato": 69.1,
+    "grasa": 6.6,
+    "hierro": 7.32,
+    "kcal": 351.0,
+    "proteina": 12.8,
+    "vitamina_a": 10.0,
+    "vitamina_c": 1.3
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 47,
+   "nombre": "Pan de molde",
+   "grupo": "Cereales y derivados",
+   "nutrientes": {
+    "calcio": 13.0,
+    "carbohidrato": 69.2,
+    "grasa": 2.5,
+    "hierro": 0.4,
+    "kcal": 317.0,
+    "proteina": 6.8,
+    "vitamina_a": 0.0,
+    "vitamina_c": 0.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 48,
+   "nombre": "Frejol castilla",
+   "grupo": "Legumbres",
+   "nutrientes": {
+    "calcio": 97.0,
+    "carbohidrato": 56.9,
+    "grasa": 2.7,
+    "hierro": 6.65,
+    "kcal": 227.0,
+    "proteina": 23.3,
+    "vitamina_a": 0.0,
+    "vitamina_c": 2.1
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 49,
+   "nombre": "Frejol negro",
+   "grupo": "Legumbres",
+   "nutrientes": {
+    "calcio": 133.0,
+    "carbohidrato": 63.4,
+    "grasa": 1.3,
+    "hierro": 9.3,
+    "kcal": 270.0,
+    "proteina": 18.2,
+    "vitamina_a": 0.0,
+    "vitamina_c": 2.3
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 50,
+   "nombre": "Frejol california",
+   "grupo": "Legumbres",
+   "nutrientes": {
+    "calcio": 170.0,
+    "carbohidrato": 59.9,
+    "grasa": 2.1,
+    "hierro": 7.0,
+    "kcal": 232.0,
+    "proteina": 20.7,
+    "vitamina_a": 0.0,
+    "vitamina_c": 4.5
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 51,
+   "nombre": "Tarhui",
+   "grupo": "Legumbres",
+   "nutrientes": {
+    "calcio": 54.0,
+    "carbohidrato": 17.3,
+    "grasa": 17.5,
+    "hierro": 2.3,
+    "kcal": 277.0,
+    "proteina": 17.3,
+    "vitamina_a": 1.0,
+    "vitamina_c": 4.6
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 52,
+   "nombre": "Pavo",
+   "grupo": "Carnes y pescados",
+   "nutrientes": {
+    "calcio": 15.0,
+    "carbohidrato": 0.0,
+    "grasa": 8.0,
+    "hierro": 3.8,
+    "kcal": 160.0,
+    "proteina": 20.4,
+    "vitamina_a": 2.0,
+    "vitamina_c": 0.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 53,
+   "nombre": "Res",
+   "grupo": "Carnes y pescados",
+   "nutrientes": {
+    "calcio": 16.0,
+    "carbohidrato": 0.0,
+    "grasa": 1.6,
+    "hierro": 3.4,
+    "kcal": 105.0,
+    "proteina": 21.3,
+    "vitamina_a": 0.0,
+    "vitamina_c": 0.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 54,
+   "nombre": "Cerdo",
+   "grupo": "Carnes y pescados",
+   "nutrientes": {
+    "calcio": 12.0,
+    "carbohidrato": 0.1,
+    "grasa": 15.1,
+    "hierro": 1.3,
+    "kcal": 198.0,
+    "proteina": 14.4,
+    "vitamina_a": 2.0,
+    "vitamina_c": 0.6
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 55,
+   "nombre": "Higado de pollo",
+   "grupo": "Carnes y pescados",
+   "nutrientes": {
+    "calcio": 11.0,
+    "carbohidrato": 3.4,
+    "grasa": 3.9,
+    "hierro": 8.56,
+    "kcal": 125.0,
+    "proteina": 18.0,
+    "vitamina_a": 3296.0,
+    "vitamina_c": 33.8
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 56,
+   "nombre": "Leche en polvo",
+   "grupo": "Lacteos y huevos",
+   "nutrientes": {
+    "calcio": 848.0,
+    "carbohidrato": 36.1,
+    "grasa": 26.1,
+    "hierro": 0.2,
+    "kcal": 484.0,
+    "proteina": 27.0,
+    "vitamina_a": 257.0,
+    "vitamina_c": 9.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 57,
+   "nombre": "Leche fresca",
+   "grupo": "Lacteos y huevos",
+   "nutrientes": {
+    "calcio": 106.0,
+    "carbohidrato": 5.1,
+    "grasa": 3.2,
+    "hierro": 0.3,
+    "kcal": 64.0,
+    "proteina": 3.2,
+    "vitamina_a": 30.0,
+    "vitamina_c": 0.5
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 58,
+   "nombre": "Platano de isla",
+   "grupo": "Frutas",
+   "nutrientes": {
+    "calcio": 9.0,
+    "carbohidrato": 21.6,
+    "grasa": 0.1,
+    "hierro": 0.3,
+    "kcal": 75.0,
+    "proteina": 1.2,
+    "vitamina_a": 71.0,
+    "vitamina_c": 0.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 59,
+   "nombre": "Melon",
+   "grupo": "Frutas",
+   "nutrientes": {
+    "calcio": 13.0,
+    "carbohidrato": 5.8,
+    "grasa": 0.1,
+    "hierro": 0.5,
+    "kcal": 21.0,
+    "proteina": 0.5,
+    "vitamina_a": 3.0,
+    "vitamina_c": 23.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 60,
+   "nombre": "Pina",
+   "grupo": "Frutas",
+   "nutrientes": {
+    "calcio": 10.0,
+    "carbohidrato": 9.8,
+    "grasa": 0.2,
+    "hierro": 0.4,
+    "kcal": 33.0,
+    "proteina": 0.4,
+    "vitamina_a": 3.0,
+    "vitamina_c": 19.9
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 61,
+   "nombre": "Mandarina",
+   "grupo": "Frutas",
+   "nutrientes": {
+    "calcio": 19.0,
+    "carbohidrato": 8.6,
+    "grasa": 0.3,
+    "hierro": 0.3,
+    "kcal": 29.0,
+    "proteina": 0.6,
+    "vitamina_a": 34.0,
+    "vitamina_c": 48.7
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 62,
+   "nombre": "Papaya",
+   "grupo": "Frutas",
+   "nutrientes": {
+    "calcio": 23.0,
+    "carbohidrato": 8.2,
+    "grasa": 0.1,
+    "hierro": 0.3,
+    "kcal": 25.0,
+    "proteina": 0.4,
+    "vitamina_a": 55.0,
+    "vitamina_c": 47.7
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 63,
+   "nombre": "Sandia",
+   "grupo": "Frutas",
+   "nutrientes": {
+    "calcio": 6.0,
+    "carbohidrato": 5.9,
+    "grasa": 0.1,
+    "hierro": 0.3,
+    "kcal": 23.0,
+    "proteina": 0.7,
+    "vitamina_a": 28.0,
+    "vitamina_c": 3.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 64,
+   "nombre": "Guayaba",
+   "grupo": "Frutas",
+   "nutrientes": {
+    "calcio": 18.0,
+    "carbohidrato": 14.9,
+    "grasa": 0.1,
+    "hierro": 0.3,
+    "kcal": 37.0,
+    "proteina": 0.5,
+    "vitamina_a": 31.0,
+    "vitamina_c": 60.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 65,
+   "nombre": "Brocoli",
+   "grupo": "Hortalizas",
+   "nutrientes": {
+    "calcio": 93.0,
+    "carbohidrato": 4.0,
+    "grasa": 1.3,
+    "hierro": 0.84,
+    "kcal": 32.0,
+    "proteina": 3.9,
+    "vitamina_a": 66.0,
+    "vitamina_c": 114.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 66,
+   "nombre": "Col",
+   "grupo": "Hortalizas",
+   "nutrientes": {
+    "calcio": 46.0,
+    "carbohidrato": 4.2,
+    "grasa": 1.1,
+    "hierro": 0.44,
+    "kcal": 19.0,
+    "proteina": 1.0,
+    "vitamina_a": 4.0,
+    "vitamina_c": 31.4
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 67,
+   "nombre": "Acelga",
+   "grupo": "Hortalizas",
+   "nutrientes": {
+    "calcio": 90.0,
+    "carbohidrato": 3.2,
+    "grasa": 0.1,
+    "hierro": 14.4,
+    "kcal": 8.0,
+    "proteina": 2.1,
+    "vitamina_a": 163.0,
+    "vitamina_c": 9.29
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 68,
+   "nombre": "Coliflor",
+   "grupo": "Hortalizas",
+   "nutrientes": {
+    "calcio": 26.0,
+    "carbohidrato": 4.4,
+    "grasa": 0.6,
+    "hierro": 0.6,
+    "kcal": 17.0,
+    "proteina": 2.2,
+    "vitamina_a": 4.0,
+    "vitamina_c": 75.3
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 69,
+   "nombre": "Pepino",
+   "grupo": "Hortalizas",
+   "nutrientes": {
+    "calcio": 30.0,
+    "carbohidrato": 7.0,
+    "grasa": 0.0,
+    "hierro": 0.3,
+    "kcal": 26.0,
+    "proteina": 0.3,
+    "vitamina_a": 28.0,
+    "vitamina_c": 29.7
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 70,
+   "nombre": "Aceite de girasol",
+   "grupo": "Aceites y otros",
+   "nutrientes": {
+    "calcio": 0.0,
+    "carbohidrato": 0.0,
+    "grasa": 100.0,
+    "hierro": 0.0,
+    "kcal": 884.0,
+    "proteina": 0.0,
+    "vitamina_a": 0.0,
+    "vitamina_c": 0.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 71,
+   "nombre": "Aceite de maiz",
+   "grupo": "Aceites y otros",
+   "nutrientes": {
+    "calcio": 0.0,
+    "carbohidrato": 0.0,
+    "grasa": 100.0,
+    "hierro": 0.0,
+    "kcal": 884.0,
+    "proteina": 0.0,
+    "vitamina_a": 0.0,
+    "vitamina_c": 0.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 72,
+   "nombre": "Azucar rubia",
+   "grupo": "Azucares",
+   "nutrientes": {
+    "calcio": 45.0,
+    "carbohidrato": 97.5,
+    "grasa": 0.0,
+    "hierro": 1.7,
+    "kcal": 380.0,
+    "proteina": 0.0,
+    "vitamina_a": 0.0,
+    "vitamina_c": 0.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
   }
  ],
  "requerimientos": [

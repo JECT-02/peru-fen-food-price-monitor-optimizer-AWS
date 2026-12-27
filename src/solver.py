@@ -37,6 +37,34 @@ MGA_DELTA_DEFAULT = 0.10
 MGA_K_DEFAULT = 3
 
 
+def cargar_ranuras(ruta_ranuras=None):
+    import json
+    from pathlib import Path
+
+    ruta = (Path(ruta_ranuras) if ruta_ranuras
+            else Path(__file__).resolve().parents[1] / "data"
+            / "grupos_intercambio.json")
+    if not ruta.is_file():
+        return []
+    return json.loads(ruta.read_text(encoding="utf-8")).get("ranuras", [])
+
+
+def ranuras_del_catalogo(ranuras: list, alimentos: list) -> tuple:
+    disponibles = {a["id"]: a["nombre"] for a in alimentos}
+    nombres = {nombre: pid for pid, nombre in disponibles.items()}
+    efectivas = []
+    sin_candidatos = []
+    for ranura in ranuras:
+        ids = [nombres[c] for c in ranura["candidatos"] if c in nombres]
+        if ids:
+            efectiva = dict(ranura)
+            efectiva["ids"] = ids
+            efectivas.append(efectiva)
+        else:
+            sin_candidatos.append(ranura["ranura"])
+    return efectivas, sin_candidatos
+
+
 def aporte_nutriente(alimentos, nutriente, x):
     return pulp.lpSum(
         a["nutrientes"][nutriente] * (1.0 - a["desperdicio"])
@@ -48,7 +76,7 @@ def aporte_nutriente(alimentos, nutriente, x):
 def construir_base(alimentos, requerimientos, perfil, presupuesto,
                    alergias, grupos_proteina, grupos_verdura,
                    escala_hogar=1.0, metas=None, pisos_minimos=None,
-                   techos=None, tope_costo=None):
+                   techos=None, tope_costo=None, ranuras=None):
     if presupuesto is not None and tope_costo is not None:
         tope_costo = min(tope_costo, presupuesto)
     metas = metas or {}
@@ -99,6 +127,17 @@ def construir_base(alimentos, requerimientos, perfil, presupuesto,
         y[a["id"]] for a in alimentos if a["grupo"] in grupos_verdura
     ) >= DIVERSIDAD_VERDURA_DEFAULT
 
+    for ranura in ranuras or []:
+        suma = pulp.lpSum(x[a["id"]] for a in alimentos
+                          if a["id"] in ranura["ids"])
+        problema += suma >= ranura["min_g_semana"] * escala_hogar
+        problema += suma <= ranura["max_g_semana"] * escala_hogar
+        for a in alimentos:
+            if a["id"] in ranura["ids"]:
+                problema += x[a["id"]] <= (
+                    ranura["max_individual_g"] * escala_hogar
+                    * y[a["id"]])
+
     costo = pulp.lpSum(a["precio_por_gramo"] * x[a["id"]] for a in alimentos)
     if presupuesto is not None:
         problema += costo <= presupuesto
@@ -111,7 +150,7 @@ def construir_base(alimentos, requerimientos, perfil, presupuesto,
 def construir_problema(alimentos, requerimientos, perfil, presupuesto,
                        alergias, grupos_proteina, grupos_verdura,
                        escala_hogar=1.0, objetivo="min_costo", metas=None,
-                       pisos_minimos=None, techos=None):
+                       pisos_minimos=None, techos=None, ranuras=None):
     if objetivo not in OBJETIVOS:
         raise ValueError("objetivo fuera de la lista blanca")
     if objetivo in OBJETIVOS_MAX and presupuesto is None:
@@ -119,7 +158,7 @@ def construir_problema(alimentos, requerimientos, perfil, presupuesto,
     problema, x, y, costo = construir_base(
         alimentos, requerimientos, perfil, presupuesto,
         alergias, grupos_proteina, grupos_verdura,
-        escala_hogar, metas, pisos_minimos, techos,
+        escala_hogar, metas, pisos_minimos, techos, ranuras=ranuras,
     )
     problema.sense = (pulp.LpMaximize if objetivo in OBJETIVOS_MAX
                       else pulp.LpMinimize)
@@ -136,7 +175,8 @@ def resolver(alimentos, requerimientos, perfil, presupuesto=None, alergias=(),
              margen_abarrote=0.0,
              grupos_proteina=GRUPOS_PROTEINA_DEFAULT,
              grupos_verdura=GRUPOS_VERDURA_DEFAULT, escala_hogar=1.0,
-             objetivo="min_costo", metas=None, pisos_minimos=None, techos=None):
+             objetivo="min_costo", metas=None, pisos_minimos=None, techos=None,
+             ranuras=None):
     if objetivo not in OBJETIVOS:
         return {"estado": "objetivo_invalido", "objetivo": objetivo,
                 "alimentos": [], "nutrientes": {},
@@ -150,7 +190,7 @@ def resolver(alimentos, requerimientos, perfil, presupuesto=None, alergias=(),
     solucion = resolver_con_presupuesto(
         alimentos, requerimientos, perfil, presupuesto, alergias,
         margen_abarrote, grupos_proteina, grupos_verdura,
-        escala_hogar, objetivo, metas, pisos_minimos, techos,
+        escala_hogar, objetivo, metas, pisos_minimos, techos, ranuras,
     )
     if solucion["estado"] == "optimo" or presupuesto is None:
         return solucion
@@ -159,7 +199,7 @@ def resolver(alimentos, requerimientos, perfil, presupuesto=None, alergias=(),
     return resolver_con_presupuesto(
         alimentos, requerimientos, perfil, None, alergias,
         margen_abarrote, grupos_proteina, grupos_verdura,
-        escala_hogar, objetivo, metas, pisos_minimos, techos,
+        escala_hogar, objetivo, metas, pisos_minimos, techos, ranuras,
         rerun_sin_presupuesto=True,
     )
 
@@ -169,11 +209,11 @@ def resolver_con_presupuesto(alimentos, requerimientos, perfil, presupuesto,
                              grupos_proteina, grupos_verdura,
                              escala_hogar=1.0, objetivo="min_costo",
                              metas=None, pisos_minimos=None, techos=None,
-                             rerun_sin_presupuesto=False):
+                             ranuras=None, rerun_sin_presupuesto=False):
     problema, x, y = construir_problema(
         alimentos, requerimientos, perfil, presupuesto,
         alergias, grupos_proteina, grupos_verdura, escala_hogar,
-        objetivo, metas, pisos_minimos, techos,
+        objetivo, metas, pisos_minimos, techos, ranuras,
     )
     problema.solve(pulp.HiGHS(msg=False))
     estado = pulp.LpStatus[problema.status]
@@ -236,13 +276,14 @@ def gramos_previos(solucion: dict) -> dict:
 
 def resolver_mga(alimentos, requerimientos, perfil, presupuesto, alergias,
                  margen_abarrote, grupos_proteina, grupos_verdura,
-                 escala_hogar, metas, pisos_minimos, techos, base, paso,
-                 previas, delta):
+                 escala_hogar, metas, pisos_minimos, techos, ranuras,
+                 base, paso, previas, delta):
     tope = base["costo_alimentos"] * (1.0 + delta)
     problema, x, y, costo = construir_base(
         alimentos, requerimientos, perfil, presupuesto,
         alergias, grupos_proteina, grupos_verdura,
         escala_hogar, metas, pisos_minimos, techos, tope_costo=tope,
+        ranuras=ranuras,
     )
     previos = [gramos_previos(solucion) for solucion in previas]
     usados = {a_id for previo in previos for a_id in previo}
@@ -266,11 +307,12 @@ def resolver_alternativas(alimentos, requerimientos, perfil, presupuesto=None,
                           grupos_proteina=GRUPOS_PROTEINA_DEFAULT,
                           grupos_verdura=GRUPOS_VERDURA_DEFAULT,
                           escala_hogar=1.0, objetivo="min_costo", metas=None,
-                          pisos_minimos=None, techos=None,
+                          pisos_minimos=None, techos=None, ranuras=None,
                           K=MGA_K_DEFAULT, delta=MGA_DELTA_DEFAULT):
     base = resolver(alimentos, requerimientos, perfil, presupuesto, alergias,
                     margen_abarrote, grupos_proteina, grupos_verdura,
-                    escala_hogar, objetivo, metas, pisos_minimos, techos)
+                    escala_hogar, objetivo, metas, pisos_minimos, techos,
+                    ranuras)
     if not str(base["estado"]).startswith("optimo") or K <= 1:
         return [base]
     previas = [base]
@@ -279,8 +321,8 @@ def resolver_alternativas(alimentos, requerimientos, perfil, presupuesto=None,
         alternativa = resolver_mga(
             alimentos, requerimientos, perfil, presupuesto, alergias,
             margen_abarrote, grupos_proteina, grupos_verdura,
-            escala_hogar, metas, pisos_minimos, techos, base, paso, previas,
-            delta,
+            escala_hogar, metas, pisos_minimos, techos, ranuras,
+            base, paso, previas, delta,
         )
         if alternativa is None:
             break

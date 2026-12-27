@@ -20,6 +20,8 @@ from src.retrieval import cargar_recetario, filtrar_por_ingredientes
 from src.solver import (
     MGA_DELTA_DEFAULT,
     MGA_K_DEFAULT,
+    cargar_ranuras,
+    ranuras_del_catalogo,
     resolver_alternativas,
 )
 from src.validador_menu import validar_menu
@@ -292,6 +294,10 @@ def plan(evento, contexto) -> dict:
         dynamodb, config["DYNAMODB_TABLE"], catalogo["alimentos"], tabla=tabla)
     excluidos_por_usuario = ids_excluidos(
         alimentos, revision["alergias"], revision["exclusiones"])
+    ranuras, sin_candidatos = ranuras_del_catalogo(
+        cargar_ranuras(Path(__file__).resolve().parents[1] / "data"
+                       / "grupos_intercambio.json"),
+        alimentos)
     alternativas = resolver_alternativas(
         alimentos, requerimientos, "balanceado",
         presupuesto=presupuesto,
@@ -302,6 +308,7 @@ def plan(evento, contexto) -> dict:
         pisos_minimos=pisos,
         techos=techos,
         escala_hogar=escala_temporal(dias),
+        ranuras=ranuras,
         K=int(config.get("MGA_K", MGA_K_DEFAULT)),
         delta=float(config.get("MGA_DELTA", MGA_DELTA_DEFAULT)),
     )
@@ -316,6 +323,7 @@ def plan(evento, contexto) -> dict:
     canasta["excluidos"] = [e[0] for e in excluidos]
     canasta["clamps"] = revision["clamps"]
     canasta["edad_datos"] = edad_datos
+    canasta["ranuras_sin_candidatos"] = sin_candidatos
     canasta["aviso_datos"] = (f"precios de hace {edad_datos} dias"
                               if edad_datos is not None and edad_datos > 1
                               else None)
