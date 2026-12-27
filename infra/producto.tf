@@ -12,14 +12,16 @@ resource "aws_lambda_function" "planes" {
 
   environment {
     variables = {
-      PARAM_ROOT       = "/${var.project}/${var.environment}"
-      DYNAMODB_TABLE   = aws_dynamodb_table.precios.name
-      BEDROCK_MODEL_ID = "deepseek.v3.2"
-      RECETARIO_BUCKET = aws_s3_bucket.recetario.bucket
-      MARGEN_ABARROTE  = var.config.MARGEN_ABARROTE
-      QUOTA_DIARIA     = var.config.QUOTA_DIARIA
-      MGA_K            = var.config.MGA_K
-      MGA_DELTA        = var.config.MGA_DELTA
+      PARAM_ROOT        = "/${var.project}/${var.environment}"
+      DYNAMODB_TABLE    = aws_dynamodb_table.precios.name
+      BEDROCK_MODEL_ID  = "deepseek.v3.2"
+      RECETARIO_BUCKET  = aws_s3_bucket.recetario.bucket
+      GUARDRAIL_ID      = aws_bedrock_guardrail.dieta.guardrail_id
+      GUARDRAIL_VERSION = aws_bedrock_guardrail_version.dieta.version
+      MARGEN_ABARROTE   = var.config.MARGEN_ABARROTE
+      QUOTA_DIARIA      = var.config.QUOTA_DIARIA
+      MGA_K             = var.config.MGA_K
+      MGA_DELTA         = var.config.MGA_DELTA
     }
   }
 
@@ -40,8 +42,10 @@ resource "aws_lambda_function" "chat" {
 
   environment {
     variables = {
-      PARAM_ROOT     = "/${var.project}/${var.environment}"
-      DYNAMODB_TABLE = aws_dynamodb_table.precios.name
+      PARAM_ROOT        = "/${var.project}/${var.environment}"
+      DYNAMODB_TABLE    = aws_dynamodb_table.precios.name
+      GUARDRAIL_ID      = aws_bedrock_guardrail.dieta.guardrail_id
+      GUARDRAIL_VERSION = aws_bedrock_guardrail_version.dieta.version
     }
   }
 
@@ -228,3 +232,4 @@ resource "aws_lambda_permission" "apigw_chat" {
 output "api_endpoint" {
   value = aws_apigatewayv2_stage.principal.invoke_url
 }
+
