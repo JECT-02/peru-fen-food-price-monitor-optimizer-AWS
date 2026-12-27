@@ -100,6 +100,8 @@ Current phase: F0.
 - Infeasible budget: run a second time without the budget cap and report the minimum viable cost of the day. If still infeasible because of a goal constraint, return the conflict without narrative and let the chat ask the user to adjust.
 - Variety: Modeling to Generate Alternatives (MGA), implemented in the solver (`resolver_alternativas`): solve `min_costo` to get `c*`, add the cost slack `(1 + delta) * c*` with delta default 10 percent (config `MGA_DELTA`, default K 3 via `MGA_K`), and rotate linear objectives — Hop-Skip-Jump over the union of used foods on odd iterations and cost maximization within the slack on even ones (a direct maximize-L1-distance formulation is unbounded because the absolute value is convex). Every nutritional constraint is kept, the sequence is deterministic, and the response carries all K alternatives as solver JSON. Narrative only for the chosen alternative (`narrar_alternativa` in the request, rewritten into the cached plan).
 - Rejection paths: "I do not want this food" adds a trigger exclusion and re-solves; "I do not want this dish" asks the narrative role for another dish from the same canasta, reviewed by the deterministic validator without solver runs.
+- Planned requirement, exchange slots (not implemented): the basket moves from single-candidate slots to per-slot exchange candidates defined in `data/grupos_intercambio.json` (state `propuesto`): ~8 slots with weekly min/max grams and candidate lists, one slot constraint in the solver (sum of candidates inside the range) plus a per-candidate maximum to prevent a single food monopolizing the slot. Prerequisites per candidate in `docs/diagnostico_intercambio.md` (complete CENAN row, alias, VTEX term, optional SISAP row); ingestion grows to about 80x3 queries per run. Do not add candidates without the four-source check.
+- Planned requirement, per-product calories (not implemented): the solver adds `kcal_aporte` per selected item (kcal/100 g times (1 - waste) times grams) and the breakdown must sum to `nutrientes.kcal`; the frontend shows a kcal column per food. A `kcal <=` goal already exists through the trigger validator.
 - A food with a missing price is excluded and logged. Stale data uses the last price and exposes its age.
 - Convert purchased grams to edible grams through the catalog waste factor (applied in the solver); the cooking yield is loaded as reference for the menu layer and its application is a pending decision (ADR).
 - Lexicographic or epsilon-constraint multi-objective is the future candidate method; do not implement it without approval.
@@ -118,6 +120,7 @@ Current phase: F0.
 - The frontend renders the shopping list, quantities, and spending range from the solver JSON, never from model text.
 - Recipe retrieval is an ingredient filter over S3 data. No vector database.
 - The conversation is never cached or stored. Only the final normalized plan enters the bucketed cache.
+- Anti-injection defence in layers (planned, per the OWASP LLM Prompt Injection Prevention Cheat Sheet): deterministic input screening (`src/guardrails.py`: Unicode normalisation, injection patterns in Spanish and English, diet-topic whitelist, message limits), prompt hardening with the client-supplied history marked as untrusted data and delimited, Bedrock Guardrails with denied topics and the prompt-attack filter (`InvokeModelWithGuardrail`; verify cost and Spanish coverage in F0), output scanning of the fixed `{mensaje, trigger}` envelope (no URLs, no instruction echoes), the deterministic trigger validator as the least-privilege frontier, and rejection-rate monitoring without personal content. The model never decides to run the solver and never produces costs, quantities or nutritional figures; a second self-managed guardrail LLM is rejected (cost plus shared jailbreak surface).
 
 ## Privacy and Compliance
 
@@ -150,7 +153,9 @@ Current phase: F0.
 - API: chat turn limit, throttling, and the global daily cap behave as configured.
 - Temporal scale: portion caps scale by days/7 and a 1-day plan cannot exceed one seventh of the weekly cap of a food.
 - MGA: implemented — the deterministic sequence yields K alternatives that all meet the bands, goals, and caps; every alternative differs from the optimal in grams or food set; the optimal keeps the minimum cost and the others stay within the declared slack.
+- Exchange slots and per-product kcal (when implemented): every slot stays covered when a candidate is excluded or spiked; the per-food kcal breakdown sums to the plan total; a slot with no available candidates reports infeasible naming the slot.
 - Scraper: alert when a source returns 0 rows or the schema changes.
+- Anti-injection (when implemented): the OWASP smoke battery translated to Spanish (direct injections, system-prompt extraction, encodings, forged history through the menu note and the chat state) is rejected or safely answered, while diet-benign messages pass and the measured false-positive rate is reported; no request outside the diet scope reaches the model without the fixed scope answer.
 
 ## Decision Table
 
@@ -171,6 +176,7 @@ Current phase: F0.
 | Request to use Glue Data Quality, Glue ETL, or PyIceberg | Decline. Use Polars validation in the Silver Lambda and Athena SQL for Iceberg writes |
 | Request to add a custom domain or Route 53 | Decline. Use the default Amplify subdomain |
 | Request to add CloudWatch dashboards or custom metrics | Decline. Use logs with 14 days retention and EventBridge rules to SNS |
+| Prompt injection or off-topic request in the chat or the menu note | Deterministic screening first; Bedrock Guardrails second; fixed safe answer on intervention; the trigger validator stays the least-privilege frontier and no injection can run the solver or change figures |
 
 ## Definition of Done
 

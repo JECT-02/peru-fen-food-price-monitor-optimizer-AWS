@@ -83,7 +83,16 @@ Todo el trabajo es local/teorico. Nada de despliegue: credenciales, terraform ap
 - [x] 42. Frontend: seccion de alternativas casi iguales de baratas con boton "Ver menu de esta canasta" por alternativa y campo de indicaciones para el menu en la pantalla de confirmacion.
 - [x] 43. Docs y ADR actualizados a la implementacion real (rotacion lineal, no L1). Los cortes de variedad (`cortes_variedad`) permanecen en el solver como ruta superada sin uso desde la API; su eliminacion queda pendiente de limpieza.
 
+## M. Direcciones futuras acordadas (no implementadas)
+
+- [ ] 44. Canasta de ranuras con intercambio: `data/grupos_intercambio.json` con ~8 ranuras (min/max semanales y candidatos), restricción por ranura en el solver y máximo individual por candidato (anti-monopolio). Diagnostico completo con las 4 fuentes en `docs/diagnostico_intercambio.md`: ~25 candidatos incluibles de inmediato, resto con fila CENAN exacta o completando la fuente; proteína animal es la ranura más débil (pescados frescos baratos bloqueados por GAP de CENAN); leche en polvo y fresca son sustitutos reales de la evaporada. Precondiciones por candidato (CENAN completo, alias, término VTEX, fila SISAP) e ingesta de ~80x3 consultas.
+- [ ] 45. Aporte calórico por producto: `kcal_aporte` por item del solver (suma verificada contra el total), columna kcal en el frontend; la meta `kcal <=` ya existe en el validador de trigger con clamp de déficit.
+- [ ] 46. Menú con unidades caseras: convertir gramos del menú a medidas caseras TAFERA (medidas ya parseadas) en la capa narrativa, junto con la decisión del rendimiento de cocción.
+- [ ] 47. Nivel de receta (post-MVP): solver elige platos; requiere nutrición por porción del recetario y metadatos de grupo/preparación.
+- [ ] 48. Defensa anti-inyección por capas (OWASP + Bedrock Guardrails): screening determinista de entrada (`src/guardrails.py`: normalización Unicode, patrones de inyección ES/EN, lista blanca de tema, límites de mensaje), historial del cliente tratado como dato no confiable y delimitado, Bedrock Guardrails con denied topics y filtro de prompt-attack (`InvokeModelWithGuardrail`; verificar costo y cobertura en español en F0), scanner de salida del envelope fijo, validador de trigger como frontera de menor privilegio (ya existe) y monitoreo de tasa de rechazos. Smoke tests OWASP en español + benignos de dieta con tasa de falsos positivos medida.
+
 ## Puntos que solo el usuario puede ejecutar o aprobar
+
 
 - Mergear las ramas en GitHub (secciones A) o dar la orden.
 - Revision con nutricionista (gate de F1) de formulas, rangos y limites.
