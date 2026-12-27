@@ -200,7 +200,12 @@ Future: lexicographic or epsilon-constraint multi-objective optimization is the 
 
 ## 7. Frontend
 
-Price dashboard (Lima): tabla ordenada por mayor variacion semanal con clic por fila que alimenta un grafico de evolucion (linea y barras por dia) al lado, selector Dia/Mes/Anio sobre la serie, tienda y frescura por fuente, sustitutos baratos, y aviso de edad de datos ("precios de hace N dias" si la ingestion falla). Grafico SVG propio sin librerias. Estado vacio documentado para las primeras corridas. Detalle en `docs/plan_frontend_evolucion.md`.
+Frontend documentado en dos niveles: decisiones y ramas en
+`docs/plan_frontend_evolucion.md`; especificacion de construccion (arbol de
+componentes, tokens CSS, flujo de pantallas, contratos de datos, estados y
+accesibilidad) en `docs/frontend_especificacion.md`. Resumen:
+
+Price dashboard (Lima): tabla ordenada por mayor variacion semanal con clic por fila que alimenta un grafico de evolucion (linea y barras por dia) al lado, selector Dia/Mes/Anio sobre la serie, tienda y frescura por fuente, sustitutos baratos, y aviso de edad de datos ("precios de hace N dias" si la ingestion falla). Grafico SVG propio sin librerias. Estado vacio documentado para las primeras corridas.
 
 Planner: chat-first con mosaico de objetivos clasicos (Ahorrar, Mas proteina, Mas hierro, Menos carbos, Menos grasa) que arman el trigger con defaults del validador y saltan a la confirmacion unificada; el chat queda siempre visible, responde compacto (maximo 3 oraciones) y, con plan activo, solo la dieta recomendada para hoy con hasta 3 opciones, usando el plan activo como contexto que viaja y se descarta. Antes de optimizar, muestra la confirmacion con las metas derivadas (rango kcal, proteina g/dia y otras restricciones). Salida: plan, lista de compras con rango min-max, calorias por alimento, plan semanal de recetas, descargo no medico.
 

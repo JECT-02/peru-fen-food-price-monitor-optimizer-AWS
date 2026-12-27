@@ -4,6 +4,8 @@ Estado: planeado, no implementado. Ramas futuras en orden:
 `f2/historia-precios` (backend) → `f4/dashboard-evolucion` (frontend) →
 `f4/chat-first` (mosaico y prompts). Decisiones de diseño tomadas y fijadas
 en este documento; nada requiere dependencias nuevas.
+Especificacion de construccion (archivos, tokens, componentes, contratos,
+estados y accesibilidad) en `docs/frontend_especificacion.md`.
 
 ## 1. Dashboard de evolucion de precios (estilo cotizacion de divisa)
 
