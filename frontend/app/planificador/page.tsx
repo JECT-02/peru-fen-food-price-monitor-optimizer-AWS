@@ -189,6 +189,18 @@ export default function Planificador() {
         }),
       });
       const datos = await leerJson(respuesta);
+      if (respuesta.status === 403) {
+        const detalle =
+          datos && typeof datos === "object"
+            ? (datos as { error?: string })
+            : null;
+        setTriggerActivo(null);
+        setRevision(null);
+        setErrorRevision(
+          detalle?.error ?? "El codigo de prueba alpha no es valido."
+        );
+        return;
+      }
       if (!datos || (respuesta.status !== 400 && !respuesta.ok)) {
         throw new Error("respuesta no valida");
       }

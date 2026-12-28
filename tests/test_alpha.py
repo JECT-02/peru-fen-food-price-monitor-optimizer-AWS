@@ -30,8 +30,13 @@ class TablaAlphaFalsa:
         item = dict(self.items.get(clave, {}))
         for campo in ("generados", "mensajes", "tokens"):
             if campo in (UpdateExpression or ""):
-                valor = int(ExpressionAttributeValues.get(
-                    ":uno", ExpressionAttributeValues.get(":total", 1)))
+                valores = ExpressionAttributeValues or {}
+                if ":uno" in valores:
+                    valor = int(valores[":uno"])
+                elif ":total" in valores:
+                    valor = int(valores[":total"])
+                else:
+                    valor = int(valores.get(":menos", 0))
                 item[campo] = int(item.get(campo, 0)) + valor
         if ":ttl" in (ExpressionAttributeValues or {}):
             item["expires_at"] = ExpressionAttributeValues[":ttl"]
@@ -114,6 +119,15 @@ class PruebasAlpha(unittest.TestCase):
             extraer_uso_tokens({"usage": {
                 "inputTokens": 5, "outputTokens": 6}}),
             {"input_tokens": 5, "output_tokens": 6})
+        self.assertEqual(
+            extraer_uso_tokens({"usage": {
+                "input_tokens": "10", "output_tokens": 2.0}}),
+            {"input_tokens": 10, "output_tokens": 2})
+        self.assertEqual(
+            extraer_uso_tokens({"usage": {
+                "input_tokens": float("inf"),
+                "output_tokens": float("nan")}}),
+            {"input_tokens": 0, "output_tokens": 0})
         self.assertEqual(extraer_uso_tokens({}),
                          {"input_tokens": 0, "output_tokens": 0})
 
@@ -166,6 +180,68 @@ class PruebasAlpha(unittest.TestCase):
             self.assertEqual(segundo["statusCode"], 429)
             self.assertIn("alpha", json.loads(segundo["body"])["error"])
             self.assertEqual(len(bedrock.llamadas), 1)
+
+    def test_cupo_diario_no_consume_mensaje_alpha(self):
+        tabla = TablaAlphaFalsa()
+        dynamo = DynamoAlphaFalso(tabla)
+        bedrock = BedrockFalso()
+        codigo = "ALPHA-UNO-2026"
+        huella = hash_codigo_alpha(codigo)
+        entorno = {
+            "DYNAMODB_TABLE": "t",
+            "ALPHA_CODIGOS_HASH": huella,
+            "ALPHA_MAX_MENSAJES": "5",
+            "ALPHA_MAX_TOKENS": "100",
+            "QUOTA_TOKENS_DIARIA": "100",
+            "QUOTA_DIARIA": "0",
+        }
+        cuerpo = {
+            "mensaje": "quiero ahorrar en mi canasta",
+            "estado": {"mensajes": []},
+            "alpha_code": codigo,
+        }
+        with mock.patch.dict("os.environ", entorno, clear=False), \
+             mock.patch("src.chat_intake.boto3.resource",
+                        return_value=dynamo), \
+             mock.patch("src.chat_intake.boto3.client",
+                        return_value=bedrock):
+            respuesta = chat_handler({"body": json.dumps(cuerpo)}, None)
+        self.assertEqual(respuesta["statusCode"], 429)
+        self.assertNotIn((f"ALPHA#{huella}", "actual"), tabla.items)
+        self.assertEqual(bedrock.llamadas, [])
+
+    def test_fallo_bedrock_devuelve_mensaje_alpha(self):
+        tabla = TablaAlphaFalsa()
+        dynamo = DynamoAlphaFalso(tabla)
+        codigo = "ALPHA-UNO-2026"
+        huella = hash_codigo_alpha(codigo)
+        entorno = {
+            "DYNAMODB_TABLE": "t",
+            "ALPHA_CODIGOS_HASH": huella,
+            "ALPHA_MAX_MENSAJES": "5",
+            "ALPHA_MAX_TOKENS": "100",
+            "QUOTA_TOKENS_DIARIA": "100",
+            "QUOTA_DIARIA": "20",
+        }
+
+        class BedrockFalla(BedrockFalso):
+            def invoke_model(self, **kwargs):
+                raise RuntimeError("fallo de red")
+
+        cuerpo = {
+            "mensaje": "quiero ahorrar en mi canasta",
+            "estado": {"mensajes": []},
+            "alpha_code": codigo,
+        }
+        with mock.patch.dict("os.environ", entorno, clear=False), \
+             mock.patch("src.chat_intake.boto3.resource",
+                        return_value=dynamo), \
+             mock.patch("src.chat_intake.boto3.client",
+                        return_value=BedrockFalla()):
+            with self.assertRaises(RuntimeError):
+                chat_handler({"body": json.dumps(cuerpo)}, None)
+        self.assertEqual(
+            tabla.items[(f"ALPHA#{huella}", "actual")]["mensajes"], 0)
 
     def test_handler_rechaza_codigo_alpha_ausente_o_invalido(self):
         codigo = "ALPHA-UNO-2026"

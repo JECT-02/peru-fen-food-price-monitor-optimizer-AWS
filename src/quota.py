@@ -1,4 +1,5 @@
 import hashlib
+import math
 import os
 import time
 
@@ -98,6 +99,15 @@ def consumir_mensaje_alpha(dynamodb, tabla_nombre: str, huella: str,
     return usados <= limite
 
 
+def devolver_mensaje_alpha(dynamodb, tabla_nombre: str, huella: str) -> None:
+    tabla = dynamodb.Table(tabla_nombre)
+    tabla.update_item(
+        Key={"pk": f"ALPHA#{huella}", "fecha": "actual"},
+        UpdateExpression="ADD mensajes :menos",
+        ExpressionAttributeValues={":menos": -1},
+    )
+
+
 def tokens_alpha_disponibles(dynamodb, tabla_nombre: str, huella: str,
                              config: dict) -> bool:
     limite = _limite_entero(config.get("ALPHA_MAX_TOKENS"), 0)
@@ -118,6 +128,23 @@ def tokens_globales_disponibles(dynamodb, tabla_nombre: str, fecha: str,
     return int(item.get("tokens", 0) or 0) < limite
 
 
+def _token_entero(dato) -> int | None:
+    if isinstance(dato, bool):
+        return None
+    if isinstance(dato, str):
+        try:
+            numero = float(dato.strip())
+        except ValueError:
+            return None
+    elif isinstance(dato, (int, float)):
+        numero = float(dato)
+    else:
+        return None
+    if not math.isfinite(numero) or numero < 0:
+        return None
+    return int(numero)
+
+
 def extraer_uso_tokens(crudo: dict) -> dict:
     if not isinstance(crudo, dict):
         return {"input_tokens": 0, "output_tokens": 0}
@@ -127,10 +154,9 @@ def extraer_uso_tokens(crudo: dict) -> dict:
 
     def valor(*claves) -> int:
         for clave in claves:
-            dato = uso.get(clave)
-            if (isinstance(dato, (int, float)) and not isinstance(dato, bool)
-                    and dato >= 0):
-                return int(dato)
+            token = _token_entero(uso.get(clave))
+            if token is not None:
+                return token
         return 0
 
     return {

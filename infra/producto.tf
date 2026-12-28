@@ -81,7 +81,7 @@ resource "aws_iam_role_policy" "chat" {
     Statement = [
       {
         Effect   = "Allow"
-        Action   = ["dynamodb:UpdateItem"]
+        Action   = ["dynamodb:GetItem", "dynamodb:UpdateItem"]
         Resource = [aws_dynamodb_table.precios.arn]
       },
       {
