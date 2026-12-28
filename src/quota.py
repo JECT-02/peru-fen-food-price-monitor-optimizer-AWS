@@ -244,7 +244,7 @@ def _ajustar_tokens_limite(tabla, key: dict, cantidad: int, limite: int,
         _ajustar_tokens(tabla, key, cantidad, ttl_segundos)
         return
     try:
-        tabla.update_item(
+        respuesta = tabla.update_item(
             Key=key,
             UpdateExpression="ADD tokens :cant SET expires_at :ttl",
             ConditionExpression=(
@@ -260,6 +260,10 @@ def _ajustar_tokens_limite(tabla, key: dict, cantidad: int, limite: int,
         codigo = error.response.get("Error", {}).get("Code")
         if codigo != "ConditionalCheckFailedException":
             raise
+        respuesta = None
+    atributos = (respuesta or {}).get("Attributes", {})
+    actual = _token_entero(atributos.get("tokens"))
+    if actual is None or actual > limite:
         tabla.update_item(
             Key=key,
             UpdateExpression="SET tokens = :limite, expires_at = :ttl",
@@ -274,7 +278,7 @@ def _ajustar_tokens_limite(tabla, key: dict, cantidad: int, limite: int,
 def _reservar_contador(tabla, key: dict, limite: int, cantidad: int,
                        ttl_segundos: int) -> bool:
     try:
-        tabla.update_item(
+        respuesta = tabla.update_item(
             Key=key,
             UpdateExpression="ADD tokens :cant SET expires_at :ttl",
             ConditionExpression=(
@@ -291,6 +295,15 @@ def _reservar_contador(tabla, key: dict, limite: int, cantidad: int,
         if codigo == "ConditionalCheckFailedException":
             return False
         raise
+    atributos = (respuesta or {}).get("Attributes", {})
+    if "tokens" in atributos:
+        usado = _token_entero(atributos["tokens"])
+        if usado is None or usado > limite:
+            try:
+                _ajustar_tokens(tabla, key, -cantidad, ttl_segundos)
+            except Exception:
+                pass
+            return False
     return True
 
 
