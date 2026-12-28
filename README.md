@@ -4,6 +4,37 @@ Plataforma cloud native construida sobre AWS que monitorea a diario los precios 
 
 Principio rector del producto: el modelo de lenguaje comprende y redacta, un validador determinista decide y el optimizador calcula. El modelo nunca ejecuta el solver, nunca fija precios ni cantidades y nunca sustituye las reglas de negocio.
 
+## Proposito
+
+El proposito es convertir dos insumos normalmente separados, el precio diario de los alimentos basicos y la evidencia nutricional peruana, en una decision concreta, personal y economicamente viable para cualquier persona en Lima Metropolitana. La plataforma no se limita a mostrar cotizaciones ni a ofrecer consejos genericos: entiende la situacion de una persona, calcula matematicamente la canasta que cubre sus requerimientos al menor costo posible o bajo el objetivo que declare, y la traduce en una lista de compras, un menu semanal con cocina peruana y alternativas cercanas al optimo.
+
+La idea central es que la orientacion nutricional sea accionable aun con presupuesto ajustado. El usuario no deberia tener que elegir entre comer y cubrir sus requerimientos, ni adivinar como sustituir un alimento que subio de precio. La plataforma monitorea esa variacion, la explica, y recalcula la canasta con los precios vigentes.
+
+Principios que guian el diseno:
+
+- Transparencia y trazabilidad: todo costo, cantidad y aporte nutricional proviene del optimizador y de las tablas de composicion, nunca del texto del modelo de lenguaje.
+- Seguridad nutricional: formulas, pisos, techos y porciones viven en configuracion versionada y pasan por validadores deterministas; los casos fuera de alcance se rechazan con aviso.
+- Privacidad por diseno: los datos personales y la conversacion no se almacenan ni se registran, en linea con la Ley 29733.
+- Costo controlado: arquitectura serverless bajo costo fijo minimo, con cache, cuotas, limitacion de tasa y codigos alfa anonimos.
+- Uso responsable de inteligencia artificial: el modelo comprende y redacta, pero no calcula ni decide; las fronteras son deterministas y auditables.
+- Pertinencia local: fuentes peruanas de precios y composicion, recetas de cocina peruana y foco inicial en Lima Metropolitana.
+
+## Origen de la idea
+
+La idea nace de la interseccion de un problema real de la coyuntura peruana, una limitacion conocida de las guias nutricionales y una oportunidad tecnica concreta.
+
+El problema de partida son los eventos de El Nino (ENSO), que alteran la produccion y el abastecimiento de alimentos basicos y provocan alzas bruscas de precios. Ante un shock de precios, las personas vulnerables suelen recortar porciones o sustituir alimentos sin criterio nutricional: cambian calidad nutricional por precio sin saber si la nueva canasta sigue cubriendo lo que necesitan. Al mismo tiempo, las guias dieteticas tradicionales son genericas y no incorporan el presupuesto disponible, los precios del dia, el peso, estatura, edad, sexo, actividad y objetivo de cada persona, ni restricciones como alergias o alimentos que no desea.
+
+La idea de producto surge de combinar tres capacidades que hoy pueden convivir en una arquitectura serverless de bajo costo:
+
+- El problema clasico de la dieta de minimo costo (formulacion de Stigler), resoluble de forma exacta y auditable mediante programacion lineal entera mixta con PuLP y HiGHS.
+- El acceso a precios publicos de fuentes oficiales y minoristas (MIDAGRI SISAP y cadenas VTEX) y a tablas de composicion del CENAN/INS junto con requerimientos Minsa/INS y factores TAFERA, que permiten trabajar con datos peruanos.
+- La capacidad de un modelo de lenguaje, servido en Amazon Bedrock, para conversar en lenguaje natural y redactar menus, siempre acotado por validadores deterministas y por un contrato de trigger estricto.
+
+A partir de ahi el proyecto se plantea como una plataforma de monitoreo y optimizacion: vigila los precios dos veces al dia, los valida y publica para un dashboard de evolucion; cuando una persona pide un plan, conversa para entender sus datos y su meta, valida la solicitud, resuelve el modelo matematico y presenta una canasta semanal con recetas peruanas, lista de compras, rango de gasto y alternativas. El diseno evita que la flexibilidad del lenguaje natural comprometa la exactitud: el modelo nunca calcula, el validador decide y el optimizador resuelve.
+
+En una vision posterior, fuera del alcance del MVP, la plataforma podria incorporar pronostico de precios, alertas, cuentas de usuario, agregacion de hogares multipersona, expansion geografica y un modelo de optimizacion a nivel de receta con revision nutricional formal.
+
 ## Estado general
 
 El repositorio contiene implementadas las fases F0 a F4 a nivel de codigo, infraestructura como codigo, datos de referencia, pruebas automaticas y frontend estatico. La fase activa es F4 y quedan gates de cierre pendientes de ejecucion real en AWS y de revision nutricional formal.
