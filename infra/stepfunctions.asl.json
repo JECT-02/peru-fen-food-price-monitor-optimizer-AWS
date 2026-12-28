@@ -7,7 +7,10 @@
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
         "QueryString": ${silver_precios_ddl_sql},
-        "WorkGroup.$": "$.athena.workgroup"
+        "WorkGroup.$": "$.athena.workgroup",
+        "QueryExecutionContext": {
+          "Database": "${database}"
+        }
       },
       "Retry": [
         {
@@ -31,7 +34,10 @@
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
         "QueryString": ${silver_mayorista_ddl_sql},
-        "WorkGroup.$": "$.athena.workgroup"
+        "WorkGroup.$": "$.athena.workgroup",
+        "QueryExecutionContext": {
+          "Database": "${database}"
+        }
       },
       "Retry": [
         {
@@ -55,7 +61,10 @@
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
         "QueryString": ${gold_ddl_sql},
-        "WorkGroup.$": "$.athena.workgroup"
+        "WorkGroup.$": "$.athena.workgroup",
+        "QueryExecutionContext": {
+          "Database": "${database}"
+        }
       },
       "Retry": [
         {
@@ -79,7 +88,10 @@
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
         "QueryString": ${mapeo_ddl_sql},
-        "WorkGroup.$": "$.athena.workgroup"
+        "WorkGroup.$": "$.athena.workgroup",
+        "QueryExecutionContext": {
+          "Database": "${database}"
+        }
       },
       "Retry": [
         {
@@ -103,7 +115,10 @@
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
         "QueryString": ${staging_precios_ddl_sql},
-        "WorkGroup.$": "$.athena.workgroup"
+        "WorkGroup.$": "$.athena.workgroup",
+        "QueryExecutionContext": {
+          "Database": "${database}"
+        }
       },
       "Retry": [
         {
@@ -127,7 +142,10 @@
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
         "QueryString": ${staging_mayorista_ddl_sql},
-        "WorkGroup.$": "$.athena.workgroup"
+        "WorkGroup.$": "$.athena.workgroup",
+        "QueryExecutionContext": {
+          "Database": "${database}"
+        }
       },
       "Retry": [
         {
@@ -246,7 +264,10 @@
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
         "QueryString": "MSCK REPAIR TABLE staging_precios",
-        "WorkGroup.$": "$.athena.workgroup"
+        "WorkGroup.$": "$.athena.workgroup",
+        "QueryExecutionContext": {
+          "Database": "${database}"
+        }
       },
       "Retry": [
         {
@@ -270,7 +291,10 @@
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
         "QueryString": "MSCK REPAIR TABLE staging_mayorista",
-        "WorkGroup.$": "$.athena.workgroup"
+        "WorkGroup.$": "$.athena.workgroup",
+        "QueryExecutionContext": {
+          "Database": "${database}"
+        }
       },
       "Retry": [
         {
@@ -294,7 +318,10 @@
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
         "QueryString": ${silver_merge_sql},
-        "WorkGroup.$": "$.athena.workgroup"
+        "WorkGroup.$": "$.athena.workgroup",
+        "QueryExecutionContext": {
+          "Database": "${database}"
+        }
       },
       "Retry": [
         {
@@ -318,7 +345,10 @@
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
         "QueryString": ${silver_merge_mayorista_sql},
-        "WorkGroup.$": "$.athena.workgroup"
+        "WorkGroup.$": "$.athena.workgroup",
+        "QueryExecutionContext": {
+          "Database": "${database}"
+        }
       },
       "Retry": [
         {
@@ -342,7 +372,10 @@
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
         "QueryString": ${mapeo_sql},
-        "WorkGroup.$": "$.athena.workgroup"
+        "WorkGroup.$": "$.athena.workgroup",
+        "QueryExecutionContext": {
+          "Database": "${database}"
+        }
       },
       "Retry": [
         {
@@ -366,7 +399,10 @@
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
         "QueryString": ${gold_sql},
-        "WorkGroup.$": "$.athena.workgroup"
+        "WorkGroup.$": "$.athena.workgroup",
+        "QueryExecutionContext": {
+          "Database": "${database}"
+        }
       },
       "Retry": [
         {
@@ -390,7 +426,10 @@
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
         "QueryString": ${carga_sql},
-        "WorkGroup.$": "$.athena.workgroup"
+        "WorkGroup.$": "$.athena.workgroup",
+        "QueryExecutionContext": {
+          "Database": "${database}"
+        }
       },
       "ResultSelector": {
         "queryExecutionId.$": "$.QueryExecutionId"

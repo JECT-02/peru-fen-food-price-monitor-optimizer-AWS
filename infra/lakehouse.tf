@@ -79,6 +79,7 @@ resource "aws_sfn_state_machine" "pipeline" {
     lambda_carga               = aws_lambda_function.dynamodb_loader.arn
     topico                     = aws_sns_topic.alertas.arn
     workgroup                  = aws_athena_workgroup.principal.id
+    database                   = aws_glue_catalog_database.lakehouse.name
     tabla_serving              = aws_dynamodb_table.precios.name
     silver_precios_ddl_sql     = jsonencode(templatefile("${path.module}/../sql/silver_precios_ddl.sql", { lakehouse_bucket = aws_s3_bucket.lakehouse_results.bucket }))
     silver_mayorista_ddl_sql   = jsonencode(templatefile("${path.module}/../sql/silver_mayorista_ddl.sql", { lakehouse_bucket = aws_s3_bucket.lakehouse_results.bucket }))
