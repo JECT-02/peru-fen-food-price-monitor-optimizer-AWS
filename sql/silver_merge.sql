@@ -31,7 +31,8 @@ WHEN MATCHED THEN UPDATE SET
     precio_normal = s.precio_normal,
     precio_por_kg = s.precio_por_kg,
     precio_por_l = s.precio_por_l,
-    tipo_presentacion = s.tipo_presentacion
+    tipo_presentacion = s.tipo_presentacion,
+    disponible = s.disponible
 WHEN NOT MATCHED THEN INSERT (
     canonical_food_id, fuente, tienda, fecha_ingesta, precio_actual,
     precio_normal, precio_por_kg, precio_por_l, tipo_presentacion, moneda,
