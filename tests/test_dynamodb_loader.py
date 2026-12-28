@@ -57,6 +57,8 @@ class PruebasDynamodbLoader(unittest.TestCase):
         self.assertEqual(len(tabla.items), 2)
         item = tabla.items[0]
         self.assertEqual(item["pk"], "PRICE#Arroz grano blanco")
+        self.assertEqual(item["fecha"], "actual")
+        self.assertEqual(item["fecha_precio"], "2026-12-25")
         self.assertEqual(item["cambio_7d"], "0.0521")
         self.assertEqual(item["cambio_30d"], "0.1200")
         self.assertEqual(item["fuente"], "gold")
@@ -122,7 +124,8 @@ class PruebasDynamodbLoader(unittest.TestCase):
         precios = [i for i in tabla.items if i["pk"].startswith("PRICE#")]
         historia = [i for i in tabla.items if i["pk"].startswith("HIST#")]
         self.assertEqual(len(precios), 1)
-        self.assertEqual(precios[0]["fecha"], "2026-12-25")
+        self.assertEqual(precios[0]["fecha"], "actual")
+        self.assertEqual(precios[0]["fecha_precio"], "2026-12-25")
         self.assertEqual(len(historia), 2)
 
 

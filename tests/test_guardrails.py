@@ -180,7 +180,10 @@ class PruebasNota(unittest.TestCase):
         for valida in ("mas desayunos", "desayunos mas grandes",
                        "porciones pequenas", "platos pequenos",
                        "sin picante", "sin cebolla", "sin tomate",
-                       "menos cerdo", "sin mariscos", "sin lacteos"):
+                       "menos cerdo", "sin mariscos", "sin lacteos",
+                       "comida ligera", "quiero una dieta con arroz",
+                       "receta saludable", "estilo casero",
+                       "pollo poco hecho", "menu ligero y variado"):
             with self.subTest(nota=valida):
                 self.assertEqual(validar_nota_redaccion(valida), valida)
 

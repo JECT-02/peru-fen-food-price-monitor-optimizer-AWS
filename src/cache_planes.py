@@ -36,6 +36,28 @@ def bucket_meta(valor: float, operador: str,
     return round(math.floor(valor / paso) * paso, 2)
 
 
+PASO_REQUERIMIENTO_MIN = 0.01
+FRACCION_PASO_MAX = 0.02
+
+
+def paso_requerimiento(valor: float) -> float:
+    if not valor:
+        return PASO_REQUERIMIENTO_MIN
+    magnitud = abs(float(valor))
+    escala = 10 ** math.floor(math.log10(magnitud))
+    paso = max(1.0, escala * FACTOR_BUCKET)
+    if paso > magnitud * FRACCION_PASO_MAX:
+        paso = max(PASO_REQUERIMIENTO_MIN, escala * 0.01)
+    return paso
+
+
+def bucket_requerimiento(valor: float) -> float:
+    if not valor:
+        return 0.0
+    paso = paso_requerimiento(valor)
+    return round(round(float(valor) / paso) * paso, 2)
+
+
 def bucket_meta_segura(nutriente: str, meta: tuple, requerimientos: dict,
                        pisos_minimos=None, techos=None) -> tuple:
     operador, valor = meta
@@ -51,12 +73,13 @@ def bucket_meta_segura(nutriente: str, meta: tuple, requerimientos: dict,
     return operador, ajustado
 
 
-def banda_segura(valor_bucket: float,
-                 factor: float = FACTOR_BUCKET) -> tuple:
+def banda_segura(valor_bucket: float, factor: float = FACTOR_BUCKET,
+                 paso: float | None = None) -> tuple:
     if not valor_bucket:
         return 0.0, 0.0
-    escala = 10 ** math.floor(math.log10(abs(valor_bucket)))
-    paso = max(1.0, escala * factor)
+    if paso is None:
+        escala = 10 ** math.floor(math.log10(abs(valor_bucket)))
+        paso = max(1.0, escala * factor)
     mitad = paso / 2.0
     return (
         0.9 * (valor_bucket + mitad),
@@ -213,15 +236,6 @@ def token_exclusiones(exclusiones: tuple) -> list:
         for e in exclusiones if normalizar_alergia(e)})
 
 
-def _bucket_seguro(valor: float, factor: float = FACTOR_BUCKET) -> float:
-    if not valor:
-        return 0.0
-    magnitud = abs(float(valor))
-    digitos = max(1, int(math.floor(math.log10(magnitud))) - 1)
-    redondeado = round(float(valor), -digitos)
-    return bucket(redondeado, factor)
-
-
 def clave_plan(requerimientos: dict, objetivo: str, metas: dict,
                presupuesto, alergias: tuple, version_precios: str,
                dias: int = 7, ranuras=None, margen_abarrote: float = 0.0,
@@ -229,15 +243,16 @@ def clave_plan(requerimientos: dict, objetivo: str, metas: dict,
                techos=None, version_ingesta: str = "",
                exclusiones: tuple = ()) -> str:
     horizonte = dias if dias else 1
+    requerimientos_bucket = {
+        n: round(bucket_requerimiento(v / horizonte) * horizonte, 2)
+        for n, v in requerimientos.items()
+    }
     datos = {
-        "requerimientos": {
-            n: round(bucket(v / horizonte, FACTOR_BUCKET) * horizonte, 2)
-            for n, v in requerimientos.items()
-        },
+        "requerimientos": requerimientos_bucket,
         "objetivo": objetivo,
         "metas": {
             n: list(bucket_meta_segura(
-                n, m, requerimientos, pisos_minimos, techos))
+                n, m, requerimientos_bucket, pisos_minimos, techos))
             for n, m in metas.items()
         },
         "presupuesto": (bucket_presupuesto(float(presupuesto))
@@ -251,11 +266,11 @@ def clave_plan(requerimientos: dict, objetivo: str, metas: dict,
         "margen_abarrote": round(float(margen_abarrote or 0.0), 4),
         "perfil": perfil,
         "pisos_minimos": {
-            n: _bucket_seguro(float(v))
+            n: round(float(v), 4)
             for n, v in (pisos_minimos or {}).items()
         },
         "techos": {
-            n: _bucket_seguro(float(v))
+            n: round(float(v), 4)
             for n, v in (techos or {}).items()
         },
     }

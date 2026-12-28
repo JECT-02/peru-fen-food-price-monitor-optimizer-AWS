@@ -191,11 +191,35 @@ def construir_problema(alimentos, requerimientos, perfil, presupuesto,
     return problema, x, y
 
 
-def _es_bajo_energia(requerimientos: dict, escala_hogar: float) -> bool:
+_CONFIG_SEGURIDAD = None
+
+
+def _config_seguridad() -> dict:
+    global _CONFIG_SEGURIDAD
+    if _CONFIG_SEGURIDAD is None:
+        from src.requerimientos import cargar_configuracion
+        _CONFIG_SEGURIDAD = cargar_configuracion()
+    return _CONFIG_SEGURIDAD
+
+
+def _escalar_ranuras(ranuras, requerimientos: dict,
+                     escala_hogar: float):
+    if not ranuras:
+        return ranuras
     kcal = requerimientos.get("kcal")
     if not kcal:
-        return False
-    return kcal < 0.8 * 2000.0 * 7.0 * escala_hogar
+        return ranuras
+    referencia = (float(_config_seguridad()["kcal_referencia_ranuras"])
+                  * 7.0 * escala_hogar)
+    factor = min(1.0, float(kcal) / referencia) if referencia else 1.0
+    if factor >= 1.0:
+        return ranuras
+    return [{
+        **ranura,
+        "min_g_semana": ranura["min_g_semana"] * factor,
+        "max_g_semana": ranura["max_g_semana"] * factor,
+        "max_individual_g": ranura["max_individual_g"] * factor,
+    } for ranura in ranuras]
 
 
 def resolver(alimentos, requerimientos, perfil, presupuesto=None, alergias=(),
@@ -214,8 +238,8 @@ def resolver(alimentos, requerimientos, perfil, presupuesto=None, alergias=(),
                 "objetivo": objetivo, "alimentos": [], "nutrientes": {},
                 "margen_abarrote": margen_abarrote, "costo_total": None,
                 "perfil": perfil}
-    if _es_bajo_energia(requerimientos, escala_hogar):
-        ranuras = None
+    ranuras_efectivas = _escalar_ranuras(
+        ranuras, requerimientos, escala_hogar)
 
     def correr(bandas, ranuras_actuales):
         solucion = resolver_con_presupuesto(
@@ -235,10 +259,10 @@ def resolver(alimentos, requerimientos, perfil, presupuesto=None, alergias=(),
             bandas_seguras=bandas,
         )
 
-    solucion = correr(bandas_seguras, ranuras)
-    if solucion["estado"] != "infactible" or not bandas_seguras:
-        return solucion
-    return correr(None, ranuras)
+    solucion = correr(bandas_seguras, ranuras_efectivas)
+    if solucion["estado"] == "infactible" and ranuras_efectivas:
+        solucion = correr(bandas_seguras, None)
+    return solucion
 
 
 def resolver_con_presupuesto(alimentos, requerimientos, perfil, presupuesto,
@@ -355,8 +379,8 @@ def resolver_alternativas(alimentos, requerimientos, perfil, presupuesto=None,
                           pisos_minimos=None, techos=None, ranuras=None,
                           K=MGA_K_DEFAULT, delta=MGA_DELTA_DEFAULT,
                           bandas_seguras=None):
-    if _es_bajo_energia(requerimientos, escala_hogar):
-        ranuras = None
+    ranuras_efectivas = _escalar_ranuras(
+        ranuras, requerimientos, escala_hogar)
     base = resolver(alimentos, requerimientos, perfil, presupuesto, alergias,
                     margen_abarrote, grupos_proteina, grupos_verdura,
                     escala_hogar, objetivo, metas, pisos_minimos, techos,
@@ -369,7 +393,7 @@ def resolver_alternativas(alimentos, requerimientos, perfil, presupuesto=None,
         alternativa = resolver_mga(
             alimentos, requerimientos, perfil, presupuesto, alergias,
             margen_abarrote, grupos_proteina, grupos_verdura,
-            escala_hogar, metas, pisos_minimos, techos, ranuras,
+            escala_hogar, metas, pisos_minimos, techos, ranuras_efectivas,
             base, paso, previas, delta, objetivo,
             bandas_seguras=bandas_seguras,
         )

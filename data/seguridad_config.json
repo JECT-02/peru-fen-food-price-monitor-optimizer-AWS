@@ -9,6 +9,7 @@
   "carbohidrato_piso_g_dia": 130.0,
   "deficit_maximo_pct": 0.2,
   "superavit_maximo_pct": 0.2,
+  "kcal_referencia_ranuras": 2000.0,
   "limites_superiores": {
     "hierro": 45.0,
     "calcio": 2500.0,
