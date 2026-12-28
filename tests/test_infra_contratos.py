@@ -102,6 +102,10 @@ class PruebasContratosInfra(unittest.TestCase):
                     'resource "aws_iam_role" "dataloader"',
                     'resource "aws_iam_role" "catalogo_loader"'):
             self.assertIn(rol, iam)
+        politica_silver = iam.split('data "aws_iam_policy_document" "silver"')[1]
+        politica_silver = politica_silver.split(
+            'resource "aws_iam_role_policy" "silver"')[0]
+        self.assertIn("dynamodb:Query", politica_silver)
         producto = leer("infra/producto.tf")
         self.assertNotIn('Resource = ["*"]', producto)
         self.assertIn("foundation-model/deepseek.v3.2", producto)
