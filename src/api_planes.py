@@ -601,17 +601,12 @@ def plan(evento, contexto) -> dict:
         n: banda_segura(v, FACTOR_BUCKET)
         for n, v in requerimientos_bucket.items()
     }
-    metas_bucket = {n: (m[0], bucket(m[1], FACTOR_BUCKET))
-                    for n, m in metas.items()}
+    metas_bucket = {n: (m[0], float(m[1])) for n, m in metas.items()}
     presupuesto_bucket = (bucket_presupuesto(presupuesto, FACTOR_BUCKET)
                           if presupuesto is not None else None)
-    requerimientos_dia_bucket = {
-        n: bucket(v, FACTOR_BUCKET)
-        for n, v in revision["requerimientos"].items()}
     pisos, techos = derivar_pisos_y_techos(
-        requerimientos_dia_bucket, config, dias)
-    pisos = {n: bucket(v, FACTOR_BUCKET) for n, v in pisos.items()}
-    techos = {n: bucket(v, FACTOR_BUCKET) for n, v in techos.items()}
+        revision["requerimientos"], config, dias,
+        peso_kg=revision["persona"]["peso_kg"])
     ranuras_catalogo = cargar_ranuras(
         resolver_ruta_datos("grupos_intercambio.json"))
     margen_abarrote = (float(config.get("MARGEN_ABARROTE", 0))

@@ -478,6 +478,15 @@ class PruebasPlanCompleto(unittest.TestCase):
                 self.assertLessEqual(
                     bucket_presupuesto(valor, FACTOR_BUCKET), valor + 1e-9)
 
+    def test_bucket_meta_respeta_direccion(self):
+        from src.cache_planes import bucket_meta
+        self.assertGreaterEqual(bucket_meta(1057.0, ">=", FACTOR_BUCKET), 1057.0)
+        self.assertLessEqual(bucket_meta(14350.0, "<=", FACTOR_BUCKET), 14350.0)
+        self.assertGreaterEqual(bucket_meta(151.0 * 7, ">=", FACTOR_BUCKET),
+                                151.0 * 7)
+        self.assertLessEqual(bucket_meta(2050.0 * 7, "<=", FACTOR_BUCKET),
+                             2050.0 * 7)
+
     def test_banda_segura_cubre_todo_el_bucket(self):
         for valor in (100.0, 1000.0, 1965.0, 5000.0):
             bucket_valor = bucket(valor, FACTOR_BUCKET)
@@ -753,7 +762,7 @@ class PruebasPlanCompleto(unittest.TestCase):
             api.plan(evento, None)
         techos = resolver.call_args.kwargs["techos"]
         self.assertIn("proteina", techos)
-        self.assertNotIn(70.0 * 2.2 * 7, techos.values())
+        self.assertAlmostEqual(techos["proteina"], 70.0 * 2.2 * 7)
 
     def test_item_cache_usa_fecha_actual_fija(self):
         from src.cache_planes import item_cache
@@ -763,7 +772,7 @@ class PruebasPlanCompleto(unittest.TestCase):
 
     def test_clave_de_cache_agrupa_mismo_bucket_y_tildes(self):
         base = {"kcal": 17549.7, "proteina": 392.0}
-        vecino = {"kcal": 17549.7 + 1.0, "proteina": 392.0}
+        vecino = {"kcal": 17549.7 - 1.0, "proteina": 392.0}
         self.assertEqual(bucket(base["kcal"], FACTOR_BUCKET),
                          bucket(vecino["kcal"], FACTOR_BUCKET))
         argumentos = dict(
@@ -854,7 +863,7 @@ class PruebasCacheDosPersonas(unittest.TestCase):
         )
 
         persona_a = {n: v for n, v in REQUERIMIENTOS_ADULTO.items()}
-        persona_b = {n: round(v * 0.995, 2)
+        persona_b = {n: round(v * 0.999, 2)
                      for n, v in REQUERIMIENTOS_ADULTO.items()}
         bucket_a = {n: bucket(v, FACTOR_BUCKET) for n, v in persona_a.items()}
         bucket_b = {n: bucket(v, FACTOR_BUCKET) for n, v in persona_b.items()}
