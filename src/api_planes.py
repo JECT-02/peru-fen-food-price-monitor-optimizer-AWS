@@ -385,6 +385,31 @@ def leer_historia(dynamodb, tabla_nombre: str, alimento: str, dias: int,
     return {"alimento": alimento, "dias": dias, "puntos": puntos}
 
 
+NUTRIENTES_REQUERIDOS = (
+    "kcal", "proteina", "grasa", "carbohidrato", "hierro", "calcio",
+    "vitamina_a", "vitamina_c",
+)
+
+
+def _leer_nutri_lote(tabla, alimentos: list) -> dict:
+    claves = [
+        {"pk": f"NUTRI#{entrada['nombre']}", "fecha": "actual"}
+        for entrada in alimentos
+    ]
+    try:
+        cliente = getattr(getattr(tabla, "meta", None), "client", None)
+        nombre = getattr(tabla, "name", None)
+        if cliente is None or not nombre:
+            return {}
+        respuesta = cliente.batch_get_item(
+            RequestItems={nombre: {"Keys": claves}})
+        items = respuesta.get("Responses", {}).get(nombre, [])
+        return {item.get("pk"): item for item in items
+                if isinstance(item, dict)}
+    except Exception:
+        return {}
+
+
 def cargar_catalogo_alimentos(tabla=None) -> list:
     catalogo = json.loads(
         resolver_ruta_datos("catalogo_nutricional.json").read_text(
@@ -392,17 +417,17 @@ def cargar_catalogo_alimentos(tabla=None) -> list:
     alimentos = catalogo["alimentos"]
     if tabla is None:
         return alimentos
+    nutri = _leer_nutri_lote(tabla, alimentos)
     salida = []
     for entrada in alimentos:
         combinado = dict(entrada)
-        try:
-            item = tabla.get_item(
-                Key={"pk": f"NUTRI#{entrada['nombre']}", "fecha": "actual"}
-            ).get("Item")
-        except Exception:
-            item = None
-        if isinstance(item, dict) and isinstance(item.get("composicion"), dict):
-            combinado["nutrientes"] = item["composicion"]
+        item = nutri.get(f"NUTRI#{entrada['nombre']}")
+        if isinstance(item, dict):
+            composicion = item.get("composicion")
+            if (isinstance(composicion, dict)
+                    and all(n in composicion and composicion[n] is not None
+                            for n in NUTRIENTES_REQUERIDOS)):
+                combinado["nutrientes"] = composicion
             for campo in ("grupo", "desperdicio", "rendimiento_coccion",
                           "porcion_minima_g", "porcion_maxima_g",
                           "estado_limites"):

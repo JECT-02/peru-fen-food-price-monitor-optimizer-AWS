@@ -586,15 +586,49 @@ class PruebasPlanCompleto(unittest.TestCase):
         cuerpo = json.loads(respuesta["body"])
         self.assertIn("plan sin narrativa", cuerpo["menu"]["nota"])
 
-    def test_cargar_catalogo_alimentos_usa_nutri_si_existe(self):
-        class Tabla:
-            def get_item(self, Key):
-                return {"Item": {"composicion": {"kcal": 123.0},
-                                 "grupo": "Prueba"}}
+    def test_cargar_catalogo_alimentos_lee_nutri_por_lote_y_completo(self):
+        base = api.cargar_catalogo_alimentos()
+        completo = dict(base[0]["nutrientes"])
+        completo["kcal"] = 123.0
 
-        alimentos = api.cargar_catalogo_alimentos(Tabla())
-        self.assertEqual(alimentos[0]["nutrientes"], {"kcal": 123.0})
+        class Cliente:
+            def __init__(self):
+                self.llamadas = []
+
+            def batch_get_item(self, RequestItems):
+                self.llamadas.append(RequestItems)
+                nombre = next(iter(RequestItems))
+                return {"Responses": {nombre: [{
+                    "pk": f"NUTRI#{base[0]['nombre']}",
+                    "fecha": "actual",
+                    "composicion": completo,
+                    "grupo": "Prueba",
+                }]}}
+
+        class Tabla:
+            def __init__(self):
+                self.cliente = Cliente()
+                self.name = "tabla"
+                self.meta = type("Meta", (), {"client": self.cliente})()
+
+            def get_item(self, Key):
+                raise AssertionError("no debe leer item por item")
+
+        tabla = Tabla()
+        alimentos = api.cargar_catalogo_alimentos(tabla)
+        self.assertEqual(len(tabla.cliente.llamadas), 1)
+        self.assertEqual(alimentos[0]["nutrientes"], completo)
         self.assertEqual(alimentos[0]["grupo"], "Prueba")
+        parcial = dict(completo)
+        parcial.pop("hierro")
+        tabla.cliente.batch_get_item = lambda RequestItems: {
+            "Responses": {"tabla": [{
+                "pk": f"NUTRI#{base[0]['nombre']}",
+                "fecha": "actual",
+                "composicion": parcial,
+            }]}}
+        alimentos = api.cargar_catalogo_alimentos(tabla)
+        self.assertEqual(alimentos[0]["nutrientes"], base[0]["nutrientes"])
 
     def test_presupuesto_cero_no_se_confunde_con_sin_presupuesto(self):
         base = {"kcal": 17549.7, "proteina": 392.0}
