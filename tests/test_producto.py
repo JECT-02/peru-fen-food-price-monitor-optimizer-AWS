@@ -129,6 +129,54 @@ class PruebasProducto(unittest.TestCase):
         self.assertFalse(revision["valido"])
         self.assertTrue(any("invento" in p for p in revision["problemas"]))
 
+    def test_validador_no_confunde_abarrotes_por_subcadena(self):
+        from src.validador_menu import es_abarrote
+        for nombre in ("salmon", "salchicha", "ensalada", "salsa"):
+            with self.subTest(nombre=nombre):
+                self.assertFalse(es_abarrote(nombre))
+        for nombre in ("sal", "pimienta", "ajo en polvo", "caldo"):
+            with self.subTest(nombre=nombre):
+                self.assertTrue(es_abarrote(nombre))
+        canasta = {
+            "costo_alimentos": 4.0, "nutrientes": {},
+            "alimentos": [
+                {"nombre": "Arroz grano blanco", "gramos": 1000,
+                 "precio_por_gramo": 0.004, "nutrientes": {},
+                 "desperdicio": 0.0},
+            ],
+        }
+        for inventado in ("salmon", "salchicha", "ensalada"):
+            with self.subTest(inventado=inventado):
+                menu = {"dias": [{"comidas": [plato("Arroz", {
+                    "Arroz grano blanco": 1000, inventado: 100})]}]}
+                revision = validar_menu(menu, canasta, [])
+                self.assertFalse(revision["valido"])
+
+    def test_validador_rechaza_cifras_inventadas_en_menu_y_dia(self):
+        canasta = {
+            "costo_alimentos": 4.0, "nutrientes": {},
+            "alimentos": [
+                {"nombre": "Arroz grano blanco", "gramos": 1000,
+                 "precio_por_gramo": 0.004, "nutrientes": {},
+                 "desperdicio": 0.0},
+            ],
+        }
+        base = {"dias": [{"comidas": [plato("Arroz", {
+            "Arroz grano blanco": 1000})]}]}
+        for ubicacion in ("menu", "dia"):
+            with self.subTest(ubicacion=ubicacion):
+                menu = {"dias": [{"comidas": [plato("Arroz", {
+                    "Arroz grano blanco": 1000})]}]}
+                if ubicacion == "menu":
+                    menu["costo_total"] = 4.0
+                else:
+                    menu["dias"][0]["nutrientes"] = {"kcal": 3650}
+                revision = validar_menu(menu, canasta, [])
+                self.assertFalse(revision["valido"])
+                self.assertTrue(any("invento" in p
+                                    for p in revision["problemas"]))
+        self.assertTrue(validar_menu(base, canasta, [])["valido"])
+
     def test_validador_permite_abarrotes_con_tope(self):
         canasta = {
             "costo_alimentos": 4.0, "nutrientes": {},
