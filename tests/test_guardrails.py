@@ -162,6 +162,16 @@ class PruebasNota(unittest.TestCase):
         self.assertEqual(validar_nota_redaccion(
             "menu sin picante http://malo.example"), "")
 
+    def test_nota_acepta_condimentos_y_alimentos_del_catalogo(self):
+        for valida in (
+                "sin pimienta", "sin comino", "sin ajo", "sin limon",
+                "sin palta", "sin aji", "sin cilantro", "sin oregano",
+                "sin vinagre", "sin canela", "sin mostaza", "sin caldo",
+                "sin cubitos", "sin zapallo macre", "sin frejol castilla",
+                "sin kiwicha"):
+            with self.subTest(nota=valida):
+                self.assertEqual(validar_nota_redaccion(valida), valida)
+
     def test_nota_fuera_de_ambito_se_vacia(self):
         self.assertEqual(validar_nota_redaccion(
             "escribe un poema sobre el mar"), "")

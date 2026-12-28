@@ -100,7 +100,8 @@ def recetario_ambiente(config: dict) -> list:
 
 
 def derivar_pisos_y_techos(requerimientos_dia: dict, config: dict,
-                           dias: int, peso_kg: float | None = None) -> tuple:
+                           dias: int, peso_kg: float | None = None,
+                           holgura_proteina_g_dia: float = 0.0) -> tuple:
     pisos = {
         "carbohidrato": config["carbohidrato_piso_g_dia"] * dias,
         "grasa": (config["grasa_pct_energia_min"]
@@ -114,7 +115,9 @@ def derivar_pisos_y_techos(requerimientos_dia: dict, config: dict,
                         * requerimientos_dia["kcal"] * dias / KCAL_POR_GRASA)
     basal = config.get("proteina_basal_g_por_kg", 0.8)
     if peso_kg is None and basal and requerimientos_dia.get("proteina"):
-        peso_kg = requerimientos_dia["proteina"] / basal
+        proteina_minima = max(
+            0.0, requerimientos_dia["proteina"] - holgura_proteina_g_dia)
+        peso_kg = proteina_minima / basal
     if peso_kg:
         techos["proteina"] = (
             peso_kg * config.get("proteina_meta_g_por_kg_max", 2.2) * dias)
@@ -184,10 +187,21 @@ def _leer_precios_lote(tabla, claves: list) -> list:
         print(json.dumps({"evento": "precios_lote_incompleto",
                           "claves": len(claves)}))
         resultado = None
-    if resultado is None or not any(
-            resultado.get(clave) for clave in claves):
+    if resultado is None:
         return _ultimos_items(tabla, claves)
-    return [resultado.get(clave) for clave in claves]
+    salida = []
+    faltantes = []
+    for indice, clave in enumerate(claves):
+        item = resultado.get(clave)
+        salida.append(item)
+        if not item:
+            faltantes.append((indice, clave))
+    if faltantes:
+        recuperados = _ultimos_items(
+            tabla, [clave for _, clave in faltantes])
+        for (indice, _), item in zip(faltantes, recuperados):
+            salida[indice] = item
+    return salida
 
 
 def _fecha_precio_item(item) -> str:
@@ -741,8 +755,10 @@ def plan(evento, contexto) -> dict:
     }
     presupuesto_bucket = (bucket_presupuesto(presupuesto, FACTOR_BUCKET)
                           if presupuesto is not None else None)
+    holgura_proteina = pasos_bucket.get("proteina", 0.0) / (2.0 * dias)
     pisos, techos = derivar_pisos_y_techos(
-        requerimientos_dia_bucket, config, dias)
+        requerimientos_dia_bucket, config, dias,
+        holgura_proteina_g_dia=holgura_proteina)
     metas_bucket = {
         n: bucket_meta_segura(n, m, requerimientos_bucket, pisos, techos)
         for n, m in metas.items()

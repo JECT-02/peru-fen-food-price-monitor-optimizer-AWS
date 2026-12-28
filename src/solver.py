@@ -203,22 +203,43 @@ def _config_seguridad() -> dict:
 
 
 def _escalar_ranuras(ranuras, requerimientos: dict,
-                     escala_hogar: float):
+                     escala_hogar: float, alimentos: list):
     if not ranuras:
         return ranuras
     kcal = requerimientos.get("kcal")
     if not kcal:
         return ranuras
-    referencia = (float(_config_seguridad()["kcal_referencia_ranuras"])
+    config = _config_seguridad()
+    referencia = (float(config["kcal_referencia_ranuras"])
                   * 7.0 * escala_hogar)
-    factor = min(1.0, float(kcal) / referencia) if referencia else 1.0
-    if factor >= 1.0:
-        return ranuras
+    factor_energia = (min(1.0, float(kcal) / referencia)
+                      if referencia else 1.0)
+    factor_minimo = factor_energia
+    proteina = requerimientos.get("proteina")
+    if proteina and alimentos:
+        por_id = {a["id"]: a for a in alimentos}
+        proteina_slots = 0.0
+        for ranura in ranuras:
+            proteinas = [
+                por_id[i]["nutrientes"]["proteina"] * ranura["min_g_semana"]
+                / 100.0 for i in ranura["ids"] if i in por_id
+            ]
+            if proteinas:
+                proteina_slots += min(proteinas)
+        proteina_slots_horizonte = proteina_slots * escala_hogar
+        if (proteina_slots_horizonte > 0
+                and proteina_slots_horizonte * factor_energia
+                > float(proteina)):
+            fraccion = float(config.get("fraccion_proteina_ranuras", 0.25))
+            factor_minimo = min(
+                factor_energia,
+                max(0.0, float(proteina) * fraccion
+                    / proteina_slots_horizonte))
     return [{
         **ranura,
-        "min_g_semana": ranura["min_g_semana"] * factor,
-        "max_g_semana": ranura["max_g_semana"] * factor,
-        "max_individual_g": ranura["max_individual_g"] * factor,
+        "min_g_semana": ranura["min_g_semana"] * factor_minimo,
+        "max_g_semana": ranura["max_g_semana"] * factor_energia,
+        "max_individual_g": ranura["max_individual_g"] * factor_energia,
     } for ranura in ranuras]
 
 
@@ -239,7 +260,7 @@ def resolver(alimentos, requerimientos, perfil, presupuesto=None, alergias=(),
                 "margen_abarrote": margen_abarrote, "costo_total": None,
                 "perfil": perfil}
     ranuras_efectivas = _escalar_ranuras(
-        ranuras, requerimientos, escala_hogar)
+        ranuras, requerimientos, escala_hogar, alimentos)
 
     def correr(bandas, ranuras_actuales):
         solucion = resolver_con_presupuesto(
@@ -259,10 +280,7 @@ def resolver(alimentos, requerimientos, perfil, presupuesto=None, alergias=(),
             bandas_seguras=bandas,
         )
 
-    solucion = correr(bandas_seguras, ranuras_efectivas)
-    if solucion["estado"] == "infactible" and ranuras_efectivas:
-        solucion = correr(bandas_seguras, None)
-    return solucion
+    return correr(bandas_seguras, ranuras_efectivas)
 
 
 def resolver_con_presupuesto(alimentos, requerimientos, perfil, presupuesto,
@@ -380,7 +398,7 @@ def resolver_alternativas(alimentos, requerimientos, perfil, presupuesto=None,
                           K=MGA_K_DEFAULT, delta=MGA_DELTA_DEFAULT,
                           bandas_seguras=None):
     ranuras_efectivas = _escalar_ranuras(
-        ranuras, requerimientos, escala_hogar)
+        ranuras, requerimientos, escala_hogar, alimentos)
     base = resolver(alimentos, requerimientos, perfil, presupuesto, alergias,
                     margen_abarrote, grupos_proteina, grupos_verdura,
                     escala_hogar, objetivo, metas, pisos_minimos, techos,

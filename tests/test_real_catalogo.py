@@ -99,14 +99,24 @@ class PruebasCatalogoReal(unittest.TestCase):
             paso_requerimiento,
         )
         from src.requerimientos import cargar_configuracion
-        from src.solver import cargar_ranuras, ranuras_del_catalogo
+        from src.solver import (
+            _escalar_ranuras,
+            cargar_ranuras,
+            ranuras_del_catalogo,
+        )
         from pathlib import Path
 
         ranuras_base = cargar_ranuras(
             Path(__file__).resolve().parents[1]
             / "data" / "grupos_intercambio.json")
         perfiles = (
-            {"edad": 5, "sexo": "varon", "peso_kg": 18.0,
+            {"edad": 4, "sexo": "varon", "peso_kg": 16.0,
+             "estatura_cm": 103.0, "actividad": "ligero"},
+            {"edad": 3, "sexo": "varon", "peso_kg": 12.5,
+             "estatura_cm": 95.0, "actividad": "ligero"},
+            {"edad": 4, "sexo": "mujer", "peso_kg": 15.0,
+             "estatura_cm": 100.0, "actividad": "ligero"},
+            {"edad": 5, "sexo": "mujer", "peso_kg": 17.5,
              "estatura_cm": 110.0, "actividad": "ligero"},
             {"edad": 7, "sexo": "varon", "peso_kg": 25.0,
              "estatura_cm": 122.0, "actividad": "ligero"},
@@ -128,8 +138,11 @@ class PruebasCatalogoReal(unittest.TestCase):
                             req_bucket[n],
                             paso=paso_requerimiento(v / dias) * dias)
                         for n, v in semanales.items()}
+                    holgura = paso_requerimiento(
+                        diarios["proteina"]) / 2.0
                     pisos, techos = derivar_pisos_y_techos(
-                        req_dia_bucket, cargar_configuracion(), dias)
+                        req_dia_bucket, cargar_configuracion(), dias,
+                        holgura_proteina_g_dia=holgura)
                     ranuras, _ = ranuras_del_catalogo(
                         ranuras_base, self.alimentos)
                     solucion = resolver(
@@ -141,6 +154,18 @@ class PruebasCatalogoReal(unittest.TestCase):
                         techos=techos, bandas_seguras=bandas,
                         escala_hogar=dias / 7, ranuras=ranuras)
                     self.assertEqual(solucion["estado"], "optimo")
+                    esperadas = _escalar_ranuras(
+                        ranuras, req_bucket, dias / 7, self.alimentos)
+                    for ranura, escala in zip(ranuras, esperadas):
+                        suma = sum(a["gramos"] for a in solucion["alimentos"]
+                                   if a["id"] in ranura["ids"])
+                        horizonte = dias / 7.0
+                        self.assertGreaterEqual(
+                            suma, escala["min_g_semana"] * horizonte - 0.2,
+                            ranura["ranura"])
+                        self.assertLessEqual(
+                            suma, escala["max_g_semana"] * horizonte + 0.2,
+                            ranura["ranura"])
                     for nutriente, valor in solucion["nutrientes"].items():
                         requerido = diarios[nutriente] * dias
                         self.assertGreaterEqual(

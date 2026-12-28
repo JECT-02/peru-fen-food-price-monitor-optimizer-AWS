@@ -30,6 +30,24 @@ def leer_filas(athena, query_execution_id: str) -> list:
             return filas
 
 
+def _limpiar_precios_heredados(tabla, comida: str) -> None:
+    pk = f"PRICE#{comida}"
+    consulta = {
+        "KeyConditionExpression": "pk = :pk",
+        "ExpressionAttributeValues": {":pk": pk},
+    }
+    while True:
+        respuesta = tabla.query(**consulta)
+        for item in respuesta.get("Items", []):
+            fecha = item.get("fecha")
+            if fecha and fecha != "actual":
+                tabla.delete_item(Key={"pk": pk, "fecha": fecha})
+        siguiente = respuesta.get("LastEvaluatedKey")
+        if not siguiente:
+            return
+        consulta = {**consulta, "ExclusiveStartKey": siguiente}
+
+
 def handler(evento, contexto) -> dict:
     dynamodb = boto3.resource("dynamodb")
     tabla = dynamodb.Table(evento["tabla"])
@@ -42,6 +60,8 @@ def handler(evento, contexto) -> dict:
         if (comida not in ultima_fecha
                 or datos["fecha"] >= ultima_fecha[comida]):
             ultima_fecha[comida] = datos["fecha"]
+    for comida in ultima_fecha:
+        _limpiar_precios_heredados(tabla, comida)
     escritos = 0
     for datos in filas:
         comida = datos["canonical_food_id"]
