@@ -218,7 +218,7 @@ def estimar_tokens(mensajes: list, max_tokens: int) -> int:
         texto = json.dumps(mensajes, ensure_ascii=False)
     except (TypeError, ValueError):
         texto = str(mensajes)
-    return max(1, len(texto.encode("utf-8")) + int(max_tokens))
+    return max(1, len(texto.encode("utf-8")) // 3 + int(max_tokens))
 
 
 def _ajustar_tokens(tabla, key: dict, cantidad: int,

@@ -373,6 +373,14 @@ class PruebasApiPlanes(unittest.TestCase):
                 self.assertEqual(
                     json.loads(respuesta["body"])["estado"], "invalido")
 
+    def test_historia_rechaza_alimento_invalido_o_largo(self):
+        for alimento in ("producto inexistente", "x" * 300, "A"):
+            with self.subTest(alimento=alimento[:20]):
+                respuesta = api.historia(
+                    {"queryStringParameters": {"alimento": alimento}}, None)
+                self.assertEqual(respuesta["statusCode"], 400)
+                self.assertIn("invalido", json.loads(respuesta["body"])["error"])
+
     def test_canasta_sin_ranuras_reporta_infacible(self):
         canasta = api.canasta_sin_ranuras(
             ["tuberculos"], {"objetivo": "min_costo", "metas": {}},
@@ -490,6 +498,97 @@ class PruebasPlanCompleto(unittest.TestCase):
             with self.subTest(valor=valor):
                 self.assertLessEqual(
                     bucket_presupuesto(valor, FACTOR_BUCKET), valor + 1e-9)
+
+    def test_mensajes_menu_no_incluye_todas_las_alternativas(self):
+        canasta = {
+            "dias": 7,
+            "alimentos": [{"nombre": "Arroz grano blanco", "gramos": 500,
+                           "nutrientes": {"kcal": 358}}],
+            "todas": [{"alimentos": [{"nombre": "X" * 1000}]}] * 5,
+            "alternativas": [{"alimentos": [{"nombre": "Y" * 1000}]}] * 5,
+        }
+        mensajes = api._mensajes_menu(canasta, [], "sin picante")
+        contenido = mensajes[-1]["content"]
+        self.assertNotIn("todas", contenido)
+        self.assertNotIn("alternativas", contenido)
+        self.assertIn("Arroz grano blanco", contenido)
+        self.assertLess(
+            api.estimar_tokens(mensajes, 2000) * 2, 16000)
+
+    def test_clave_plan_agrupa_personas_y_metas_vecinas(self):
+        from src.validador_trigger import validar
+        from src.requerimientos import cargar_configuracion
+        base = {"edad": 30, "sexo": "varon", "estatura_cm": 170.0,
+                "actividad": "moderado"}
+        claves = []
+        for peso in (70.0, 70.1):
+            persona = {**base, "peso_kg": peso}
+            revision = validar({"persona": persona,
+                                "objetivo": {"tipo": "min_costo"}})
+            req = requerimientos_semanales(revision["requerimientos"], 7)
+            pisos, techos = derivar_pisos_y_techos(
+                revision["requerimientos"], cargar_configuracion(), 7,
+                peso_kg=peso)
+            claves.append(clave_plan(
+                req, "min_costo", {}, None, (), "2026-12-28", 7,
+                pisos_minimos=pisos, techos=techos))
+        self.assertEqual(claves[0], claves[1])
+        desde = validar({"persona": {**base, "peso_kg": 70.0},
+                         "objetivo": {"tipo": "min_costo"},
+                         "metas": [{"nutriente": "proteina",
+                                    "operador": ">=",
+                                    "valor": 1057.0 / 7}]})
+        hasta = validar({"persona": {**base, "peso_kg": 70.0},
+                         "objetivo": {"tipo": "min_costo"},
+                         "metas": [{"nutriente": "proteina",
+                                    "operador": ">=",
+                                    "valor": 1057.5 / 7}]})
+        claves_meta = []
+        for revision in (desde, hasta):
+            req = requerimientos_semanales(revision["requerimientos"], 7)
+            metas = metas_semanales(revision["metas"], 7)
+            claves_meta.append(clave_plan(
+                req, "min_costo", metas, None, (), "2026-12-28", 7,
+                pisos_minimos=derivar_pisos_y_techos(
+                    revision["requerimientos"], cargar_configuracion(), 7,
+                    peso_kg=70.0)[0],
+                techos=derivar_pisos_y_techos(
+                    revision["requerimientos"], cargar_configuracion(), 7,
+                    peso_kg=70.0)[1]))
+        self.assertEqual(claves_meta[0], claves_meta[1])
+
+    def test_leer_nutri_reintenta_unprocessed_keys(self):
+        from src.api_planes import _leer_nutri_lote
+        base = api.cargar_catalogo_alimentos()
+        nombre = base[0]["nombre"]
+
+        class Cliente:
+            def __init__(self):
+                self.llamadas = 0
+
+            def batch_get_item(self, RequestItems):
+                self.llamadas += 1
+                tabla = next(iter(RequestItems))
+                if self.llamadas == 1:
+                    return {
+                        "Responses": {tabla: []},
+                        "UnprocessedKeys": {tabla: {"Keys": [{
+                            "pk": f"NUTRI#{nombre}", "fecha": "actual"}]}},
+                    }
+                return {"Responses": {tabla: [{
+                    "pk": f"NUTRI#{nombre}", "fecha": "actual",
+                    "composicion": {"kcal": 1.0}}]}}
+
+        class Tabla:
+            def __init__(self):
+                self.cliente = Cliente()
+                self.name = "tabla"
+                self.meta = type("Meta", (), {"client": self.cliente})()
+
+        tabla = Tabla()
+        items = _leer_nutri_lote(tabla, base[:1])
+        self.assertEqual(tabla.cliente.llamadas, 2)
+        self.assertEqual(items[f"NUTRI#{nombre}"]["composicion"]["kcal"], 1.0)
 
     def test_bucket_meta_respeta_direccion(self):
         from src.cache_planes import bucket_meta
@@ -910,7 +1009,7 @@ class PruebasCacheDosPersonas(unittest.TestCase):
         )
 
         persona_a = {n: v for n, v in REQUERIMIENTOS_ADULTO.items()}
-        persona_b = {n: round(v * 0.999, 2)
+        persona_b = {n: round(v * 1.0001, 2)
                      for n, v in REQUERIMIENTOS_ADULTO.items()}
         bucket_a = {n: bucket(v, FACTOR_BUCKET) for n, v in persona_a.items()}
         bucket_b = {n: bucket(v, FACTOR_BUCKET) for n, v in persona_b.items()}
@@ -938,9 +1037,9 @@ class PruebasCacheDosPersonas(unittest.TestCase):
         self.assertEqual(canasta_segura["estado"], "optimo")
         for nutriente, valor in canasta_segura["nutrientes"].items():
             self.assertGreaterEqual(
-                valor, 0.9 * persona_b[nutriente] - 2.0, nutriente)
+                valor, 0.9 * persona_a[nutriente] - 2.0, nutriente)
             self.assertLessEqual(
-                valor, 1.1 * persona_a[nutriente] + 2.0, nutriente)
+                valor, 1.1 * persona_b[nutriente] + 2.0, nutriente)
 
 
 class PruebasCuotaRenarracion(unittest.TestCase):

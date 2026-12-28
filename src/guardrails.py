@@ -354,18 +354,43 @@ TEMAS_NOTA = (
     "hervido", "frito", "horno", "parrilla", "sopa", "guiso", "ensalada",
     "desayuno", "desayunos", "almuerzo", "almuerzos", "cena", "cenas",
     "receta", "recetas", "comida", "comidas", "alimento", "alimentos",
-    "alimentacion", "papa", "papas", "arroz", "pollo", "carne", "pescado",
-    "huevo", "huevos", "leche", "queso", "fruta", "frutas", "verdura",
-    "verduras", "legumbre", "legumbres", "pan", "avena", "quinua", "gluten",
+    "alimentacion", "papa", "papas", "arroz", "pollo", "carne", "cerdo",
+    "pescado", "pescados", "marisco", "mariscos", "huevo", "huevos", "leche",
+    "lacteos", "queso", "fruta", "frutas", "verdura", "verduras", "legumbre",
+    "legumbres", "cebolla", "tomate", "pan", "avena", "quinua", "gluten",
     "lactosa", "alergia", "alergias", "porcion", "porciones", "plato",
     "platos", "grande", "grandes", "pequeno", "pequena", "pequenos",
     "pequenas", "semanal", "bebida", "bebidas", "postre", "postres",
+    "menu", "plan", "desayunar", "almorzar", "cenar", "comer", "cocinar",
+    "compra", "canasta", "precio", "precios", "presupuesto",
+)
+
+CONECTORES_NOTA = (
+    "sin", "con", "mas", "menos", "poco", "muy", "para", "por", "favor",
+    "prefiero", "prefiere", "preferir", "quiero", "queremos", "evitar",
+    "no", "si", "de", "del", "la", "el", "los", "las", "un", "una", "unos",
+    "unas", "y", "o", "a", "al", "en", "que", "me", "gusta", "gustan",
+    "se", "lo", "le", "solo", "sola", "bastante", "algo", "nada", "todo",
+    "todos", "todas", "como", "mi", "mis", "su", "sus", "nuestro",
+    "nuestra", "este", "esta", "estos", "estas",
 )
 
 
 def _nota_en_ambito(texto: str) -> bool:
     bajo = _sin_tildes(normalizar_entrada(texto))
-    return any(_contiene_termino(bajo, termino) for termino in TEMAS_NOTA)
+    permitidas = set(TEMAS_NOTA) | set(CONECTORES_NOTA)
+    tokens = re.findall(r"[a-z0-9]+", bajo)
+    if not tokens:
+        return False
+    for token in tokens:
+        if token.isdigit() or token in permitidas:
+            continue
+        if token.endswith("es") and token[:-2] in permitidas:
+            continue
+        if token.endswith("s") and token[:-1] in permitidas:
+            continue
+        return False
+    return True
 
 
 def validar_nota_redaccion(texto) -> str:

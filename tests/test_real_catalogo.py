@@ -91,27 +91,47 @@ class PruebasCatalogoReal(unittest.TestCase):
                     solucion["nutrientes"]["kcal"],
                     0.8 * req["kcal"] - 1e-3)
 
-    def test_bandas_seguras_son_factibles_para_menor_con_catalogo_real(self):
+    def test_bandas_seguras_y_ranuras_son_factibles_para_menores(self):
         from src.api_planes import derivar_pisos_y_techos
         from src.cache_planes import FACTOR_BUCKET, banda_segura, bucket
         from src.requerimientos import cargar_configuracion
+        from src.solver import cargar_ranuras, ranuras_del_catalogo
+        from pathlib import Path
 
-        persona = {"edad": 7, "sexo": "varon", "peso_kg": 25.0,
-                   "estatura_cm": 122.0, "actividad": "ligero"}
-        diarios = requerimientos_persona(persona)
-        semanales = {n: round(v * 7, 2) for n, v in diarios.items()}
-        req_bucket = {n: bucket(v, FACTOR_BUCKET)
-                      for n, v in semanales.items()}
-        bandas = {n: banda_segura(v, FACTOR_BUCKET)
-                  for n, v in req_bucket.items()}
-        pisos, techos = derivar_pisos_y_techos(
-            diarios, cargar_configuracion(), 7, peso_kg=25.0)
-        solucion = resolver(
-            self.alimentos, req_bucket, "balanceado",
-            margen_abarrote=10.0, grupos_proteina=GRUPOS_PROTEINA,
-            grupos_verdura=GRUPOS_VERDURA, objetivo="min_costo",
-            pisos_minimos=pisos, techos=techos, bandas_seguras=bandas)
-        self.assertEqual(solucion["estado"], "optimo")
+        ranuras_base = cargar_ranuras(
+            Path(__file__).resolve().parents[1]
+            / "data" / "grupos_intercambio.json")
+        perfiles = (
+            {"edad": 4, "sexo": "varon", "peso_kg": 16.0,
+             "estatura_cm": 103.0, "actividad": "ligero"},
+            {"edad": 7, "sexo": "varon", "peso_kg": 25.0,
+             "estatura_cm": 122.0, "actividad": "ligero"},
+        )
+        for persona in perfiles:
+            diarios = requerimientos_persona(persona)
+            for dias in (1, 7, 14):
+                with self.subTest(edad=persona["edad"], dias=dias):
+                    semanales = {n: round(v * dias, 2)
+                                 for n, v in diarios.items()}
+                    req_bucket = {
+                        n: round(bucket(v / dias, FACTOR_BUCKET) * dias, 2)
+                        for n, v in semanales.items()}
+                    bandas = {n: banda_segura(v, FACTOR_BUCKET)
+                              for n, v in req_bucket.items()}
+                    pisos, techos = derivar_pisos_y_techos(
+                        diarios, cargar_configuracion(), dias,
+                        peso_kg=persona["peso_kg"])
+                    ranuras, _ = ranuras_del_catalogo(
+                        ranuras_base, self.alimentos)
+                    solucion = resolver(
+                        self.alimentos, req_bucket, "balanceado",
+                        margen_abarrote=10.0 * dias / 7,
+                        grupos_proteina=GRUPOS_PROTEINA,
+                        grupos_verdura=GRUPOS_VERDURA,
+                        objetivo="min_costo", pisos_minimos=pisos,
+                        techos=techos, bandas_seguras=bandas,
+                        escala_hogar=dias / 7, ranuras=ranuras)
+                    self.assertEqual(solucion["estado"], "optimo")
 
     def test_max_proteina_supera_min_costo_con_datos_reales(self):
         minimo = resolver(

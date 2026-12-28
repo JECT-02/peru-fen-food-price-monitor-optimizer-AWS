@@ -4,6 +4,7 @@ import math
 import re
 import time
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from src.cache_planes import (
     FACTOR_BUCKET,
     banda_segura,
     bucket,
+    bucket_meta_segura,
     bucket_presupuesto,
     clave_plan,
     expandir_alergia,
@@ -113,6 +115,16 @@ def derivar_pisos_y_techos(requerimientos_dia: dict, config: dict,
     return pisos, techos
 
 
+def _ultimos_items(tabla, claves: list) -> list:
+    if not claves:
+        return []
+    if len(claves) == 1:
+        return [_ultimo_item(tabla, claves[0])]
+    with ThreadPoolExecutor(max_workers=min(8, len(claves))) as ejecutor:
+        return list(ejecutor.map(
+            lambda clave: _ultimo_item(tabla, clave), claves))
+
+
 def construir_alimentos(dynamodb, tabla_nombre, catalogo: list, tabla=None) -> tuple:
     if tabla is None:
         tabla = dynamodb.Table(tabla_nombre)
@@ -120,22 +132,18 @@ def construir_alimentos(dynamodb, tabla_nombre, catalogo: list, tabla=None) -> t
     excluidos = []
     edades = []
     hoy = hoy_utc()
+    claves = [f"PRICE#{entrada['nombre']}" for entrada in catalogo]
+    items_por_clave = dict(zip(claves, _ultimos_items(tabla, claves)))
     for entrada in catalogo:
-        respuesta = tabla.query(
-            KeyConditionExpression="pk = :pk",
-            ExpressionAttributeValues={":pk": f"PRICE#{entrada['nombre']}"},
-            ScanIndexForward=False,
-            Limit=1,
-        )
-        items = respuesta.get("Items", [])
-        if not items:
+        item = items_por_clave.get(f"PRICE#{entrada['nombre']}")
+        if not item:
             excluidos.append((entrada["nombre"], "sin precio en DynamoDB"))
             continue
-        precio_min = _decimal(items[0].get("precio_min"))
+        precio_min = _decimal(item.get("precio_min"))
         if precio_min is None or precio_min <= 0:
             excluidos.append((entrada["nombre"], "precio ausente o invalido"))
             continue
-        unidad = str(items[0].get("unidad") or "kg")
+        unidad = str(item.get("unidad") or "kg")
         if unidad == "L":
             excluidos.append((entrada["nombre"],
                               "precio por litro no convertible a gramos"))
@@ -148,7 +156,7 @@ def construir_alimentos(dynamodb, tabla_nombre, catalogo: list, tabla=None) -> t
                          "hierro", "calcio", "vitamina_a", "vitamina_c")):
             excluidos.append((entrada["nombre"], "composicion incompleta"))
             continue
-        fecha_item = str(items[0].get("fecha") or "")[:10]
+        fecha_item = str(item.get("fecha") or "")[:10]
         fecha_dato = _fecha_valida(fecha_item)
         edad_precio = None
         if fecha_dato:
@@ -267,6 +275,17 @@ def escala_temporal(dias: int) -> float:
     return dias / 7.0
 
 
+def _canasta_menu(canasta: dict) -> dict:
+    return {
+        "dias": canasta.get("dias"),
+        "alimentos": [
+            {"nombre": a.get("nombre"), "gramos": a.get("gramos")}
+            for a in canasta.get("alimentos", [])
+            if isinstance(a, dict)
+        ],
+    }
+
+
 def _mensajes_menu(canasta: dict, recetas: list,
                    nota_redaccion: str) -> list:
     preferencias = ""
@@ -277,7 +296,7 @@ def _mensajes_menu(canasta: dict, recetas: list,
     return [
         {"role": "system", "content": INSTRUCCIONES_MENU},
         {"role": "user", "content": json.dumps({
-            "canasta": canasta, "recetas": recetas[:10],
+            "canasta": _canasta_menu(canasta), "recetas": recetas[:10],
             "preferencia": preferencias})},
     ]
 
@@ -337,6 +356,13 @@ def historia(evento, contexto) -> dict:
     if not alimento:
         return {"statusCode": 400, "body": json.dumps(
             {"error": "alimento requerido"})}
+    nombres = {a["nombre"] for a in cargar_catalogo_alimentos()}
+    if (len(alimento.encode("utf-8")) > 200
+            or (alimento not in nombres
+                and not any(n.startswith(alimento) for n in nombres
+                            if len(alimento) >= 3))):
+        return {"statusCode": 400, "body": json.dumps(
+            {"error": "alimento invalido"})}
     try:
         dias = int(parametros.get("dias", DIAS_HISTORIA_DEFAULT))
     except (TypeError, ValueError):
@@ -401,11 +427,23 @@ def _leer_nutri_lote(tabla, alimentos: list) -> dict:
         nombre = getattr(tabla, "name", None)
         if cliente is None or not nombre:
             return {}
-        respuesta = cliente.batch_get_item(
-            RequestItems={nombre: {"Keys": claves}})
-        items = respuesta.get("Responses", {}).get(nombre, [])
-        return {item.get("pk"): item for item in items
-                if isinstance(item, dict)}
+        salida = {}
+        pendientes = claves
+        for _ in range(5):
+            if not pendientes:
+                break
+            respuesta = cliente.batch_get_item(
+                RequestItems={nombre: {"Keys": pendientes}})
+            for item in respuesta.get("Responses", {}).get(nombre, []):
+                if isinstance(item, dict):
+                    salida[item.get("pk")] = item
+            pendientes = (respuesta.get("UnprocessedKeys", {})
+                          .get(nombre, {}).get("Keys", []))
+        if pendientes:
+            print(json.dumps({"evento": "nutri_lote_incompleto",
+                              "pendientes": len(pendientes)}))
+            return {}
+        return salida
     except Exception:
         return {}
 
@@ -454,9 +492,10 @@ def listar_precios(dynamodb, tabla_nombre: str) -> dict:
     config = cargar_configuracion()
     umbral_salto = float(config.get("UMBRAL_ALERTA_SALTO", 0.30))
     precios = []
-    for entrada in catalogo:
+    claves_precio = [f"PRICE#{e['nombre']}" for e in catalogo]
+    items_precio = _ultimos_items(tabla, claves_precio)
+    for entrada, item in zip(catalogo, items_precio):
         alimento = entrada["nombre"]
-        item = _ultimo_item(tabla, f"PRICE#{alimento}")
         if not item:
             continue
         fecha_cruda = str(item.get("fecha") or "")[:10]
@@ -485,9 +524,11 @@ def listar_precios(dynamodb, tabla_nombre: str) -> dict:
                if t.strip()]
     mercados = [m.strip() for m in config.get("SISAP_MERCADOS", "").split(",")
                 if m.strip()]
-    for fuente in ([f"vtex-{t}" for t in tiendas]
-                   + [f"sisap-{m}" for m in mercados]):
-        item = _ultimo_item(tabla, f"META#freshness#{fuente}")
+    fuentes = ([f"vtex-{t}" for t in tiendas]
+               + [f"sisap-{m}" for m in mercados])
+    claves_frescura = [f"META#freshness#{fuente}" for fuente in fuentes]
+    items_frescura = _ultimos_items(tabla, claves_frescura)
+    for fuente, item in zip(fuentes, items_frescura):
         fecha_cruda = str((item or {}).get("fecha") or "")[:10]
         fecha_dato = _fecha_valida(fecha_cruda)
         if fecha_dato:
@@ -626,18 +667,23 @@ def plan(evento, contexto) -> dict:
     reintentar_narrativa = bool(cuerpo.get("reintentar_narrativa", False))
     nota_redaccion = validar_nota_redaccion(
         str(cuerpo.get("nota_redaccion") or ""))
-    requerimientos_bucket = {n: bucket(v, FACTOR_BUCKET)
-                             for n, v in requerimientos.items()}
+    requerimientos_bucket = {
+        n: round(bucket(v / dias, FACTOR_BUCKET) * dias, 2)
+        for n, v in requerimientos.items()
+    }
     bandas_seguras = {
         n: banda_segura(v, FACTOR_BUCKET)
         for n, v in requerimientos_bucket.items()
     }
-    metas_bucket = {n: (m[0], float(m[1])) for n, m in metas.items()}
     presupuesto_bucket = (bucket_presupuesto(presupuesto, FACTOR_BUCKET)
                           if presupuesto is not None else None)
     pisos, techos = derivar_pisos_y_techos(
         revision["requerimientos"], config, dias,
         peso_kg=revision["persona"]["peso_kg"])
+    metas_bucket = {
+        n: bucket_meta_segura(n, m, requerimientos, pisos, techos)
+        for n, m in metas.items()
+    }
     ranuras_catalogo = cargar_ranuras(
         resolver_ruta_datos("grupos_intercambio.json"))
     margen_abarrote = (float(config.get("MARGEN_ABARROTE", 0))
@@ -648,7 +694,7 @@ def plan(evento, contexto) -> dict:
     version_precios = (version_ingesta[:10] if version_ingesta
                        else "sin_ingesta")
     clave = clave_plan(
-        requerimientos, revision["objetivo"], metas, presupuesto,
+        requerimientos, revision["objetivo"], metas_bucket, presupuesto,
         tuple(revision["alergias"]), version_precios, dias,
         ranuras=ranuras_catalogo, margen_abarrote=margen_abarrote,
         perfil="balanceado", pisos_minimos=pisos, techos=techos,
