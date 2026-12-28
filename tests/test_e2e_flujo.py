@@ -86,13 +86,23 @@ class BedrockFalso:
         else:
             contenido = json.loads(mensajes[-1]["content"])
             canasta = contenido["canasta"]
-            ingredientes = {a["nombre"]: a["gramos"]
-                            for a in canasta["alimentos"]}
-            texto = json.dumps({"dias": [{"comidas": [{
-                "nombre": "Menu semanal",
-                "ingredientes": ingredientes,
-                "pasos": ["Cocinar y servir"],
-            }]}]})
+            dias = int(canasta.get("dias", 7))
+            dias_menu = []
+            for indice in range(dias):
+                ingredientes = {}
+                for alimento in canasta["alimentos"]:
+                    total = float(alimento["gramos"])
+                    if indice < dias - 1:
+                        cantidad = total / dias
+                    else:
+                        cantidad = total - (total / dias) * (dias - 1)
+                    ingredientes[alimento["nombre"]] = cantidad
+                dias_menu.append({"comidas": [{
+                    "nombre": f"Menu dia {indice + 1}",
+                    "ingredientes": ingredientes,
+                    "pasos": ["Cocinar y servir"],
+                }]})
+            texto = json.dumps({"dias": dias_menu})
         return {"body": io.BytesIO(json.dumps(
             {"choices": [{"message": {"content": texto}}]}).encode())}
 

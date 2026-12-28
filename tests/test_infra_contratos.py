@@ -66,7 +66,7 @@ class PruebasContratosInfra(unittest.TestCase):
             contenido = leer(archivo)
             for clave in ("MARGEN_ABARROTE", "QUOTA_DIARIA", "MGA_K",
                           "MGA_DELTA", "BRECHA_FACTOR_PRESENTACION",
-                          "BRECHA_FACTOR_MARGEN"):
+                          "BRECHA_FACTOR_MARGEN", "UMBRAL_ALERTA_SALTO"):
                 self.assertIn(clave, contenido, f"{archivo}: {clave}")
 
     def test_pipeline_automatiza_lakehouse_y_catalogo(self):
@@ -97,6 +97,48 @@ class PruebasContratosInfra(unittest.TestCase):
         producto = leer("infra/producto.tf")
         self.assertNotIn('Resource = ["*"]', producto)
         self.assertIn("foundation-model/deepseek.v3.2", producto)
+        self.assertNotIn('"dynamodb:Scan"', producto)
+        lakehouse = leer("infra/lakehouse.tf")
+        self.assertNotIn('Resource = ["*"]', lakehouse)
+        self.assertIn("Resource = [aws_athena_workgroup.principal.arn]",
+                      lakehouse)
+        self.assertNotIn("log-group:/aws/lambda/${var.project}-${var.environment}-*",
+                         iam)
+
+    def test_lambdas_tienen_hash_condicional_para_validate_limpio(self):
+        for ruta in ("infra/lambdas.tf", "infra/lakehouse.tf",
+                     "infra/producto.tf", "infra/catalogo_loader.tf"):
+            contenido = leer(ruta)
+            self.assertIn("fileexists(", contenido, ruta)
+
+    def test_pipeline_vtex_se_ejecuta_por_tienda(self):
+        lakehouse = leer("infra/lakehouse.tf")
+        self.assertIn("for tienda in split", lakehouse)
+        self.assertIn("tienda  = tienda", lakehouse)
+        asl = leer("infra/stepfunctions.asl.json")
+        self.assertIn('"Payload.$": "$"', asl)
+
+    def test_frontend_conserva_metas_y_campos_de_alcance(self):
+        mosaico = leer("frontend/components/MosaicoObjetivos.tsx")
+        for testo in ("metasExtra", "embarazo", "lactancia",
+                      "condicionesMedicas", "condiciones_medicas"):
+            self.assertIn(testo, mosaico)
+
+    def test_frontend_muestra_antiguedad_y_alerta_salto(self):
+        canasta = leer("frontend/components/CanastaVista.tsx")
+        self.assertIn("Antiguedad", canasta)
+        self.assertIn("edad_precio", canasta)
+        tabla = leer("frontend/components/TablaPrecios.tsx")
+        self.assertIn("alerta_salto", tabla)
+        self.assertIn("Fecha", tabla)
+
+    def test_catalogo_completo_tiene_clase_de_categoria(self):
+        from src.catalogo import PRODUCTO_CLASE
+        catalogo = json.loads(leer("data/catalogo_nutricional.json"))
+        for alimento in catalogo["alimentos"]:
+            self.assertIn(alimento["nombre"], PRODUCTO_CLASE,
+                          alimento["nombre"])
+        self.assertEqual(len(catalogo["requerimientos"]), 88)
 
     def test_frontend_reconoce_alternativas_como_factibles(self):
         pagina = leer("frontend/app/planificador/page.tsx")

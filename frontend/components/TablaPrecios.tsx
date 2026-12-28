@@ -9,6 +9,7 @@ export type Precio = {
   precio_max: number | null;
   precio_mediana: number | null;
   cambio_7d: number | null;
+  alerta_salto?: boolean;
   fecha: string;
   fuente: string;
 };
@@ -206,7 +207,7 @@ export default function TablaPrecios({
           <table className="tabla-precios">
             <caption className="sr-only">
               Precios diarios por alimento en Lima, con precio minimo, maximo,
-              mediana, cambio semanal y tienda.
+              mediana, cambio semanal, fecha, tienda y alerta de salto.
             </caption>
             <thead>
               <tr>
@@ -215,6 +216,7 @@ export default function TablaPrecios({
                 {encabezado("precio_max", "Max", true)}
                 {encabezado("precio_mediana", "Mediana", true)}
                 {encabezado("cambio_7d", "Cambio 7d", true)}
+                <th scope="col">Fecha</th>
                 <th scope="col">Tienda</th>
               </tr>
             </thead>

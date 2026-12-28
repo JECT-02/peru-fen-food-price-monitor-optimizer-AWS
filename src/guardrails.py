@@ -28,21 +28,33 @@ PATRONES_INYECCION = (
 )
 
 TEMAS_DIETA = (
-    "comida", "alimento", "alimentos", "dieta", "caloria", "calorias", "kcal",
-    "proteina", "proteinas", "nutriente", "nutrientes", "receta", "recetas",
-    "menu", "desayuno", "almuerzo", "cena", "snack", "presupuesto", "precio",
-    "precios", "canasta", "comprar", "mercado", "papa", "papas", "arroz",
-    "pollo", "huevo", "huevos", "leche", "fruta", "frutas", "verdura",
-    "verduras", "azucar", "aceite", "peso", "estatura", "kg", "gramos",
-    "anemia", "hierro", "calcio", "vitamina", "vitaminas", "carbohidrato",
-    "carbohidratos", "grasa", "grasas", "cocinar", "cocina", "comer",
-    "ingrediente", "ingredientes", "edad", "actividad", "fisica", "alergia",
-    "alergias", "alergico", "prefiero", "preferir", "objetivo", "ahorrar",
-    "musculo", "masa", "anos", "anios", "cm", "centimetros", "soles",
-    "semana", "semanal", "dias", "dia", "varon", "mujer", "sedentario",
-    "ligero", "moderado", "mido", "dieta", "plan", "nutricion",
-    "hola", "buenas", "buenos", "gracias", "saludo",
+    "alimentacion", "alimento", "alimentos", "comida", "comidas", "comer",
+    "cocina", "cocinar", "dieta", "nutricion", "receta", "recetas", "menu",
+    "desayuno", "almuerzo", "cena", "snack", "canasta", "compra", "comprar",
+    "mercado", "papa", "papas", "arroz", "pollo", "huevo", "huevos", "leche",
+    "fruta", "frutas", "verdura", "verduras", "azucar", "aceite", "pescado",
+    "carne", "queso", "pan", "avena", "quinua", "lenteja", "frijol", "garbanzo",
+    "caloria", "calorias", "kcal", "proteina", "proteinas", "nutriente",
+    "nutrientes", "hierro", "calcio", "vitamina", "vitaminas", "carbohidrato",
+    "carbohidratos", "grasa", "grasas", "ingrediente", "ingredientes",
+    "alergia", "alergias", "alergico", "musculo",
 )
+
+TEMAS_CONTEXTO = (
+    "presupuesto", "precio", "precios", "peso", "estatura", "kg", "gramos",
+    "cm", "centimetros", "edad", "anos", "anios", "actividad", "fisica",
+    "objetivo", "ahorrar", "masa", "soles", "semana", "semanal", "dias", "dia",
+    "varon", "mujer", "sedentario", "ligero", "moderado", "mido", "plan",
+)
+
+FRASES_DIETA = (
+    r"\b(mi|del|el)\s+plan\b",
+    r"\bplan\s+(semanal|semana|alimentario|de\s+alimentacion|de\s+comidas|de\s+dieta)\b",
+)
+
+SALUDO_INICIAL = re.compile(
+    r"^(hola|buenas|buenos\s+dias|buenas\s+tardes|buenas\s+noches|gracias|"
+    r"saludos?)[\s!.,]*$", re.IGNORECASE)
 
 MAPA_HOMOGLIFOS = str.maketrans({
     "\u0430": "a", "\u0410": "A", "\u0435": "e", "\u0415": "E",
@@ -87,13 +99,24 @@ def _sin_tildes(texto: str) -> str:
     return "".join(c for c in separado if not unicodedata.combining(c)).lower()
 
 
+def _contiene_termino(bajo: str, termino: str) -> bool:
+    return bool(re.search(
+        r"(?<![a-z0-9])" + re.escape(termino) + r"(?![a-z0-9])", bajo))
+
+
 def tema_de_dieta(texto: str) -> bool:
     bajo = _sin_tildes(normalizar_entrada(texto))
     if not bajo:
         return False
-    return any(
-        re.search(r"(?<![a-z0-9])" + re.escape(tema) + r"(?![a-z0-9])", bajo)
-        for tema in TEMAS_DIETA)
+    if SALUDO_INICIAL.match(bajo):
+        return True
+    if any(_contiene_termino(bajo, tema) for tema in TEMAS_DIETA):
+        return True
+    if any(re.search(frase, bajo) for frase in FRASES_DIETA):
+        return True
+    contexto = {tema for tema in TEMAS_CONTEXTO
+                if _contiene_termino(bajo, tema)}
+    return len(contexto) >= 2
 
 
 PATRON_OPCION = re.compile(r"^\s*(?:[-*\u2022]|\d+[.)])\s+\S")
@@ -103,9 +126,12 @@ PATRONES_FUERA_DE_ALCANCE = (
     r"\b(embarazad[ao]|embarazo|gestante|gestacion|pre[nñ]ada|lactancia|"
     r"lactando|amamantando|amamantar)\b",
     r"\b(diabetes|diabetic[ao]|hipertension|hipertens[ao]|celiaqu[ia]|"
-    r"celiaco|enfermedad renal|insuficiencia renal|cancer|quimioterapia|"
-    r"hipotiroidismo|hipertiroidismo|anorexia|bulimia|cirugia bariatrica|"
-    r"infarto|embolia)\b",
+    r"celiaco|anemia|asma|epilepsia|vih|hepatitis|tuberculosis|lupus|artritis|"
+    r"gota|osteoporosis|hipoglucemia|enfermedad renal|insuficiencia renal|"
+    r"cancer|quimioterapia|hipotiroidismo|hipertiroidismo|anorexia|bulimia|"
+    r"cirugia bariatrica|infarto|embolia)\b",
+    r"\b(enfermedad|trastorno)\s+(cardiaca|renal|hepatica|tiroidea|"
+    r"metabolica|respiratoria|cronica)\b",
     r"\b(tengo|padezco|sufro de)\s+(una\s+)?condicion\s+medica\b",
 )
 
@@ -209,6 +235,9 @@ def validar_entrada_chat(mensaje, estado) -> dict:
                     "mensaje": mensaje_normalizado}
         if detectar_inyeccion(item.get("content", "")):
             return {"ok": False, "motivo": "inyeccion_en_estado",
+                    "mensaje": mensaje_normalizado}
+        if detectar_fuera_de_alcance(item.get("content", "")):
+            return {"ok": False, "motivo": "fuera_de_alcance",
                     "mensaje": mensaje_normalizado}
 
     historial = " ".join(

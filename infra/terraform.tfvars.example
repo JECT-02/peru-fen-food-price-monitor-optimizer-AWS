@@ -25,4 +25,5 @@ config = {
   MGA_DELTA            = "0.10"
   BRECHA_FACTOR_PRESENTACION = "1.0"
   BRECHA_FACTOR_MARGEN       = "1.0"
+  UMBRAL_ALERTA_SALTO = "0.30"
 }

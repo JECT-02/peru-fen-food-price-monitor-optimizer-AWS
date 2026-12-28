@@ -1,6 +1,6 @@
 # Bitácora de decisiones del transform
 
-Decisiones y el motivo de cada parte del transform (`src/transform.py` + `src/presentaciones.py`).
+Documento historico de la etapa local con SQL Server; no describe el lakehouse AWS vigente (ver `Architecture.md` 3). Se conserva por trazabilidad de criterios de presentaciones.
 
 ## 1. Tres capas de datos (crudo → extraído → normalizado)
 

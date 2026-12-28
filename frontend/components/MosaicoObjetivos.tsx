@@ -119,6 +119,10 @@ type Campos = {
   presupuesto: string;
   alergias: string;
   exclusiones: string;
+  embarazo: boolean;
+  lactancia: boolean;
+  condicionesMedicas: string;
+  metasExtra: MetaTrigger[];
 };
 
 const CAMPOS_INICIALES: Campos = {
@@ -135,6 +139,10 @@ const CAMPOS_INICIALES: Campos = {
   presupuesto: String(PRESUPUESTO_INICIAL),
   alergias: "",
   exclusiones: "",
+  embarazo: false,
+  lactancia: false,
+  condicionesMedicas: "",
+  metasExtra: [],
 };
 
 function separarLista(texto: string): string[] {
@@ -173,6 +181,10 @@ function camposDesdeTrigger(trigger: Trigger): Campos {
         : String(trigger.presupuesto_semanal),
     alergias: (trigger.alergias ?? []).join(", "),
     exclusiones: (trigger.exclusiones ?? []).join(", "),
+    embarazo: Boolean(trigger.persona.embarazo),
+    lactancia: Boolean(trigger.persona.lactancia),
+    condicionesMedicas: (trigger.persona.condiciones_medicas ?? []).join(", "),
+    metasExtra: (trigger.metas ?? []).slice(1),
   };
 }
 
@@ -261,6 +273,15 @@ function validarCampos(campos: Campos): ResultadoValidacion {
     return { errores, trigger: null };
   }
 
+  if (info && !info.nutriente) {
+    const nutrientePrimario = metas.length > 0 ? metas[0].nutriente : null;
+    for (const extra of campos.metasExtra) {
+      if (extra.nutriente !== nutrientePrimario) {
+        metas.push(extra);
+      }
+    }
+  }
+
   return {
     errores,
     trigger: {
@@ -270,6 +291,9 @@ function validarCampos(campos: Campos): ResultadoValidacion {
         peso_kg: Number(campos.peso_kg),
         estatura_cm: Number(campos.estatura_cm),
         actividad: campos.actividad,
+        embarazo: campos.embarazo,
+        lactancia: campos.lactancia,
+        condiciones_medicas: separarLista(campos.condicionesMedicas),
       },
       objetivo: { tipo: campos.objetivo },
       ...(metas.length > 0 ? { metas } : {}),
@@ -337,6 +361,7 @@ export default function MosaicoObjetivos({
       metaOperador: info?.operador ?? ">=",
       metaValor: "",
       metaBase: "absoluto",
+      metasExtra: info?.nutriente ? [] : previos.metasExtra,
     }));
     setErrores({});
   }
@@ -654,6 +679,87 @@ export default function MosaicoObjetivos({
             />
             {mostrarError("presupuesto")}
           </div>
+
+          <div className="campo">
+            <label htmlFor={`${idBase}-embarazo`}>
+              <input
+                id={`${idBase}-embarazo`}
+                name="embarazo"
+                type="checkbox"
+                checked={campos.embarazo}
+                onChange={(evento) =>
+                  actualizar("embarazo", evento.target.checked)
+                }
+                disabled={deshabilitado}
+              />{" "}
+              Embarazo
+            </label>
+          </div>
+
+          <div className="campo">
+            <label htmlFor={`${idBase}-lactancia`}>
+              <input
+                id={`${idBase}-lactancia`}
+                name="lactancia"
+                type="checkbox"
+                checked={campos.lactancia}
+                onChange={(evento) =>
+                  actualizar("lactancia", evento.target.checked)
+                }
+                disabled={deshabilitado}
+              />{" "}
+              Lactancia
+            </label>
+          </div>
+
+          <div className="campo campo-ancho">
+            <label htmlFor={`${idBase}-condiciones`}>
+              Condiciones medicas (separadas por coma)
+            </label>
+            <input
+              id={`${idBase}-condiciones`}
+              name="condiciones_medicas"
+              type="text"
+              value={campos.condicionesMedicas}
+              onChange={(evento) =>
+                actualizar("condicionesMedicas", evento.target.value)
+              }
+              placeholder="Ej. diabetes, hipertension"
+              autoComplete="off"
+              disabled={deshabilitado}
+            />
+          </div>
+
+          {campos.metasExtra.length > 0 && (
+            <div className="campo campo-ancho">
+              <h3>Metas adicionales del trigger</h3>
+              <ul className="chips">
+                {campos.metasExtra.map((meta, indice) => (
+                  <li
+                    className="chip"
+                    key={`extra-${meta.nutriente}-${indice}`}
+                  >
+                    {meta.nutriente} {meta.operador} {meta.valor}{" "}
+                    {meta.base === "g_por_kg_peso" ? "g/kg" : "absoluto"}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCampos((previos) => ({
+                          ...previos,
+                          metasExtra: previos.metasExtra.filter(
+                            (_, posicion) => posicion !== indice
+                          ),
+                        }))
+                      }
+                      disabled={deshabilitado}
+                    >
+                      Quitar
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="campo campo-ancho">
             <label htmlFor={`${idBase}-alergias`}>

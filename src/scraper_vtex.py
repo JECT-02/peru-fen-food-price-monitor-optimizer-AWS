@@ -77,7 +77,9 @@ def esquema_inesperado(respuesta) -> bool:
         datos = respuesta.json()
     except ValueError:
         return True
-    if not isinstance(datos, list) or not datos:
+    if not isinstance(datos, list):
+        return True
+    if not datos:
         return False
     producto = datos[0]
     items = producto.get("items") or []
@@ -99,9 +101,10 @@ def hay_tiempo(contexto) -> bool:
     return contexto.get_remaining_time_in_millis() > MARGEN_TIEMPO_MS
 
 
-def procesar(config: dict, contexto=None) -> dict:
+def procesar(config: dict, contexto=None, tienda: str | None = None) -> dict:
     bucket = config["BRONZE_BUCKET"]
-    tiendas = [t.strip() for t in config["INGESTA_TIENDAS"].split(",")]
+    tiendas_config = [t.strip() for t in config["INGESTA_TIENDAS"].split(",")]
+    tiendas = [tienda] if tienda else tiendas_config
     resultados = int(config["INGESTA_RESULTADOS"])
     reintentos = int(config["INGESTA_REINTENTOS"])
     tiempo = float(config["INGESTA_TIMEOUT"])
@@ -173,4 +176,5 @@ def procesar(config: dict, contexto=None) -> dict:
 
 def handler(evento, contexto) -> dict:
     config = cargar_configuracion()
-    return procesar(config, contexto)
+    tienda = evento.get("tienda") if isinstance(evento, dict) else None
+    return procesar(config, contexto, tienda)

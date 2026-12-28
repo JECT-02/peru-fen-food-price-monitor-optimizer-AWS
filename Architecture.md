@@ -43,7 +43,7 @@ Packaging: all Lambdas are packaged as ZIP. Verify the deployment package size i
 
 ### 3.1 Sources
 - MIDAGRI (SISAP), wholesale: official baseline. In F0, verify whether it is an API, Excel, or PDF.
-- VTEX retail (Plaza Vea, Metro, Wong, Vivanda): public endpoint `/api/catalog_system/pub/products/search`. Verify store by store that it runs on VTEX. Tottus and any non-VTEX source are out until a technical and legal route is validated.
+- VTEX retail (Plaza Vea, Metro, Wong): public endpoint `/api/catalog_system/pub/products/search`. Verify store by store that it runs on VTEX. Vivanda is excluded because `vivanda.myvtex.com` declares `Disallow: /` (`docs/fuentes_legal.md`); Tottus and any non-VTEX source are out until a technical and legal route is validated.
 - Traffic control: restricted basket categories, batches of 50, realistic headers, 2 to 5 s jitter, exponential backoff, review of terms of use and robots.txt.
 - Plan B (criterion defined in F0): if the success rate from Lambda is below 90% sustained over 7 days, one of these is activated:
   1. Fargate with a paid proxy (requires a container image in ECR).
@@ -76,7 +76,9 @@ Steps:
 Built with Athena SQL (`INSERT` or `MERGE`) from validated Silver data:
 - Daily minimum, maximum, and median price per canonical food.
 - 7 and 30-day change, rolling variance, weekly index.
-- Wholesale-retail gap adjusted by explicit presentation and margin factors from configuration (`BRECHA_FACTOR_PRESENTACION`, `BRECHA_FACTOR_MARGEN`), computed only between prices per kilogram (liter prices are excluded from the gap).
+- Daily metrics include prices normalized per kilogram or per liter; the optimizer uses the effective price per canonical food.
+- Wholesale-retail gap adjusted by explicit presentation and margin factors from configuration (`BRECHA_FACTOR_PRESENTACION`, `BRECHA_FACTOR_MARGEN`), aligned by the UTC ingestion date of both Silver tables and computed only between prices per kilogram (liter prices are excluded from the gap).
+- Sharp valid price jumps (`|cambio_7d| >= UMBRAL_ALERTA_SALTO`, default 0.30) are flagged as `alerta_salto` in `/precios` and the dashboard; statistical outliers remain in quarantine per the Silver rule.
 - Forecasting is outside the MVP (see F5).
 
 Iceberg maintenance (`OPTIMIZE` and `VACUUM`) runs from the runbook periodically until volume justifies a schedule to control small files and storage.
@@ -98,7 +100,7 @@ A final step in the state machine loads the latest Gold results into DynamoDB.
 
 ## 4. Reference Data
 
-- Food composition: Peruvian Food Composition Tables (CENAN/INS). Verify version and license in F0. License verified from the document itself: total or partial reproduction is authorized with source citation.
+- Food composition: Peruvian Food Composition Tables (CENAN/INS). Verify version and license in F0. The institutional repository authorizes citation as the standard use; formal confirmation of redistribution terms with the INS remains an open F0 item (`docs/fuentes_legal.md`).
 - Requirements are computed per person from anthropometric data; formulas and constants live in versioned configuration:
   - Adults (18+): Mifflin-St Jeor basal energy (weight, height, age, sex) times a PAL activity factor (sedentary, light, moderate, high).
   - Minors: FAO/WHO/UNU age-band equations (the Schofield coefficients implemented in code; the 2004 update keeps them as reference).
@@ -327,3 +329,4 @@ F5: Later
 | Cooking yield loaded but not applied | The catalog carries TAFERA cooking yields, yet the solver and the menu validator work in purchased raw grams; converting the narrative menu to cooked grams is a pending decision |
 | Portion caps scale with the horizon | Weekly m_i and M_i are scaled by days/7 so horizons of 1 to 14 days keep the intended per-day allowance; without it a 1-day plan allowed a full weekly cap of a single food |
 | Chat without persistence | Conversation state lives in frontend memory and is resent each turn; nothing personal is stored or logged (Law 29733). Chat turns count against the global daily cap to bound Bedrock cost |
+| QA audit round 2 remediation | Fixed residuals found against `main` 78a21c9: recipe JSON extraction from S3, DynamoDB composite key for presentation tracking, CI Terraform validate without `dist/` via conditional hashes, zero-padded Silver partition filters, liter prices in Gold, UTC ingestion-date alignment for wholesale gap, allergy group expansion, untrusted client history delimitation, diet/medical screening corrections, menu horizon and cumulative gram checks, unit-pack multipliers, schema check for non-list JSON, per-store VTEX Map execution, protein techos bucketed in cache key, MGA objective labels, per-food price age, VTEX category filter in Silver, META#version without TTL and once per run, deterministic Bronze ingestion timestamps and idempotent MERGE keys, Gold year partition filter, scraper platform pinning, narrower IAM, multiple metas preserved in the advanced form, cache key independent of UTC day, trigger boolean/decimal validation, catalog without unused macro rows, and license/Vivanda/carb-floor docs aligned |
