@@ -10,7 +10,7 @@ Product decisions:
 - Geography: Metropolitan Lima.
 - Unit: one person. Multi-member household aggregation is postponed (open future item).
 - Users: healthy adults, and children whose data is entered by an adult. Pregnancy, breastfeeding, and medical conditions are excluded; the conversation screens them and declines with the disclaimer.
-- No login in the MVP. Personal data (age, sex, weight, height, activity) and the conversation are not persisted: they travel in the request and are discarded (Law 29733, Peru's Personal Data Protection Law). Conversation state lives in the frontend memory and is resent on every turn. Plan history exists only with an account (Cognito, F5).
+- No login in the MVP. Personal data (age, sex, weight, height, activity, name, surname) and the conversation are not persisted: they travel in the request and are discarded (Law 29733, Peru's Personal Data Protection Law). Name and surname live only in frontend memory and the transient model prompt to address the user; they are never stored, logged or cached. Conversation state lives in the frontend memory and is resent on every turn. Plan history exists only with an account (Cognito, F5).
 - Visible disclaimer: guidance tool, not medical advice.
 - Portfolio constraint: 100% AWS, with infrastructure as code from day one.
 - No custom domain. The frontend is served from the default Amplify subdomain.
@@ -28,11 +28,11 @@ Core principle: the LLM understands and writes; a deterministic validator decide
 | Silver | S3 + Iceberg, Glue Data Catalog, Athena | Lambda (Polars or DuckDB) normalizes, resolves entities, and validates. Valid records are written as Parquet to `staging/`. Athena SQL upserts them into the Iceberg table |
 | Gold | S3 + Iceberg, Glue Data Catalog, Athena | Built with Athena SQL from Silver. Metrics and history |
 | Data validation | Rules in the Silver Lambda (Polars) | Declarative rules in code. Failed records go to `quarantine/` |
-| Serving | DynamoDB on-demand | Current prices, daily price history, indicators, nutritional catalog, plan cache, and daily quota counter (no personal data) |
+| Serving | DynamoDB on-demand | Current prices, daily price history, indicators, nutritional catalog, plan cache, daily quota counter, and hashed anonymous alpha-code counters (no personal data) |
 | Optimizer | Lambda, ZIP package (PuLP + `highspy`) | On-demand per request, after the trigger validates |
 | Recipes | S3 (Parquet or JSON) | 100 to 300 recipes, ingredient filtering, no vector DB |
 | LLM | Bedrock (DeepSeek V3.2, model ID `deepseek.v3.2`) | Two roles with the same model: conversational intake that produces a structured request (trigger), and menu narrative from the solver JSON |
-| API | API Gateway HTTP API + Lambda | `POST /conversacion` (intake turns and optional request-scoped `contexto_plan`), `POST /planes` (plan generation with `solo_revision` preview, alternative narration and narrative retry; price version derived server-side), `GET /precios` (dashboard data) and `GET /historia` (daily price history). Throttling, global daily cap that counts chat turns and generated plans, CORS restricted to the frontend origin |
+| API | API Gateway HTTP API + Lambda | `POST /conversacion` (intake turns, optional request-scoped `contexto_plan` and transient name/surname), `POST /planes` (plan generation with `solo_revision` preview, alternative narration and narrative retry; price version derived server-side), `GET /precios` (dashboard data) and `GET /historia` (daily price history). Throttling, global daily cap counting chat turns, generated plans and Bedrock tokens, optional hashed alpha code for the trial, CORS restricted to the frontend origin |
 | Frontend | Next.js static export on Amplify Hosting (alternative: S3 + CloudFront) | Conversational planner with confirmation screen, dashboard, default subdomain |
 | Observability | CloudWatch Logs, EventBridge rules, SNS, AWS Budgets | Log retention of 14 days. No custom dashboards or custom metrics |
 | IaC / CI-CD | Terraform + GitHub Actions | `dev` and `prod` environments |
@@ -94,7 +94,8 @@ A final step in the state machine loads the latest Gold results into DynamoDB.
 - `META#version`: ISO UTC timestamp of the last Silver run with valid rows; server-side price version for the plan cache.
 - `META#presentacion#{sku}`: last observed presentation per SKU to alert presentation changes (no TTL).
 - `CACHE#{hash}`: cached plan (see section 6).
-- `QUOTA#{yyyy-mm-dd}`: daily counter of chat turns and generated plans, with TTL.
+- `QUOTA#{yyyy-mm-dd}`: daily counter of chat turns, generated plans and Bedrock tokens input/output, with TTL.
+- `ALPHA#{hash}`: SHA-256 hash of an anonymous alpha invitation code with counters of user messages and tokens consumed, plus TTL; it contains no name, surname, conversation or IP address.
 - Requirement formulas and constants are versioned configuration shipped with the Lambda; they are not stored per person, and no requirement rows live in DynamoDB.
 - Personal data and conversations are not stored.
 
@@ -202,7 +203,7 @@ Future: lexicographic or epsilon-constraint multi-objective optimization is the 
    - TTL of 24 h. DynamoDB can take up to 48 h to delete, so `expires_at` is filtered on read.
    - Allergies are health data: aggregated into buckets and unlinked from any person, they should not be personal data. Recorded in the ADR.
    - The conversation is never cached or stored.
-10. Cost control: API Gateway throttling, a global daily cap counting chat turns and generated plans (counter in DynamoDB, no IP address stored), a per-conversation turn limit, and the plan cache.
+10. Cost control: API Gateway throttling, a global daily cap counting chat turns, generated plans and Bedrock tokens (counter in DynamoDB, no IP address stored), a per-conversation turn limit, the plan cache, and optional alpha-trial limits. The alpha mode is keyed by an anonymous invitation code whose hash is stored in `ALPHA#{hash}`; each code allows at most 5 user messages and a configurable token cap, while a configurable daily token cap (`QUOTA_TOKENS_DIARIA`) bounds total Bedrock usage. Actual token counts come from the Bedrock response usage fields to be verified in F0; refreshing the page does not reset these server-side counters. On exhausting a limit the API returns the fixed alpha message inviting the tester to share feedback. IP addresses, conversation content and model responses are never stored.
 
 ## 7. Frontend
 
@@ -331,3 +332,4 @@ F5: Later
 | Chat without persistence | Conversation state lives in frontend memory and is resent each turn; nothing personal is stored or logged (Law 29733). Chat turns count against the global daily cap to bound Bedrock cost |
 | QA audit round 2 remediation | Fixed residuals found against `main` 78a21c9: recipe JSON extraction from S3, DynamoDB composite key for presentation tracking, CI Terraform validate without `dist/` via conditional hashes, zero-padded Silver partition filters, liter prices in Gold, UTC ingestion-date alignment for wholesale gap, allergy group expansion, untrusted client history delimitation, diet/medical screening corrections, menu horizon and cumulative gram checks, unit-pack multipliers, schema check for non-list JSON, per-store VTEX Map execution, protein techos bucketed in cache key, MGA objective labels, per-food price age, VTEX category filter in Silver, META#version without TTL and once per run, deterministic Bronze ingestion timestamps and idempotent MERGE keys, Gold year partition filter, scraper platform pinning, narrower IAM, multiple metas preserved in the advanced form, cache key independent of UTC day, trigger boolean/decimal validation, catalog without unused macro rows, and license/Vivanda/carb-floor docs aligned |
 | Liter-priced foods excluded from the gram-based solver | The optimizer variable is purchased grams and there is no validated density conversion; foods whose current price unit is L remain in Gold, DynamoDB and the dashboard with `unidad = L`, and `/planes` excludes them with an explicit reason instead of treating liters as kilograms. Revisit when a density factor is validated |
+| Alpha trial cost controls | For the shared link trial, name and surname are used only in frontend memory and the transient model prompt, never persisted or logged. Tester identity is an anonymous invitation code stored only as a SHA-256 hash in `ALPHA#{hash}` with message and token counters. Each code is capped at 5 user messages and a configurable token cap, plus a global daily token cap in `QUOTA#{yyyy-mm-dd}` counted from Bedrock usage (verify real usage fields in F0). Refreshing the page cannot reset server-side counters. No IP addresses, WAF rule, conversation rows or model responses are stored; IP blocking remains rejected and API Gateway throttling plus the quotas are the cost boundary |

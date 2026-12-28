@@ -236,9 +236,12 @@ def validar(cuerpo: dict) -> dict:
     if isinstance(dias, bool):
         return rechazo("invalido", "dias no numericos")
     try:
-        dias = int(dias)
-    except (TypeError, ValueError, OverflowError):
+        dias_num = float(dias)
+    except (TypeError, ValueError):
         return rechazo("invalido", "dias no numericos")
+    if not math.isfinite(dias_num) or not dias_num.is_integer():
+        return rechazo("invalido", "dias debe ser entero")
+    dias = int(dias_num)
     if dias < DIAS_RANGO[0] or dias > DIAS_RANGO[1]:
         return rechazo("invalido", "dias fuera del rango permitido")
 

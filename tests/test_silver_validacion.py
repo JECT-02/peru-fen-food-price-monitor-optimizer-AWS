@@ -1,6 +1,6 @@
 import unittest
 
-from src.silver_lambda import validar
+from src.silver_lambda import validar, validar_con_columna, validar_mayorista
 
 
 def registro(producto: str, precio) -> dict:
@@ -75,6 +75,40 @@ class PruebasValidacionSilver(unittest.TestCase):
             registros.append(registro_actual)
         validos, cuarentena = validar(registros)
         self.assertEqual(validos.height, 6)
+        self.assertEqual(cuarentena.height, 0)
+
+    def test_validar_con_columna_delega_en_precio_normalizado(self):
+        registros = []
+        for paquete, kg in zip([4.5, 4.6, 4.7, 4.8, 4.9, 45.0],
+                               [4.5, 4.6, 4.7, 4.8, 4.9, 4.5]):
+            registro_actual = registro("Arroz", paquete)
+            registro_actual["precio_por_kg"] = kg
+            registros.append(registro_actual)
+        validos, cuarentena = validar_con_columna(
+            registros, "precio_actual", "producto_encontrado", 1.5, 5)
+        self.assertEqual(validos.height, 6)
+        self.assertEqual(cuarentena.height, 0)
+
+    def test_mayorista_agrupa_por_variedad(self):
+        filas = [
+            {"producto_sisap": "Papa", "variedad": "Papa Blanca",
+             "mercado": "15011501", "fecha_dato": "2026-12-25",
+             "precio_min": 1.0},
+            {"producto_sisap": "Papa", "variedad": "Papa Amarilla",
+             "mercado": "15011501", "fecha_dato": "2026-12-25",
+             "precio_min": 2.0},
+            {"producto_sisap": "Papa", "variedad": "Papa Canchan",
+             "mercado": "15011501", "fecha_dato": "2026-12-25",
+             "precio_min": 5.0},
+            {"producto_sisap": "Papa", "variedad": "Papa Yungay",
+             "mercado": "15011501", "fecha_dato": "2026-12-25",
+             "precio_min": 1.1},
+            {"producto_sisap": "Papa", "variedad": "Papa Huayro",
+             "mercado": "15011501", "fecha_dato": "2026-12-25",
+             "precio_min": 40.0},
+        ]
+        validos, cuarentena = validar_mayorista(filas)
+        self.assertEqual(validos.height, 5)
         self.assertEqual(cuarentena.height, 0)
 
     def test_registros_vacios(self):

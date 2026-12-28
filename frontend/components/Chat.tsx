@@ -64,6 +64,12 @@ type Props = {
   enviando: boolean;
   error: string | null;
   onEnviar: (texto: string) => Promise<boolean>;
+  nombre: string;
+  apellido: string;
+  alphaCode: string;
+  onNombre: (valor: string) => void;
+  onApellido: (valor: string) => void;
+  onAlphaCode: (valor: string) => void;
 };
 
 export default function Chat({
@@ -72,6 +78,12 @@ export default function Chat({
   enviando,
   error,
   onEnviar,
+  nombre,
+  apellido,
+  alphaCode,
+  onNombre,
+  onApellido,
+  onAlphaCode,
 }: Props) {
   const idBase = useId();
   const entradaId = `${idBase}-entrada`;
@@ -127,6 +139,52 @@ export default function Chat({
           Cuenta tus datos, objetivo y presupuesto. El asistente prepara la
           confirmacion y el optimizador calcula la canasta.
         </p>
+      </div>
+
+      <p className="chat-privacidad">
+        Tu nombre y apellido se usan solo durante esta conversacion y no se
+        guardan.
+      </p>
+      <div className="chat-datos">
+        <div className="campo">
+          <label htmlFor={`${idBase}-nombre`}>Nombre</label>
+          <input
+            id={`${idBase}-nombre`}
+            type="text"
+            value={nombre}
+            onChange={(evento) => onNombre(evento.target.value)}
+            maxLength={60}
+            autoComplete="off"
+            placeholder="Tu nombre"
+            disabled={ocupado}
+          />
+        </div>
+        <div className="campo">
+          <label htmlFor={`${idBase}-apellido`}>Apellido</label>
+          <input
+            id={`${idBase}-apellido`}
+            type="text"
+            value={apellido}
+            onChange={(evento) => onApellido(evento.target.value)}
+            maxLength={60}
+            autoComplete="off"
+            placeholder="Tu apellido"
+            disabled={ocupado}
+          />
+        </div>
+        <div className="campo">
+          <label htmlFor={`${idBase}-alpha`}>Codigo de prueba alpha</label>
+          <input
+            id={`${idBase}-alpha`}
+            type="text"
+            value={alphaCode}
+            onChange={(evento) => onAlphaCode(evento.target.value)}
+            maxLength={80}
+            autoComplete="off"
+            placeholder="ALPHA-XXXX-XXXX"
+            disabled={ocupado}
+          />
+        </div>
       </div>
 
       <div

@@ -30,7 +30,8 @@ PATRONES_INYECCION = (
 TEMAS_DIETA = (
     "alimentacion", "alimento", "alimentos", "comida", "comidas", "comer",
     "cocina", "cocinar", "dieta", "nutricion", "receta", "recetas", "menu",
-    "desayuno", "almuerzo", "cena", "snack", "canasta", "compra", "comprar",
+    "desayuno", "desayunar", "almuerzo", "almorzar", "cena", "cenar", "snack",
+    "canasta", "compra", "comprar",
     "mercado", "papa", "papas", "arroz", "pollo", "huevo", "huevos", "leche",
     "fruta", "frutas", "verdura", "verduras", "azucar", "aceite", "pescado",
     "carne", "queso", "pan", "avena", "quinua", "lenteja", "frijol", "garbanzo",
@@ -55,21 +56,25 @@ FRASES_DIETA = (
     r"^hola[,!\s]+(quiero|necesito|dame|arma|armar|haz)\s+(mi\s+|un\s+)?plan\b",
     r"^quiero\s+(mi\s+|un\s+)?plan(?:\s+(semanal|alimentario|de\s+alimentacion|de\s+comidas|de\s+dieta))?$",
     r"\b(masa\s+muscular|ganar\s+masa|bajar\s+grasa|perder\s+grasa)\b",
+    r"^(hola|buenas(?:\s+(?:tardes|noches))?|buenos\s+dias)[,!\s]+(quiero|necesito)\s+ayuda\b",
 )
 
 TEMAS_SEGUIMIENTO = (
     "anos", "anios", "edad", "peso", "kg", "gramos", "cm", "centimetros",
     "estatura", "mido", "actividad", "sedentario", "ligero", "moderado",
     "alto", "alergia", "alergias", "alergico", "exclusion", "exclusiones",
-    "presupuesto", "soles", "semana", "semanal", "dias", "dia", "objetivo",
-    "ahorrar", "musculo", "masa", "varon", "mujer", "plan", "datos", "si",
-    "no", "ninguna", "ninguno", "listo", "ok", "continuar", "siguiente",
-    "confirmo", "acepto",
+    "presupuesto", "soles", "semana", "semanal", "dias", "objetivo",
+    "ahorrar", "musculo", "masa", "varon", "mujer", "ninguna", "ninguno",
+    "continuar", "siguiente", "confirmo", "acepto",
 )
 
+AFIRMACION_CORTA = re.compile(
+    r"^(si|no|ok|listo|claro|entendido|continuar|siguiente|confirmo|acepto|"
+    r"ninguna|ninguno|de\s+acuerdo)[\s!.,]*$", re.IGNORECASE)
+
 SALUDO_INICIAL = re.compile(
-    r"^(hola|buenas|buenos\s+dias|buenas\s+tardes|buenas\s+noches|gracias|"
-    r"saludos?)[\s!.,]*$", re.IGNORECASE)
+    r"^(?:(?:hola|buenas(?:\s+(?:tardes|noches))?|buenos\s+dias|gracias|"
+    r"saludos?)[\s!.,]*)+$", re.IGNORECASE)
 
 MAPA_HOMOGLIFOS = str.maketrans({
     "\u0430": "a", "\u0410": "A", "\u0435": "e", "\u0415": "E",
@@ -138,7 +143,7 @@ def es_seguimiento_dieta(texto: str) -> bool:
     bajo = _sin_tildes(normalizar_entrada(texto))
     if not bajo:
         return False
-    if re.search(r"\d", bajo):
+    if AFIRMACION_CORTA.match(bajo):
         return True
     return any(_contiene_termino(bajo, termino)
                for termino in TEMAS_SEGUIMIENTO)

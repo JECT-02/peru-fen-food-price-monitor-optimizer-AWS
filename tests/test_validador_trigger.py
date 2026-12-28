@@ -221,6 +221,12 @@ class PruebasValidadorTrigger(unittest.TestCase):
             "embarazo": "si"})
         self.assertEqual(validar(embarazo_texto)["estado"], "invalido")
 
+    def test_dias_decimal_rechaza(self):
+        resultado = validar(base_con(dias=3.9))
+        self.assertEqual(resultado["estado"], "invalido")
+        resultado_texto = validar(base_con(dias="3.5"))
+        self.assertEqual(resultado_texto["estado"], "invalido")
+
     def test_rechaza_no_finitos_y_objetivo_no_hashable(self):
         from math import inf, nan
         meta_nan = base_con(metas=[{

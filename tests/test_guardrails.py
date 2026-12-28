@@ -195,6 +195,11 @@ class PruebasFormatoChat(unittest.TestCase):
         self.assertTrue(tema_de_dieta("Quiero perder peso"))
         self.assertTrue(tema_de_dieta("Necesito ayuda con mi peso"))
         self.assertTrue(tema_de_dieta("Hola, quiero un plan"))
+        self.assertTrue(tema_de_dieta("Que puedo cenar"))
+        self.assertTrue(tema_de_dieta("Que puedo almorzar"))
+        self.assertTrue(tema_de_dieta("Que puedo desayunar"))
+        self.assertTrue(tema_de_dieta("Hola, buenos dias"))
+        self.assertTrue(tema_de_dieta("Buenas tardes, quiero ayuda"))
         self.assertFalse(tema_de_dieta("Como hago un plan de negocios"))
         self.assertFalse(tema_de_dieta("Cuentame un chiste sobre el sol"))
         self.assertTrue(tema_de_dieta("Hola"))
@@ -205,7 +210,13 @@ class PruebasFormatoChat(unittest.TestCase):
         resultado = validar_entrada_chat(
             "Como hago un avion de papel", estado)
         self.assertEqual(resultado["motivo"], "fuera_de_tema")
-        seguimiento = validar_entrada_chat("mas datos del plan", estado)
+        for fuera in ("Dame 3 ideas de negocio", "Cuentame un chiste de 5",
+                      "No quiero hablar de esto",
+                      "Quiero un plan de negocios 2026"):
+            with self.subTest(mensaje=fuera):
+                rechazado = validar_entrada_chat(fuera, estado)
+                self.assertEqual(rechazado["motivo"], "fuera_de_tema")
+        seguimiento = validar_entrada_chat("continuar", estado)
         self.assertTrue(seguimiento["ok"])
 
     def test_condicion_en_historial_se_declina(self):
