@@ -5,6 +5,7 @@ SELECT
     precio_max,
     precio_mediana,
     fuente,
+    unidad,
     cambio_7d,
     cambio_30d
 FROM gold_metricas_diarias

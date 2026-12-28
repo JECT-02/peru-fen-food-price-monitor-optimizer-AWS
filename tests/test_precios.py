@@ -66,6 +66,25 @@ class PruebasPrecios(unittest.TestCase):
         self.assertIsNone(datos["edad_datos_dias"])
         self.assertEqual(datos["precios"], [])
 
+    def test_precio_con_valor_sucio_no_rompe_y_expone_unidad(self):
+        tabla = TablaFalsa([
+            {"pk": "PRICE#Tomate", "fecha": "fecha-mala",
+             "precio_min": "3.00", "precio_max": "3.60",
+             "precio_mediana": "3.20", "cambio_7d": "abc",
+             "unidad": "L", "fuente": "gold"},
+        ])
+
+        class Dinamica:
+            def Table(self, nombre):
+                return tabla
+
+        datos = listar_precios(Dinamica(), "t")
+        tomate = next(p for p in datos["precios"]
+                      if p["alimento"] == "Tomate")
+        self.assertIsNone(tomate["cambio_7d"])
+        self.assertFalse(tomate["alerta_salto"])
+        self.assertEqual(tomate["unidad"], "L")
+
     def test_precio_marca_alerta_de_salto(self):
         tabla = TablaFalsa([
             {"pk": "PRICE#Tomate", "fecha": "2026-12-25",

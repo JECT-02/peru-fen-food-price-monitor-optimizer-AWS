@@ -275,7 +275,8 @@ export default function CanastaVista({ plan }: { plan: PlanCanasta }) {
         <div className="tarjeta">
           <h2>Alimentos excluidos</h2>
           <p className="texto-s texto-suave">
-            Excluidos por falta de precio o composicion incompleta.
+            Excluidos por falta de precio, composicion incompleta o unidad
+            de precio no convertible a gramos.
           </p>
           <ul className="chips">
             {(plan.excluidos ?? []).map((alimento) => (

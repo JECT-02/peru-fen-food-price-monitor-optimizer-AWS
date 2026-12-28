@@ -54,6 +54,7 @@ def handler(evento, contexto) -> dict:
                 "precio_max": datos["precio_max"],
                 "precio_mediana": datos["precio_mediana"],
                 "fuente": fuente,
+                "unidad": datos.get("unidad") or "kg",
             }
             for campo in ("cambio_7d", "cambio_30d"):
                 valor = datos.get(campo)
@@ -67,6 +68,7 @@ def handler(evento, contexto) -> dict:
             "precio_max": datos["precio_max"],
             "precio_mediana": datos["precio_mediana"],
             "fuente": fuente,
+            "unidad": datos.get("unidad") or "kg",
             "expires_at": expires_at,
         })
         escritos += 1

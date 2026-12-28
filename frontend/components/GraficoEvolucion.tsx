@@ -7,6 +7,7 @@ export type PuntoHistoria = {
   precio_min: number | null;
   precio_max: number | null;
   precio_mediana: number | null;
+  unidad?: string | null;
   fuente: string;
 };
 
