@@ -191,7 +191,7 @@ resource "aws_apigatewayv2_api" "planes" {
   protocol_type = "HTTP"
   cors_configuration {
     allow_origins = [
-      "https://${replace(aws_amplify_app.frontend.default_domain, "/^https?:///", "")}"
+      "https://${local.amplify_branch}.${replace(aws_amplify_app.frontend.default_domain, "/^https?:///", "")}"
     ]
     allow_methods = ["POST", "GET", "OPTIONS"]
     allow_headers = ["content-type"]

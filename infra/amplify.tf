@@ -1,3 +1,7 @@
+locals {
+  amplify_branch = "main"
+}
+
 variable "github_access_token" {
   type        = string
   default     = ""
@@ -39,7 +43,7 @@ resource "aws_amplify_app" "frontend" {
 
 resource "aws_amplify_branch" "principal" {
   app_id      = aws_amplify_app.frontend.id
-  branch_name = "main"
+  branch_name = local.amplify_branch
   stage       = "PRODUCTION"
 
   environment_variables = {
@@ -48,7 +52,7 @@ resource "aws_amplify_branch" "principal" {
 }
 
 output "frontend_domain" {
-  value = "https://${replace(aws_amplify_app.frontend.default_domain, "/^https?:///", "")}"
+  value = "https://${local.amplify_branch}.${replace(aws_amplify_app.frontend.default_domain, "/^https?:///", "")}"
 }
 
 output "frontend_app" {
