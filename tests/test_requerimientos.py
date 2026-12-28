@@ -5,7 +5,9 @@ from pathlib import Path
 from src.requerimientos import (
     basal_adulto,
     basal_menor,
+    cargar_configuracion,
     grupo_micronutrientes,
+    pal_menor,
     requerimientos_persona,
 )
 
@@ -42,7 +44,7 @@ class PruebasRequerimientos(unittest.TestCase):
         persona = {"edad": 7, "sexo": "varon", "peso_kg": 25.0,
                    "estatura_cm": 122.0, "actividad": "ligero"}
         req = requerimientos_persona(persona)
-        self.assertAlmostEqual(req["kcal"], 1473.9, places=1)
+        self.assertAlmostEqual(req["kcal"], 1461.6, places=1)
         self.assertAlmostEqual(req["proteina"], 20.0, places=1)
 
     def test_menor_mujer_schofield_por_tramo(self):
@@ -58,14 +60,39 @@ class PruebasRequerimientos(unittest.TestCase):
         persona = {"edad": 7, "sexo": "mujer", "peso_kg": 25.0,
                    "estatura_cm": 122.0, "actividad": "ligero"}
         req = requerimientos_persona(persona)
-        self.assertAlmostEqual(req["kcal"], 1366.4, places=1)
+        self.assertAlmostEqual(req["kcal"], 1355.0, places=1)
 
     def test_carbohidrato_piso_en_energia_baja(self):
-        persona = {"edad": 2, "sexo": "varon", "peso_kg": 12.0,
-                   "estatura_cm": 87.0, "actividad": "sedentario"}
+        persona = {"edad": 1, "sexo": "varon", "peso_kg": 5.0,
+                   "estatura_cm": 60.0, "actividad": "sedentario"}
         req = requerimientos_persona(persona)
         self.assertGreaterEqual(req["carbohidrato"], 130.0)
         self.assertAlmostEqual(req["carbohidrato"], 130.0, places=1)
+
+    def test_menor_aplica_pal_fao_y_factor_crecimiento(self):
+        config = cargar_configuracion()
+        self.assertEqual(config["factor_crecimiento_menores"], 1.01)
+        self.assertEqual(
+            pal_menor(10, "varon", "ligero", config), 1.45)
+        self.assertEqual(
+            pal_menor(10, "varon", "moderado", config), 1.70)
+        self.assertEqual(
+            pal_menor(10, "varon", "alto", config), 1.95)
+        self.assertEqual(
+            pal_menor(4, "varon", "ligero", config), 1.50)
+        base = {"edad": 10, "sexo": "varon", "peso_kg": 33.0,
+                "estatura_cm": 140.0}
+        ligero = requerimientos_persona({**base, "actividad": "ligero"})
+        moderado = requerimientos_persona({**base, "actividad": "moderado"})
+        alto = requerimientos_persona({**base, "actividad": "alto"})
+        sedentario = requerimientos_persona(
+            {**base, "actividad": "sedentario"})
+        self.assertEqual(sedentario["kcal"], ligero["kcal"])
+        self.assertLess(ligero["kcal"], moderado["kcal"])
+        self.assertLess(moderado["kcal"], alto["kcal"])
+        basal = basal_menor(33.0, 10, "varon")
+        self.assertAlmostEqual(
+            ligero["kcal"], round(basal * 1.45 * 1.01, 1), places=1)
 
     def test_micronutrientes_de_la_tabla_ins(self):
         persona = {"edad": 35, "sexo": "varon", "peso_kg": 70.0,

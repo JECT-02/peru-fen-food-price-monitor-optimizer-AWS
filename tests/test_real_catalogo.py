@@ -106,8 +106,8 @@ class PruebasCatalogoReal(unittest.TestCase):
             Path(__file__).resolve().parents[1]
             / "data" / "grupos_intercambio.json")
         perfiles = (
-            {"edad": 4, "sexo": "varon", "peso_kg": 16.0,
-             "estatura_cm": 103.0, "actividad": "ligero"},
+            {"edad": 5, "sexo": "varon", "peso_kg": 18.0,
+             "estatura_cm": 110.0, "actividad": "ligero"},
             {"edad": 7, "sexo": "varon", "peso_kg": 25.0,
              "estatura_cm": 122.0, "actividad": "ligero"},
         )

@@ -72,6 +72,16 @@ def basal_menor(peso_kg: float, edad: int, sexo: str) -> float:
         13.384 * peso_kg + 692.6)
 
 
+def pal_menor(edad: int, sexo: str, actividad: str,
+              config: dict) -> float:
+    datos = config["pal_menores"]
+    fila = datos["valores_por_edad"][sexo][str(edad)]
+    categoria = datos["mapeo_actividad"][actividad]
+    if categoria in fila:
+        return float(fila[categoria])
+    return float(fila["moderada"])
+
+
 def grupo_micronutrientes(edad: int, sexo: str) -> str:
     for minimo, maximo, sexo_grupo, nombre in GRUPOS_MICRONUTRIENTES:
         if edad < minimo:
@@ -89,12 +99,16 @@ def requerimientos_persona(persona: dict) -> dict:
     edad = int(persona["edad"])
     sexo = persona["sexo"]
     peso = float(persona["peso_kg"])
-    factor = FACTORES_ACTIVIDAD[persona.get("actividad", "moderado")]
+    actividad = persona.get("actividad", "moderado")
     if edad >= 18:
         basal = basal_adulto(peso, float(persona["estatura_cm"]), edad, sexo)
+        factor = FACTORES_ACTIVIDAD[actividad]
+        factor_crecimiento = 1.0
     else:
         basal = basal_menor(peso, edad, sexo)
-    kcal = basal * factor
+        factor = pal_menor(edad, sexo, actividad, config)
+        factor_crecimiento = float(config["factor_crecimiento_menores"])
+    kcal = basal * factor * factor_crecimiento
     proteina = config["proteina_basal_g_por_kg"] * peso
     grasa = GRASA_PCT_ENERGIA * kcal / KCAL_POR_GRASA
     carbohidrato = max(
