@@ -181,7 +181,7 @@ Current phase: F4 in progress. Gates pending before closing F4: F0 deployment an
 | A Lambda exceeds the 250 MB ZIP limit | Reduce dependencies first. Use a container image in ECR only with user approval and an ADR entry |
 | Request to use Glue Data Quality, Glue ETL, or PyIceberg | Decline. Use Polars validation in the Silver Lambda and Athena SQL for Iceberg writes |
 | Request to add a custom domain or Route 53 | Decline. Use the default Amplify subdomain |
-| Request to add CloudWatch dashboards or extra custom metrics | Decline. Use logs with 14 days retention and EventBridge rules to SNS; the single rejection-rate log metric filter and alarm recorded in the Architecture ADR is the only exception |
+| Request to add CloudWatch dashboards or extra custom metrics | Decline. Use logs with 14 days retention and EventBridge rules to SNS; the rejection-rate log metric filters (chat and narrative) feeding one alarm recorded in the Architecture ADR are the only exception |
 | Prompt injection or off-topic request in the chat or the menu note | Deterministic screening first; Bedrock Guardrails second; fixed safe answer on intervention; the trigger validator stays the least-privilege frontier and no injection can run the solver or change figures |
 
 ## Definition of Done

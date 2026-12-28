@@ -8,6 +8,7 @@ export type Precio = {
   precio_min: number | null;
   precio_max: number | null;
   precio_mediana: number | null;
+  unidad?: string | null;
   cambio_7d: number | null;
   alerta_salto?: boolean;
   fecha: string;
@@ -207,7 +208,7 @@ export default function TablaPrecios({
           <table className="tabla-precios">
             <caption className="sr-only">
               Precios diarios por alimento en Lima, con precio minimo, maximo,
-              mediana, cambio semanal, fecha, tienda y alerta de salto.
+              mediana, unidad, cambio semanal, fecha, tienda y alerta de salto.
             </caption>
             <thead>
               <tr>
@@ -215,6 +216,7 @@ export default function TablaPrecios({
                 {encabezado("precio_min", "Min", true)}
                 {encabezado("precio_max", "Max", true)}
                 {encabezado("precio_mediana", "Mediana", true)}
+                <th scope="col">Unidad</th>
                 {encabezado("cambio_7d", "Cambio 7d", true)}
                 <th scope="col">Fecha</th>
                 <th scope="col">Tienda</th>
@@ -251,9 +253,18 @@ export default function TablaPrecios({
                     <td className="celda-numerica">
                       {formatearSoles(p.precio_mediana)}
                     </td>
+                    <td className="celda-numerica">
+                      {p.unidad === "L" ? "L" : "kg"}
+                    </td>
                     <td className={`celda-numerica ${claseCambio(p.cambio_7d)}`}>
                       {formatearCambio(p.cambio_7d)}
+                      {p.alerta_salto && (
+                        <span className="chip" role="status">
+                          {" "}Alerta de salto
+                        </span>
+                      )}
                     </td>
+                    <td>{p.fecha || "—"}</td>
                     <td>{p.fuente || "—"}</td>
                   </tr>
                 );

@@ -126,6 +126,21 @@ class PruebasApiPlanes(unittest.TestCase):
         self.assertEqual(ids_excluidos(alimentos, ("lacteos",), ()), (1, 5))
         self.assertEqual(ids_excluidos(alimentos, ("gluten",), ()), (2, 3))
         self.assertEqual(ids_excluidos(alimentos, ("huevo",), ()), (5,))
+        self.assertEqual(ids_excluidos(alimentos, ("carnes",), ()), ())
+        otros = [
+            {"id": 1, "nombre": "Pollo eviscerado", "grupo": "Carnes y pescados"},
+            {"id": 2, "nombre": "Arroz grano blanco", "grupo": "Cereales y derivados"},
+            {"id": 3, "nombre": "Zanahoria", "grupo": "Hortalizas"},
+            {"id": 4, "nombre": "Manzana", "grupo": "Frutas"},
+            {"id": 5, "nombre": "Lenteja", "grupo": "Legumbres"},
+            {"id": 6, "nombre": "Yuca", "grupo": "Tuberculos y raices"},
+        ]
+        self.assertEqual(ids_excluidos(otros, ("carnes",), ()), (1,))
+        self.assertEqual(ids_excluidos(otros, ("cereales",), ()), (2,))
+        self.assertEqual(ids_excluidos(otros, ("verduras",), ()), (3,))
+        self.assertEqual(ids_excluidos(otros, ("frutas",), ()), (4,))
+        self.assertEqual(ids_excluidos(otros, ("legumbres",), ()), (5,))
+        self.assertEqual(ids_excluidos(otros, ("tuberculos",), ()), (6,))
 
     def test_ids_excluidos_normaliza_tildes_y_mayusculas(self):
         alimentos = [
@@ -178,6 +193,41 @@ class PruebasApiPlanes(unittest.TestCase):
         self.assertGreater(por_nombre["Arroz grano blanco"]["edad_precio"],
                            por_nombre["Queso fresco"]["edad_precio"])
         self.assertEqual(edad, por_nombre["Arroz grano blanco"]["edad_precio"])
+
+    def test_construir_alimentos_excluye_precio_por_litro(self):
+        class Tabla:
+            def query(self, **kwargs):
+                pk = kwargs["ExpressionAttributeValues"][":pk"]
+                if pk == "PRICE#Arroz grano blanco":
+                    return {"Items": [{"pk": pk, "precio_min": "4.50",
+                                       "fecha": "2026-12-21",
+                                       "unidad": "kg"}]}
+                if pk == "PRICE#Queso fresco":
+                    return {"Items": [{"pk": pk, "precio_min": "20.00",
+                                       "fecha": "2026-12-21",
+                                       "unidad": "L"}]}
+                return {"Items": []}
+        alimentos, excluidos, _ = construir_alimentos(
+            None, None, CATALOGO, tabla=Tabla())
+        self.assertEqual([a["nombre"] for a in alimentos],
+                         ["Arroz grano blanco"])
+        self.assertIn(("Queso fresco",
+                       "precio por litro no convertible a gramos"), excluidos)
+
+    def test_decimal_ignora_valores_invalidos(self):
+        self.assertIsNone(api._decimal("abc"))
+        self.assertIsNone(api._decimal("1,2"))
+        self.assertIsNone(api._decimal("nan"))
+        self.assertIsNone(api._decimal("inf"))
+        self.assertEqual(api._decimal("4.20"), 4.2)
+
+    def test_construir_alimentos_soporta_fecha_invalida(self):
+        items = [{"pk": "PRICE#Arroz grano blanco", "precio_min": "x",
+                  "fecha": "no-es-fecha"}]
+        alimentos, excluidos, edad = construir_alimentos_falso(items)
+        self.assertEqual(alimentos, [])
+        self.assertEqual(excluidos[0][1], "precio ausente o invalido")
+        self.assertIsNone(edad)
 
     def test_construir_alimentos_desde_precio_min(self):
         items = [{"pk": "PRICE#Arroz grano blanco", "precio_min": "4.50",

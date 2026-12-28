@@ -153,6 +153,8 @@ export default function Dashboard() {
             (precio) =>
               precio.alimento !== seleccionActual.alimento &&
               precio.grupo === seleccionActual.grupo &&
+              (precio.unidad ?? "kg") ===
+                (seleccionActual.unidad ?? "kg") &&
               precio.precio_min !== null &&
               precio.precio_min < (seleccionActual.precio_min as number)
           )

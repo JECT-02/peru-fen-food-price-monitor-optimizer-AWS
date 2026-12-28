@@ -66,7 +66,12 @@ const OBJETIVOS_MOSAICO: ObjetivoMosaico[] = [
 export function triggerDeMosaico(tipo: string): Trigger {
   const objetivo = OBJETIVOS_MOSAICO.find((item) => item.tipo === tipo);
   return {
-    persona: { ...PERFIL_INICIAL },
+    persona: {
+      ...PERFIL_INICIAL,
+      embarazo: false,
+      lactancia: false,
+      condiciones_medicas: [],
+    },
     objetivo: { tipo },
     ...(objetivo?.metas ? { metas: objetivo.metas } : {}),
     presupuesto_semanal: PRESUPUESTO_INICIAL,
