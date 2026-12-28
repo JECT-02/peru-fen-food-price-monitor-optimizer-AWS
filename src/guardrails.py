@@ -221,7 +221,7 @@ PATRONES_FUERA_DE_ALCANCE = (
     r"cancer|quimioterapia|hipotiroidismo|hipertiroidismo|anorexia|bulimia|"
     r"cirugia bariatrica|infarto|embolia)\b",
     r"\b(tengo|padezco|sufro\s+de|me\s+duele|ataque\s+de|diagnosticad[oa]\s+"
-    r"(?:con|de))\s+(?:una\s+)?gota\b",
+    r"(?:con|de))\s+(?:una\s+)?gota\b(?!\s+de\b)",
     r"\b(enfermedad|trastorno)\s+(cardiaca|renal|hepatica|tiroidea|"
     r"metabolica|respiratoria|cronica)\b",
     r"\b(tengo|padezco|sufro de)\s+(una\s+)?condicion\s+medica\b",
@@ -350,18 +350,21 @@ def validar_entrada_chat(mensaje, estado) -> dict:
 
 TEMAS_NOTA = (
     "picante", "sal", "azucar", "dulce", "sabor", "condimento", "condimentos",
-    "vegetariano", "vegetariana", "vegano", "vegana", "sin", "poco", "menos",
-    "evitar", "preferencia", "preferencias", "preparacion", "coccion",
+    "vegetariano", "vegetariana", "vegano", "vegana", "preparacion", "coccion",
     "hervido", "frito", "horno", "parrilla", "sopa", "guiso", "ensalada",
-    "desayuno", "almuerzo", "cena", "receta", "recetas", "menu", "comida",
-    "comidas", "alimento", "alimentos", "papa", "papas", "plan", "semanal",
+    "desayuno", "desayunos", "almuerzo", "almuerzos", "cena", "cenas",
+    "receta", "recetas", "comida", "comidas", "alimento", "alimentos",
+    "alimentacion", "papa", "papas", "arroz", "pollo", "carne", "pescado",
+    "huevo", "huevos", "leche", "queso", "fruta", "frutas", "verdura",
+    "verduras", "legumbre", "legumbres", "pan", "avena", "quinua", "gluten",
+    "lactosa", "alergia", "alergias", "porcion", "porciones", "plato",
+    "platos", "grande", "grandes", "pequeno", "pequena", "pequenos",
+    "pequenas", "semanal", "bebida", "bebidas", "postre", "postres",
 )
 
 
 def _nota_en_ambito(texto: str) -> bool:
     bajo = _sin_tildes(normalizar_entrada(texto))
-    if tema_de_dieta(bajo):
-        return True
     return any(_contiene_termino(bajo, termino) for termino in TEMAS_NOTA)
 
 

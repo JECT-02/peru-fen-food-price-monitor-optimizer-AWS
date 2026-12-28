@@ -55,15 +55,21 @@ class TablaAlphaFalsa:
                         "UpdateItem")
         for campo in ("generados", "mensajes", "tokens"):
             if campo in (UpdateExpression or ""):
-                if ":cant" in valores:
+                if (f"SET {campo} = :limite" in (UpdateExpression or "")
+                        and ":limite" in valores):
+                    item[campo] = int(valores[":limite"])
+                elif ":cant" in valores:
                     valor = int(valores[":cant"])
+                    item[campo] = int(item.get(campo, 0)) + valor
                 elif ":uno" in valores:
                     valor = int(valores[":uno"])
+                    item[campo] = int(item.get(campo, 0)) + valor
                 elif ":total" in valores:
                     valor = int(valores[":total"])
+                    item[campo] = int(item.get(campo, 0)) + valor
                 else:
                     valor = int(valores.get(":menos", 0))
-                item[campo] = int(item.get(campo, 0)) + valor
+                    item[campo] = int(item.get(campo, 0)) + valor
         if ":ttl" in valores:
             item["expires_at"] = valores[":ttl"]
         self.items[clave] = item
@@ -252,6 +258,147 @@ class PruebasAlpha(unittest.TestCase):
                       "body": json.dumps(cuerpo)}, None)
         self.assertEqual(
             tabla.items[(f"QUOTA#{fecha_hoy}", fecha_hoy)]["generados"], 0)
+
+    def test_decimal_de_dynamodb_se_interpreta_como_entero(self):
+        from decimal import Decimal
+        from src.quota import _token_entero
+
+        class TablaDecimal:
+            def __init__(self):
+                self.items = {}
+
+            def get_item(self, Key):
+                item = self.items.get((Key["pk"], Key.get("fecha", "")))
+                return {"Item": item} if item else {}
+
+            def update_item(self, Key, UpdateExpression=None,
+                            ExpressionAttributeValues=None,
+                            ReturnValues=None, ConditionExpression=None,
+                            ExpressionAttributeNames=None):
+                key = (Key["pk"], Key.get("fecha", ""))
+                item = dict(self.items.get(key, {}))
+                valores = ExpressionAttributeValues or {}
+                for campo in ("generados", "mensajes", "tokens"):
+                    if campo in (UpdateExpression or "") and (
+                            "ADD" in (UpdateExpression or "")):
+                        valor = int(valores.get(":uno",
+                                                valores.get(":cant", 0)))
+                        item[campo] = Decimal(
+                            int(item.get(campo, 0)) + valor)
+                self.items[key] = item
+                return {"Attributes": item}
+
+        class Dynamo:
+            def __init__(self, tabla):
+                self.tabla = tabla
+
+            def Table(self, nombre):
+                return self.tabla
+
+        self.assertEqual(_token_entero(Decimal("1")), 1)
+        tabla = TablaDecimal()
+        dynamo = Dynamo(tabla)
+        self.assertTrue(contador_quota(dynamo, "t", "2026-12-28", 1))
+        huella = hash_codigo_alpha("ALPHA-UNO")
+        self.assertTrue(consumir_mensaje_alpha(
+            dynamo, "t", huella, {"ALPHA_MAX_MENSAJES": "5"}))
+        fecha = "2026-12-28"
+        tabla.items[(f"QUOTA#{fecha}", fecha)] = {"tokens": Decimal("5")}
+        self.assertTrue(tokens_globales_disponibles(
+            dynamo, "t", fecha, {"QUOTA_TOKENS_DIARIA": "100"}))
+
+    def test_liquidar_tokens_no_supera_el_limite(self):
+        tabla = TablaAlphaFalsa()
+        dynamo = DynamoAlphaFalso(tabla)
+        huella = hash_codigo_alpha("ALPHA-TEST-0001")
+        config = {"QUOTA_TOKENS_DIARIA": "100", "ALPHA_MAX_TOKENS": "100"}
+        fecha = "2026-12-28"
+        self.assertEqual(
+            reservar_tokens(dynamo, "t", fecha, config, huella, 10), 10)
+        liquidar_tokens(
+            dynamo, "t", fecha, config,
+            {"input_tokens": 100, "output_tokens": 100}, huella, 10)
+        self.assertLessEqual(
+            tabla.items[(f"QUOTA#{fecha}", fecha)]["tokens"], 100)
+        self.assertLessEqual(
+            tabla.items[(f"ALPHA#{huella}", "actual")]["tokens"], 100)
+
+    def test_handler_reserva_con_error_revierte_contadores(self):
+        tabla = TablaAlphaFalsa()
+        dynamo = DynamoAlphaFalso(tabla)
+        codigo = "ALPHA-UNO-2026"
+        huella = hash_codigo_alpha(codigo)
+        fecha_hoy = datetime.now(timezone.utc).date().isoformat()
+        entorno = {
+            "DYNAMODB_TABLE": "t",
+            "ALPHA_CODIGOS_HASH": huella,
+            "ALPHA_MAX_MENSAJES": "5",
+            "ALPHA_MAX_TOKENS": "100",
+            "QUOTA_TOKENS_DIARIA": "100",
+            "QUOTA_DIARIA": "20",
+        }
+        cuerpo = {
+            "mensaje": "quiero ahorrar en mi canasta",
+            "estado": {"mensajes": []},
+            "alpha_code": codigo,
+        }
+        with mock.patch.dict("os.environ", entorno, clear=False), \
+             mock.patch("src.chat_intake.boto3.resource",
+                        return_value=dynamo), \
+             mock.patch("src.chat_intake.reservar_tokens",
+                        side_effect=RuntimeError("dynamo caido")):
+            with self.assertRaises(RuntimeError):
+                chat_handler({"body": json.dumps(cuerpo)}, None)
+        self.assertEqual(
+            tabla.items[(f"QUOTA#{fecha_hoy}", fecha_hoy)]["generados"], 0)
+        self.assertEqual(
+            tabla.items[(f"ALPHA#{huella}", "actual")]["mensajes"], 0)
+
+    def test_plan_infactible_revierte_cuota_y_alpha(self):
+        from src.api_planes import plan
+        codigo = "ALPHA-UNO-2026"
+        huella = hash_codigo_alpha(codigo)
+        tabla = TablaAlphaFalsa()
+        dynamo = DynamoAlphaFalso(tabla)
+        fecha_hoy = datetime.now(timezone.utc).date().isoformat()
+        entorno = {
+            "DYNAMODB_TABLE": "t",
+            "ALPHA_CODIGOS_HASH": huella,
+            "ALPHA_MAX_MENSAJES": "5",
+            "ALPHA_MAX_TOKENS": "100",
+            "QUOTA_TOKENS_DIARIA": "100",
+            "QUOTA_DIARIA": "20",
+        }
+        cuerpo = {
+            "persona": {"edad": 30, "sexo": "varon", "peso_kg": 70.0,
+                        "estatura_cm": 170.0, "actividad": "moderado"},
+            "objetivo": {"tipo": "min_costo"},
+            "presupuesto_semanal": 200.0,
+            "alpha_code": codigo,
+        }
+        infactible = {
+            "estado": "infactible", "objetivo": "min_costo",
+            "costo_alimentos": None, "costo_total": None,
+            "alimentos": [], "nutrientes": {}, "margen_abarrote": 2.0,
+        }
+        with mock.patch.dict("os.environ", entorno, clear=False), \
+             mock.patch("src.api_planes.boto3.resource",
+                        return_value=dynamo), \
+             mock.patch("src.api_planes.construir_alimentos",
+                        return_value=([], [], 0)), \
+             mock.patch("src.api_planes.cargar_ranuras", return_value={}), \
+             mock.patch("src.api_planes.ranuras_del_catalogo",
+                        return_value=({}, [])), \
+             mock.patch("src.api_planes.resolver_alternativas",
+                        return_value=[infactible]):
+            respuesta = plan(
+                {"routeKey": "POST /planes", "body": json.dumps(cuerpo)},
+                None)
+        self.assertEqual(respuesta["statusCode"], 200)
+        self.assertEqual(
+            tabla.items[(f"QUOTA#{fecha_hoy}", fecha_hoy)]["generados"], 0)
+        self.assertEqual(
+            tabla.items[(f"ALPHA#{huella}", "actual")]["mensajes"], 0)
 
     def test_extraer_uso_tokens_variantes(self):
         self.assertEqual(

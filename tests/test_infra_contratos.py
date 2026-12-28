@@ -109,6 +109,7 @@ class PruebasContratosInfra(unittest.TestCase):
         producto = leer("infra/producto.tf")
         self.assertNotIn('Resource = ["*"]', producto)
         self.assertIn("foundation-model/deepseek.v3.2", producto)
+        self.assertIn("dynamodb:BatchGetItem", producto)
         self.assertNotIn('"dynamodb:Scan"', producto)
         politica_chat = producto.split('resource "aws_iam_role_policy" "chat"')[1]
         politica_chat = politica_chat.split('resource "aws_iam_role" "planes"')[0]

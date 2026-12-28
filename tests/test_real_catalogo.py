@@ -91,6 +91,28 @@ class PruebasCatalogoReal(unittest.TestCase):
                     solucion["nutrientes"]["kcal"],
                     0.8 * req["kcal"] - 1e-3)
 
+    def test_bandas_seguras_son_factibles_para_menor_con_catalogo_real(self):
+        from src.api_planes import derivar_pisos_y_techos
+        from src.cache_planes import FACTOR_BUCKET, banda_segura, bucket
+        from src.requerimientos import cargar_configuracion
+
+        persona = {"edad": 7, "sexo": "varon", "peso_kg": 25.0,
+                   "estatura_cm": 122.0, "actividad": "ligero"}
+        diarios = requerimientos_persona(persona)
+        semanales = {n: round(v * 7, 2) for n, v in diarios.items()}
+        req_bucket = {n: bucket(v, FACTOR_BUCKET)
+                      for n, v in semanales.items()}
+        bandas = {n: banda_segura(v, FACTOR_BUCKET)
+                  for n, v in req_bucket.items()}
+        pisos, techos = derivar_pisos_y_techos(
+            diarios, cargar_configuracion(), 7, peso_kg=25.0)
+        solucion = resolver(
+            self.alimentos, req_bucket, "balanceado",
+            margen_abarrote=10.0, grupos_proteina=GRUPOS_PROTEINA,
+            grupos_verdura=GRUPOS_VERDURA, objetivo="min_costo",
+            pisos_minimos=pisos, techos=techos, bandas_seguras=bandas)
+        self.assertEqual(solucion["estado"], "optimo")
+
     def test_max_proteina_supera_min_costo_con_datos_reales(self):
         minimo = resolver(
             self.alimentos, self.requerimientos, "balanceado",

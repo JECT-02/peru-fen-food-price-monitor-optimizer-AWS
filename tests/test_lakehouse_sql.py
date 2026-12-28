@@ -70,6 +70,7 @@ class PruebasSqlLakehouse(unittest.TestCase):
         self.assertIn("COALESCE(s.sku, '')", retail)
         self.assertIn("COALESCE(t.presentacion, '')", retail)
         self.assertNotIn("AND disponible = true", retail)
+        self.assertIn("disponible = s.disponible", retail)
         self.assertIn("WHERE disponible = true", leer("gold.sql"))
         mayorista = leer("silver_merge_mayorista.sql")
         self.assertIn("from_iso8601_timestamp(ingesta)", mayorista)

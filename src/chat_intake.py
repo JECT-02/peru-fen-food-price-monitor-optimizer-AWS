@@ -190,6 +190,29 @@ def delimitar_historial(historial: list) -> list:
     return delimitados
 
 
+def _revertir_consumo_chat(dynamodb, config: dict, fecha: str,
+                           huella_alpha: str | None,
+                           reserva: int = 0) -> None:
+    if reserva:
+        try:
+            liberar_reserva_tokens(
+                dynamodb, config["DYNAMODB_TABLE"], fecha,
+                huella_alpha, reserva)
+        except Exception:
+            pass
+    if huella_alpha:
+        try:
+            devolver_mensaje_alpha(
+                dynamodb, config["DYNAMODB_TABLE"], huella_alpha)
+        except Exception:
+            pass
+    try:
+        liberar_cuota_global(
+            dynamodb, config["DYNAMODB_TABLE"], fecha)
+    except Exception:
+        pass
+
+
 def estado_conservado(estado) -> dict:
     if not isinstance(estado, dict):
         return {"mensajes": []}
@@ -300,29 +323,25 @@ def handler(evento, contexto) -> dict:
     mensajes_modelo = (
         [{"role": "system", "content": INSTRUCCIONES}]
         + conversacion_modelo)
-    reserva_tokens = reservar_tokens(
-        dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config,
-        huella_alpha, estimar_tokens(mensajes_modelo, 1000))
+    try:
+        reserva_tokens = reservar_tokens(
+            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config,
+            huella_alpha, estimar_tokens(mensajes_modelo, 1000))
+    except Exception:
+        _revertir_consumo_chat(
+            dynamodb, config, fecha_hoy, huella_alpha)
+        raise
     if reserva_tokens is None:
-        if huella_alpha:
-            devolver_mensaje_alpha(
-                dynamodb, config["DYNAMODB_TABLE"], huella_alpha)
-        liberar_cuota_global(
-            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy)
+        _revertir_consumo_chat(
+            dynamodb, config, fecha_hoy, huella_alpha)
         return {"statusCode": 429, "body": json.dumps(
             {"error": "cupo diario de tokens agotado"})}
     try:
         resultado_modelo = invocar_modelo(
             config, mensajes_modelo, devolver_uso=True)
     except Exception:
-        liberar_reserva_tokens(
-            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy,
-            huella_alpha, reserva_tokens)
-        if huella_alpha:
-            devolver_mensaje_alpha(
-                dynamodb, config["DYNAMODB_TABLE"], huella_alpha)
-        liberar_cuota_global(
-            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy)
+        _revertir_consumo_chat(
+            dynamodb, config, fecha_hoy, huella_alpha, reserva_tokens)
         raise
     intervenido = False
     if isinstance(resultado_modelo, tuple) and len(resultado_modelo) == 3:
@@ -331,9 +350,14 @@ def handler(evento, contexto) -> dict:
         texto, uso = resultado_modelo
     else:
         texto, uso = resultado_modelo, None
-    liquidar_tokens(
-        dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config, uso,
-        huella_alpha, reserva_tokens)
+    try:
+        liquidar_tokens(
+            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config, uso,
+            huella_alpha, reserva_tokens)
+    except Exception:
+        _revertir_consumo_chat(
+            dynamodb, config, fecha_hoy, huella_alpha, reserva_tokens)
+        raise
     sobre = extraer_json(texto or "")
     if intervenido:
         respuesta = RESPUESTA_SEGURA

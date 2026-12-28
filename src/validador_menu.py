@@ -44,8 +44,9 @@ def receta_usada(receta: dict, nombres_comidas: list) -> bool:
 
 
 CLAVES_INVENTADAS = (
-    "costo", "costo_total", "costo_menu", "nutrientes", "nutrientes_menu",
-    "kcal", "nutricion",
+    "costo", "costo_total", "costo_menu", "costo_alimentos", "precio",
+    "precios", "subtotal", "total", "nutrientes", "nutrientes_menu",
+    "kcal", "calorias", "nutricion", "aporte",
 )
 
 

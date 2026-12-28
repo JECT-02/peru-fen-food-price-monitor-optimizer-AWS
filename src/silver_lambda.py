@@ -1,6 +1,7 @@
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import time
@@ -75,6 +76,15 @@ def _registro_vtex_invalido(titulo: str, tienda: str,
     }
 
 
+def _precio_normal_valido(valor) -> float | None:
+    if valor is None or valor == "":
+        return None
+    numero = float(valor)
+    if not math.isfinite(numero) or numero < 0:
+        raise ValueError("precio_normal invalido")
+    return numero
+
+
 def normalizar_vtex(entrada: dict, tienda: str,
                     fecha_ingesta: str | None = None) -> list:
     registros = []
@@ -106,10 +116,15 @@ def normalizar_vtex(entrada: dict, tienda: str,
                 oferta = vendedor.get("commertialOffer") or {}
                 if not isinstance(oferta, dict):
                     raise TypeError("oferta invalida")
-                if oferta.get("Price") is None:
-                    continue
                 presentacion = clasificar(titulo, item.get("name") or "")
+                if oferta.get("Price") is None:
+                    registros.append(_registro_vtex_invalido(
+                        titulo, tienda, ahora, item))
+                    continue
                 precio = float(oferta["Price"])
+                if not math.isfinite(precio):
+                    raise ValueError("precio invalido")
+                precio_normal = _precio_normal_valido(oferta.get("ListPrice"))
                 precio_kg, precio_l = precio_por_medida(presentacion, precio)
             except (TypeError, ValueError, IndexError, AttributeError,
                     KeyError, OverflowError):
@@ -125,7 +140,7 @@ def normalizar_vtex(entrada: dict, tienda: str,
                 "tienda": tienda,
                 "fecha_ingesta": ahora,
                 "precio_actual": precio,
-                "precio_normal": oferta.get("ListPrice"),
+                "precio_normal": precio_normal,
                 "precio_por_kg": precio_kg,
                 "precio_por_l": precio_l,
                 "tipo_presentacion": presentacion["tipo"],
@@ -533,11 +548,16 @@ def publicar_alerta(config: dict, motivo: str, detalle: str) -> None:
     tema = config.get("ALERTS_TOPIC_ARN")
     if not tema:
         return
-    boto3.client("sns").publish(
-        TopicArn=tema,
-        Subject=f"[silver] {motivo}",
-        Message=detalle,
-    )
+    try:
+        boto3.client("sns").publish(
+            TopicArn=tema,
+            Subject=f"[silver] {motivo}",
+            Message=detalle,
+        )
+    except Exception as error:
+        print(json.dumps({"evento": "alerta_fallida",
+                          "motivo": motivo,
+                          "tipo": type(error).__name__}))
 
 
 def registrar_presentacion(config: dict, registros: list) -> None:

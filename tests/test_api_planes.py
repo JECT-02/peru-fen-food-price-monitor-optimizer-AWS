@@ -115,7 +115,7 @@ class PruebasApiPlanes(unittest.TestCase):
             {"id": 3, "nombre": "Atun en aceite", "grupo": "Carnes y pescados"},
         ]
         ids = ids_excluidos(alimentos, ("queso",), ("carnes",))
-        self.assertEqual(ids, (2, 3))
+        self.assertEqual(ids, (2,))
 
     def test_ids_excluidos_sin_coincidencias(self):
         alimentos = [{"id": 1, "nombre": "Arroz grano blanco",
@@ -158,6 +158,19 @@ class PruebasApiPlanes(unittest.TestCase):
         self.assertEqual(ids_excluidos(otros, ("frutas",), ()), (4,))
         self.assertEqual(ids_excluidos(otros, ("legumbres",), ()), (5,))
         self.assertEqual(ids_excluidos(otros, ("tuberculos",), ()), (6,))
+
+    def test_exclusiones_comparten_alias_de_alergias(self):
+        alimentos = [
+            {"id": 1, "nombre": "Huevos", "grupo": "Lacteos y huevos"},
+            {"id": 2, "nombre": "Leche fresca", "grupo": "Lacteos y huevos"},
+            {"id": 3, "nombre": "Pollo eviscerado", "grupo": "Carnes y pescados"},
+            {"id": 4, "nombre": "Pescado bonito", "grupo": "Carnes y pescados"},
+            {"id": 5, "nombre": "Pan frances", "grupo": "Panaderia"},
+            {"id": 6, "nombre": "Fideos tallarin", "grupo": "Cereales y derivados"},
+        ]
+        self.assertEqual(ids_excluidos(alimentos, (), ("lacteos",)), (2,))
+        self.assertEqual(ids_excluidos(alimentos, (), ("carne",)), (3,))
+        self.assertEqual(ids_excluidos(alimentos, (), ("gluten",)), (5, 6))
 
     def test_ids_excluidos_normaliza_tildes_y_mayusculas(self):
         alimentos = [
@@ -478,6 +491,15 @@ class PruebasPlanCompleto(unittest.TestCase):
                 self.assertLessEqual(
                     bucket_presupuesto(valor, FACTOR_BUCKET), valor + 1e-9)
 
+    def test_bucket_meta_respeta_direccion(self):
+        from src.cache_planes import bucket_meta
+        self.assertGreaterEqual(bucket_meta(1057.0, ">=", FACTOR_BUCKET), 1057.0)
+        self.assertLessEqual(bucket_meta(14350.0, "<=", FACTOR_BUCKET), 14350.0)
+        self.assertGreaterEqual(bucket_meta(151.0 * 7, ">=", FACTOR_BUCKET),
+                                151.0 * 7)
+        self.assertLessEqual(bucket_meta(2050.0 * 7, "<=", FACTOR_BUCKET),
+                             2050.0 * 7)
+
     def test_banda_segura_cubre_todo_el_bucket(self):
         for valor in (100.0, 1000.0, 1965.0, 5000.0):
             bucket_valor = bucket(valor, FACTOR_BUCKET)
@@ -564,15 +586,49 @@ class PruebasPlanCompleto(unittest.TestCase):
         cuerpo = json.loads(respuesta["body"])
         self.assertIn("plan sin narrativa", cuerpo["menu"]["nota"])
 
-    def test_cargar_catalogo_alimentos_usa_nutri_si_existe(self):
-        class Tabla:
-            def get_item(self, Key):
-                return {"Item": {"composicion": {"kcal": 123.0},
-                                 "grupo": "Prueba"}}
+    def test_cargar_catalogo_alimentos_lee_nutri_por_lote_y_completo(self):
+        base = api.cargar_catalogo_alimentos()
+        completo = dict(base[0]["nutrientes"])
+        completo["kcal"] = 123.0
 
-        alimentos = api.cargar_catalogo_alimentos(Tabla())
-        self.assertEqual(alimentos[0]["nutrientes"], {"kcal": 123.0})
+        class Cliente:
+            def __init__(self):
+                self.llamadas = []
+
+            def batch_get_item(self, RequestItems):
+                self.llamadas.append(RequestItems)
+                nombre = next(iter(RequestItems))
+                return {"Responses": {nombre: [{
+                    "pk": f"NUTRI#{base[0]['nombre']}",
+                    "fecha": "actual",
+                    "composicion": completo,
+                    "grupo": "Prueba",
+                }]}}
+
+        class Tabla:
+            def __init__(self):
+                self.cliente = Cliente()
+                self.name = "tabla"
+                self.meta = type("Meta", (), {"client": self.cliente})()
+
+            def get_item(self, Key):
+                raise AssertionError("no debe leer item por item")
+
+        tabla = Tabla()
+        alimentos = api.cargar_catalogo_alimentos(tabla)
+        self.assertEqual(len(tabla.cliente.llamadas), 1)
+        self.assertEqual(alimentos[0]["nutrientes"], completo)
         self.assertEqual(alimentos[0]["grupo"], "Prueba")
+        parcial = dict(completo)
+        parcial.pop("hierro")
+        tabla.cliente.batch_get_item = lambda RequestItems: {
+            "Responses": {"tabla": [{
+                "pk": f"NUTRI#{base[0]['nombre']}",
+                "fecha": "actual",
+                "composicion": parcial,
+            }]}}
+        alimentos = api.cargar_catalogo_alimentos(tabla)
+        self.assertEqual(alimentos[0]["nutrientes"], base[0]["nutrientes"])
 
     def test_presupuesto_cero_no_se_confunde_con_sin_presupuesto(self):
         base = {"kcal": 17549.7, "proteina": 392.0}
@@ -753,7 +809,7 @@ class PruebasPlanCompleto(unittest.TestCase):
             api.plan(evento, None)
         techos = resolver.call_args.kwargs["techos"]
         self.assertIn("proteina", techos)
-        self.assertNotIn(70.0 * 2.2 * 7, techos.values())
+        self.assertAlmostEqual(techos["proteina"], 70.0 * 2.2 * 7)
 
     def test_item_cache_usa_fecha_actual_fija(self):
         from src.cache_planes import item_cache
@@ -763,7 +819,7 @@ class PruebasPlanCompleto(unittest.TestCase):
 
     def test_clave_de_cache_agrupa_mismo_bucket_y_tildes(self):
         base = {"kcal": 17549.7, "proteina": 392.0}
-        vecino = {"kcal": 17549.7 + 1.0, "proteina": 392.0}
+        vecino = {"kcal": 17549.7 - 1.0, "proteina": 392.0}
         self.assertEqual(bucket(base["kcal"], FACTOR_BUCKET),
                          bucket(vecino["kcal"], FACTOR_BUCKET))
         argumentos = dict(
@@ -854,7 +910,7 @@ class PruebasCacheDosPersonas(unittest.TestCase):
         )
 
         persona_a = {n: v for n, v in REQUERIMIENTOS_ADULTO.items()}
-        persona_b = {n: round(v * 0.995, 2)
+        persona_b = {n: round(v * 0.999, 2)
                      for n, v in REQUERIMIENTOS_ADULTO.items()}
         bucket_a = {n: bucket(v, FACTOR_BUCKET) for n, v in persona_a.items()}
         bucket_b = {n: bucket(v, FACTOR_BUCKET) for n, v in persona_b.items()}

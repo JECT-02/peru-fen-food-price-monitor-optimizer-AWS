@@ -4,6 +4,8 @@ import math
 import os
 import time
 
+from decimal import Decimal
+
 import boto3
 from botocore.exceptions import ClientError
 
@@ -181,7 +183,7 @@ def _token_entero(dato) -> int | None:
             numero = float(dato.strip())
         except ValueError:
             return None
-    elif isinstance(dato, (int, float)):
+    elif isinstance(dato, (int, float, Decimal)):
         numero = float(dato)
     else:
         return None
@@ -216,7 +218,7 @@ def estimar_tokens(mensajes: list, max_tokens: int) -> int:
         texto = json.dumps(mensajes, ensure_ascii=False)
     except (TypeError, ValueError):
         texto = str(mensajes)
-    return max(1, len(texto.encode("utf-8")) // 4 + int(max_tokens))
+    return max(1, len(texto.encode("utf-8")) + int(max_tokens))
 
 
 def _ajustar_tokens(tabla, key: dict, cantidad: int,
@@ -234,10 +236,53 @@ def _ajustar_tokens(tabla, key: dict, cantidad: int,
     )
 
 
+def _ajustar_tokens_limite(tabla, key: dict, cantidad: int, limite: int,
+                           ttl_segundos: int) -> None:
+    if cantidad == 0:
+        return
+    if not limite:
+        _ajustar_tokens(tabla, key, cantidad, ttl_segundos)
+        return
+    forzar_limite = False
+    try:
+        respuesta = tabla.update_item(
+            Key=key,
+            UpdateExpression="ADD tokens :cant SET expires_at :ttl",
+            ConditionExpression=(
+                "attribute_not_exists(tokens) OR tokens <= :tope"),
+            ExpressionAttributeValues={
+                ":cant": int(cantidad),
+                ":tope": limite - int(cantidad),
+                ":ttl": int(time.time()) + ttl_segundos,
+            },
+            ReturnValues="UPDATED_NEW",
+        )
+    except ClientError as error:
+        codigo = error.response.get("Error", {}).get("Code")
+        if codigo != "ConditionalCheckFailedException":
+            raise
+        respuesta = None
+        forzar_limite = True
+    atributos = (respuesta or {}).get("Attributes", {})
+    if not forzar_limite and "tokens" in atributos:
+        actual = _token_entero(atributos.get("tokens"))
+        forzar_limite = actual is None or actual > limite
+    if forzar_limite:
+        tabla.update_item(
+            Key=key,
+            UpdateExpression="SET tokens = :limite, expires_at = :ttl",
+            ExpressionAttributeValues={
+                ":limite": limite,
+                ":ttl": int(time.time()) + ttl_segundos,
+            },
+            ReturnValues="UPDATED_NEW",
+        )
+
+
 def _reservar_contador(tabla, key: dict, limite: int, cantidad: int,
                        ttl_segundos: int) -> bool:
     try:
-        tabla.update_item(
+        respuesta = tabla.update_item(
             Key=key,
             UpdateExpression="ADD tokens :cant SET expires_at :ttl",
             ConditionExpression=(
@@ -254,6 +299,15 @@ def _reservar_contador(tabla, key: dict, limite: int, cantidad: int,
         if codigo == "ConditionalCheckFailedException":
             return False
         raise
+    atributos = (respuesta or {}).get("Attributes", {})
+    if "tokens" in atributos:
+        usado = _token_entero(atributos["tokens"])
+        if usado is None or usado > limite:
+            try:
+                _ajustar_tokens(tabla, key, -cantidad, ttl_segundos)
+            except Exception:
+                pass
+            return False
     return True
 
 
@@ -268,21 +322,37 @@ def reservar_tokens(dynamodb, tabla_nombre: str, fecha: str, config: dict,
     cantidad = max(1, min(int(cantidad), *limites))
     tabla = dynamodb.Table(tabla_nombre)
     clave_quota = {"pk": f"QUOTA#{fecha}", "fecha": fecha}
-    if limite_global:
-        if not _reservar_contador(tabla, clave_quota, limite_global,
-                                  cantidad, TTL_SEGUNDOS):
-            return None
-    elif huella_alpha:
-        _ajustar_tokens(tabla, clave_quota, cantidad, TTL_SEGUNDOS)
-    if huella_alpha:
-        clave_alpha = {"pk": f"ALPHA#{huella_alpha}", "fecha": "actual"}
-        if limite_alpha:
-            if not _reservar_contador(tabla, clave_alpha, limite_alpha,
-                                      cantidad, ALPHA_TTL_SEGUNDOS):
-                _ajustar_tokens(tabla, clave_quota, -cantidad, TTL_SEGUNDOS)
+    reservado_global = False
+    try:
+        if limite_global:
+            if not _reservar_contador(tabla, clave_quota, limite_global,
+                                      cantidad, TTL_SEGUNDOS):
                 return None
-        else:
-            _ajustar_tokens(tabla, clave_alpha, cantidad, ALPHA_TTL_SEGUNDOS)
+            reservado_global = True
+        elif huella_alpha:
+            _ajustar_tokens(tabla, clave_quota, cantidad, TTL_SEGUNDOS)
+            reservado_global = True
+        if huella_alpha:
+            clave_alpha = {"pk": f"ALPHA#{huella_alpha}", "fecha": "actual"}
+            if limite_alpha:
+                if not _reservar_contador(
+                        tabla, clave_alpha, limite_alpha, cantidad,
+                        ALPHA_TTL_SEGUNDOS):
+                    if reservado_global:
+                        _ajustar_tokens(
+                            tabla, clave_quota, -cantidad, TTL_SEGUNDOS)
+                    return None
+            else:
+                _ajustar_tokens(
+                    tabla, clave_alpha, cantidad, ALPHA_TTL_SEGUNDOS)
+    except Exception:
+        if reservado_global:
+            try:
+                _ajustar_tokens(
+                    tabla, clave_quota, -cantidad, TTL_SEGUNDOS)
+            except Exception:
+                pass
+        raise
     return cantidad
 
 
@@ -310,14 +380,16 @@ def liquidar_tokens(dynamodb, tabla_nombre: str, fecha: str, config: dict,
         uso.get("output_tokens", 0) or 0)
     delta = actual - int(reservado or 0)
     if delta:
+        limite_global = _limite_entero(config.get("QUOTA_TOKENS_DIARIA"), 0)
+        limite_alpha = _limite_entero(config.get("ALPHA_MAX_TOKENS"), 0)
         tabla = dynamodb.Table(tabla_nombre)
-        _ajustar_tokens(
+        _ajustar_tokens_limite(
             tabla, {"pk": f"QUOTA#{fecha}", "fecha": fecha},
-            delta, TTL_SEGUNDOS)
+            delta, limite_global, TTL_SEGUNDOS)
         if huella_alpha:
-            _ajustar_tokens(
+            _ajustar_tokens_limite(
                 tabla, {"pk": f"ALPHA#{huella_alpha}", "fecha": "actual"},
-                delta, ALPHA_TTL_SEGUNDOS)
+                delta, limite_alpha, ALPHA_TTL_SEGUNDOS)
     return actual
 
 

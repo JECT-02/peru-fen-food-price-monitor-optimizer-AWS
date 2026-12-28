@@ -175,6 +175,11 @@ class PruebasProducto(unittest.TestCase):
                 self.assertFalse(revision["valido"])
                 self.assertTrue(any("invento" in p
                                     for p in revision["problemas"]))
+        for clave in ("costo_alimentos", "precio"):
+            menu = {"dias": [{"comidas": [plato("Arroz", {
+                "Arroz grano blanco": 1000})]}]}
+            menu[clave] = 999
+            self.assertFalse(validar_menu(menu, canasta, [])["valido"])
         self.assertTrue(validar_menu(base, canasta, [])["valido"])
 
     def test_validador_permite_abarrotes_con_tope(self):

@@ -6,7 +6,7 @@ import unicodedata
 from datetime import datetime, timezone
 
 TTL_SEGUNDOS = 24 * 3600
-FACTOR_BUCKET = 0.07
+FACTOR_BUCKET = 0.03
 
 
 def bucket(valor: float, factor: float) -> float:
@@ -23,6 +23,17 @@ def bucket_presupuesto(valor: float, factor: float = FACTOR_BUCKET) -> float:
     escala = 10 ** math.floor(math.log10(abs(valor)))
     paso = max(1.0, escala * factor)
     return round(math.floor(max(0.0, valor) / paso) * paso, 2)
+
+
+def bucket_meta(valor: float, operador: str,
+                factor: float = FACTOR_BUCKET) -> float:
+    if not valor:
+        return 0.0
+    escala = 10 ** math.floor(math.log10(abs(valor)))
+    paso = max(1.0, escala * factor)
+    if operador == ">=":
+        return round(math.ceil(valor / paso) * paso, 2)
+    return round(math.floor(valor / paso) * paso, 2)
 
 
 def banda_segura(valor_bucket: float,
@@ -199,7 +210,7 @@ def clave_plan(requerimientos: dict, objetivo: str, metas: dict,
         },
         "objetivo": objetivo,
         "metas": {
-            n: [m[0], bucket(m[1], FACTOR_BUCKET)]
+            n: [m[0], float(m[1])]
             for n, m in metas.items()
         },
         "presupuesto": (bucket_presupuesto(float(presupuesto))
@@ -213,11 +224,11 @@ def clave_plan(requerimientos: dict, objetivo: str, metas: dict,
         "margen_abarrote": round(float(margen_abarrote or 0.0), 4),
         "perfil": perfil,
         "pisos_minimos": {
-            n: bucket(float(v), FACTOR_BUCKET)
+            n: float(v)
             for n, v in (pisos_minimos or {}).items()
         },
         "techos": {
-            n: bucket(float(v), FACTOR_BUCKET)
+            n: float(v)
             for n, v in (techos or {}).items()
         },
     }

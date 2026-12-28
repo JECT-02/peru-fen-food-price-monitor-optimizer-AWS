@@ -333,6 +333,30 @@ class PruebasSilverLambda(unittest.TestCase):
         self.assertEqual(validos.height, 1)
         self.assertEqual(cuarentena.height, 2)
 
+    def test_vtex_sin_price_o_listprice_invalido_va_a_cuarentena(self):
+        sin_precio = [{"productName": "Arroz extra 5 kg",
+                       "items": [{"name": "Bolsa 5 kg", "sellers": [
+                           {"commertialOffer": {"Price": None}}]}]}]
+        registros = normalizar_vtex(sin_precio, "plazavea")
+        self.assertEqual(len(registros), 1)
+        self.assertIsNone(registros[0]["precio_actual"])
+        listprice_malo = json.loads(CUERPO_VTEX)
+        listprice_malo[0]["items"][0]["sellers"][0][
+            "commertialOffer"]["ListPrice"] = "abc"
+        registros = normalizar_vtex(listprice_malo, "plazavea")
+        self.assertEqual(len(registros), 1)
+        self.assertIsNone(registros[0]["precio_actual"])
+        validos, cuarentena = validar(registros)
+        self.assertEqual(validos.height, 0)
+        self.assertEqual(cuarentena.height, 1)
+
+    def test_fallo_sns_no_detiene_el_lote(self):
+        from src.silver_lambda import publicar_alerta
+        with patch("src.silver_lambda.boto3.client") as cliente:
+            cliente.return_value.publish.side_effect = RuntimeError("sns caido")
+            publicar_alerta({"ALERTS_TOPIC_ARN": "arn:aws:sns:us-east-1:1:t"},
+                            "cuarentena", "detalle")
+
     def test_vtex_sellers_nulo_no_aborta(self):
         entrada = [{"productName": "Arroz extra 5 kg",
                     "items": [{"sellers": [None]}]}]
