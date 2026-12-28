@@ -33,7 +33,7 @@ estatico Amplify, cero dependencias, control total del look, y el volumen
 Hoy `PRICE#{alimento}` se sobrescribe cada dia: no existe serie historica.
 Solucion: el cargador DynamoDB escribe ademas `HIST#{alimento}` con el
 resultado diario de Gold (pk `HIST#{alimento}`, sort key `fecha`, valores
-min/max/mediana y fuente; TTL 90 dias para acotar tamaño). La misma tabla
+min/max/mediana y fuente; TTL 365 dias para acotar tamaño). La misma tabla
 serving lo soporta (pk + fecha ya son la clave compuesta).
 
 Endpoint nuevo `GET /historia?alimento=X&dias=N` (misma lambda `planes`):

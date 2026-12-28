@@ -17,22 +17,22 @@ USING (
         month,
         day
     FROM staging_precios
-    WHERE year = CAST(year(current_date) AS string)
-      AND month = CAST(month(current_date) AS string)
-      AND day = CAST(day(current_date) AS string)
+    WHERE year = CAST(year(current_date) AS varchar)
+      AND month = lpad(CAST(month(current_date) AS varchar), 2, '0')
+      AND day = lpad(CAST(day(current_date) AS varchar), 2, '0')
       AND disponible = true
 ) s
 ON t.canonical_food_id = s.canonical_food_id
    AND t.tienda = s.tienda
    AND t.fecha_ingesta = s.fecha_ingesta
-   AND t.sku = s.sku
+   AND COALESCE(t.sku, '') = COALESCE(s.sku, '')
+   AND COALESCE(t.presentacion, '') = COALESCE(s.presentacion, '')
 WHEN MATCHED THEN UPDATE SET
     precio_actual = s.precio_actual,
     precio_normal = s.precio_normal,
     precio_por_kg = s.precio_por_kg,
     precio_por_l = s.precio_por_l,
-    tipo_presentacion = s.tipo_presentacion,
-    presentacion = s.presentacion
+    tipo_presentacion = s.tipo_presentacion
 WHEN NOT MATCHED THEN INSERT (
     canonical_food_id, fuente, tienda, fecha_ingesta, precio_actual,
     precio_normal, precio_por_kg, precio_por_l, tipo_presentacion, moneda,

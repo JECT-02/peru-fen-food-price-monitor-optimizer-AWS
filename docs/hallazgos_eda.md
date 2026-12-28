@@ -1,6 +1,6 @@
 # Hallazgos del EDA: serie mayorista de 6 meses y minorista de 4 tiendas
 
-Analisis ejecutado con `src/eda.py` sobre la serie mayorista SISAP (Gran Mercado Mayorista de Lima, 20/06/2026 - 19/12/2026, 7,503 registros, 183 dias, 41 series producto x variedad) y el corte minorista de 4 tiendas (Plaza Vea, Wong, Metro, Vivanda). Branch `eda`.
+Analisis historico (el script local `src/eda.py` fue retirado en la migracion al lakehouse AWS) sobre la serie mayorista SISAP (Gran Mercado Mayorista de Lima, 20/06/2026 - 19/12/2026, 7,503 registros, 183 dias, 41 series producto x variedad) y el corte minorista de 4 tiendas (Plaza Vea, Wong, Metro, Vivanda). Branch `eda`.
 
 ## 1. Integridad: la limpieza no fue necesaria
 
@@ -36,7 +36,7 @@ La media diverge de la mediana cuando la asimetria supera ~0.5 y hay eventos de 
 
 **Decision: mediana como medida central de todo el pipeline de monitoreo.** La media solo se acepta para reporte cuando |asimetria| < 0.5 y el z modificado no marca outliers en la ventana.
 
-## 4. Outliers: no se descartan, son la senal
+## 4. Outliers: evidencia del EDA y politica vigente
 
 Los valores extremos de la serie son los aumentos drasticos que el proyecto existe para detectar, no errores:
 
@@ -49,11 +49,7 @@ Los valores extremos de la serie son los aumentos drasticos que el proyecto exis
 
 Un pipeline que eliminara outliers con -3std destruiria la senal que el monitoreo debe captar. Corrobora ademas lo reportado por el INEI en noviembre (zanahoria +65% mensual).
 
-**Regla de descarte adoptada (jerarquia):**
-1. Descartar SIEMPRE por integridad: nulos, precios <= 0, min > max, prom fuera de [min, max], duplicados exactos. (En esta data: ninguno).
-2. NO descartar outliers estadisticos de series de precios: son eventos de mercado. Se monitorean con medidas robustas (mediana, MAD, percentiles).
-3. Outliers que son errores de identificacion (producto distinto bajo el mismo nombre) no se descartan: se corrige el match en entity resolution. Ejemplos detectados en retail: "Palitos de Harina" como harina (S/ 52.50/kg), "Harina 7 Semillas" (mezcla de postre) como harina, "Habas Fritas" como haba verde. El sintoma es consistente: outlier en la dispersion entre tiendas, no en la serie temporal.
-4. +3s (o mejor, +3.5 MAD) sirve como bandera de revision, nunca como criterio de eliminacion.
+El EDA recomendaba no descartar outliers estadisticos; sin embargo, `Architecture.md` 3.3 y el ADR de auditoria fijan la politica vigente: integridad siempre obligatoria, outliers robustos por IQR o MAD en ventana movil van a `quarantine/` y disparan alerta SNS, y los saltos validos con `|cambio_7d| >= UMBRAL_ALERTA_SALTO` (0.30 por defecto) se marcan como `alerta_salto` en `/precios` y en el dashboard. Los errores de identificacion se corrigen en entity resolution y no se eliminan por la regla estadistica.
 
 ## 5. Saltos diarios: la regla >300% no ve nada; el umbral real es ~30%
 
@@ -70,11 +66,11 @@ Distribucion de 7,462 variaciones dia a dia (todas las series):
 - Saltos >100%: **0 en 6 meses**.
 - Saltos >300%: **0 en 6 meses**.
 
-**Decision: la regla del plan de ">300% para quarantine" se mantiene como chequeo de calidad extrema (error de unidad o carga), pero el umbral de ALERTA de salto debe fijarse en ~30% (p99 de la distribucion real).** Con 300% el sistema no habria alertado nunca en 6 meses de datos oficiales.
+**Decision vigente: el umbral de ALERTA de salto es `UMBRAL_ALERTA_SALTO` (0.30, p99 de la distribucion real) y se expone como `alerta_salto` en el dashboard.** La regla >300% fue reemplazada por el filtro robusto de outliers de `Architecture.md` 3.3, que envia a cuarentena y alerta por SNS. Con 300% el sistema no habria alertado nunca en 6 meses de datos oficiales.
 
 ## 6. Series identicas: alias encontrados con evidencia estadistica
 
-Papa Blanca y Papa Yungay tienen series **identicas** en los 183 dias (media 1.35, mediana 1.05, cv 49.10, salto max 44.54, outliers identicos). Conclusion: SISAP las cobra con el mismo precio y en retail ("Papa Blanca Yungay") son el mismo producto. Deben consolidarse a un solo `canonical_food_id` en entity resolution. Candidatos similares a revisar: Papa Canchan/Papa Color (correlacion de tendencia pero precios distintos: no consolidar).
+Papa Blanca y Papa Yungay tienen series **identicas** en los 183 dias (media 1.35, mediana 1.05, cv 49.10, salto max 44.54, outliers identicos). El EDA sugirio consolidarlas; la decision vigente no las consolida: `sql/mapeo_mayorista.sql` mapea solo Papa Blanca y `src/entidades.py` mantiene Papa Yungay en `EXCLUIDOS`. Papa Canchan y Papa Color no se consolidan.
 
 ## 7. Retail en 4 tiendas: la dispersion sigue siendo de presentaciones, no de precios
 
@@ -87,9 +83,9 @@ Observaciones operativas:
 
 ## 8. Decisiones que este EDA fija para el pipeline final
 
-1. Detector de outliers: z modificado >3.5 (MAD) para monitoreo; cerca IQR como respaldo; z-score clasico descartado por enmascaramiento.
+1. Detector de outliers: cerca IQR 1.5 en ventana movil (implementado en Silver); z modificado >3.5 (MAD) como referencia de monitoreo; z-score clasico descartado por enmascaramiento.
 2. Medida central: mediana en todas las agregaciones de Gold; media solo para series simetricas sin eventos.
-3. No se eliminan outliers de series de precios; se eliminan/descartan solo violaciones de integridad y duplicados exactos.
-4. Umbral de alerta de salto diario: 30%. La regla >300% queda como chequeo duro de calidad de datos.
-5. Prioridad de entity resolution (lista con evidencia): consolidar Papa Blanca/Papa Yungay; separar "Habas Fritas", "Palitos de Harina", "Harina 7 Semillas", "Fideos de Arroz", tomate cherry y frutas en trozos de sus productos frescos base.
+3. Outliers robustos: van a `quarantine/` con alerta SNS segun `Architecture.md` 3.3; violaciones de integridad siempre a cuarentena.
+4. Umbral de alerta de salto diario: `UMBRAL_ALERTA_SALTO` (0.30 por defecto), expuesto como `alerta_salto` en `/precios` y dashboard.
+5. Entity resolution: separar "Habas Fritas", "Palitos de Harina", "Harina 7 Semillas", "Fideos de Arroz", tomate cherry y frutas en trozos de sus productos frescos base; Papa Yungay permanece excluida y no se consolida con Papa Blanca.
 6. Catalogo de factores: obligatorio para unidades/atados/packs sin peso (huevos, lechuga, choclo, pan, apio, beterraga, packs de Vivanda).

@@ -34,10 +34,16 @@ def receta_usada(receta: dict, nombres_comidas: list) -> bool:
     return False
 
 
-def validar_menu(menu: dict, canasta: dict, recetas_usadas: list) -> dict:
+def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
+                 dias: int | None = None) -> dict:
     problemas = []
     if not isinstance(menu, dict) or not isinstance(menu.get("dias"), list):
         return {"valido": False, "problemas": ["menu sin dias"]}
+    horizonte = dias if dias is not None else canasta.get("dias")
+    if horizonte is not None and len(menu.get("dias", [])) != int(horizonte):
+        problemas.append(
+            f"el menu tiene {len(menu.get('dias', []))} dias y el plan pide "
+            f"{horizonte}")
     disponibles = {a["nombre"]: a for a in canasta["alimentos"]}
     gramos_totales = {}
     costo_menu = 0.0
@@ -67,7 +73,9 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list) -> dict:
                     f"dia {numero_dia}: pasos de preparacion invalidos")
             ingredientes = comida["ingredientes"]
             for ingrediente, gramos in ingredientes.items():
-                if not isinstance(gramos, (int, float)) or gramos <= 0:
+                if (isinstance(gramos, bool)
+                        or not isinstance(gramos, (int, float))
+                        or gramos <= 0):
                     problemas.append(
                         f"gramo invalido para {ingrediente}: {gramos}")
                     continue
@@ -104,10 +112,15 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list) -> dict:
         objetivo = float(alimento.get("gramos") or 0.0)
         usado = gramos_totales.get(alimento["nombre"], 0.0)
         piso = objetivo * (1 - MARGEN_TOLERANCIA) - 1
+        techo = objetivo * (1 + MARGEN_TOLERANCIA) + 1
         if usado < piso:
             problemas.append(
                 f"{alimento['nombre']}: el menu usa {usado} g y la canasta "
                 f"asigna {objetivo} g")
+        if usado > techo:
+            problemas.append(
+                f"{alimento['nombre']}: el menu usa {usado} g y excede "
+                f"{objetivo} g de la canasta")
     for receta in recetas_usadas:
         if not receta_usada(receta, nombres_comidas):
             continue

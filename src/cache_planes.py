@@ -63,6 +63,8 @@ GRUPOS_ALERGIA = {
     "moluscos": "mariscos",
     "crustaceo": "mariscos",
     "crustaceos": "mariscos",
+    "fruto seco": "frutos_secos",
+    "frutos secos": "frutos_secos",
     "nuez": "frutos_secos",
     "nueces": "frutos_secos",
     "almendra": "frutos_secos",
@@ -91,6 +93,40 @@ def bucket_alergia(texto: str) -> str:
         if singular in GRUPOS_ALERGIA:
             return GRUPOS_ALERGIA[singular]
     return normalizado
+
+
+ALIAS_ALERGIA = {
+    "lacteos": ("lacteos", "leche", "queso", "yogur", "mantequilla",
+                "crema de leche"),
+    "gluten": ("gluten", "trigo", "harina", "pan", "fideos", "cebada",
+               "centeno"),
+    "frutos_secos": ("frutos secos", "nuez", "almendra", "avellana",
+                     "pistacho", "pecana"),
+    "mariscos": ("marisco", "camaron", "cangrejo", "molusco", "crustaceo"),
+    "pescado": ("pescado",),
+    "huevo": ("huevo",),
+    "mani": ("mani", "cacahuate"),
+    "soya": ("soya",),
+}
+
+
+def expandir_alergia(texto: str) -> tuple:
+    canonico = bucket_alergia(texto)
+    if not canonico:
+        return ()
+    terminos = {canonico, normalizar_alergia(texto)}
+    terminos.update(ALIAS_ALERGIA.get(canonico, ()))
+    return tuple(sorted(t for t in terminos if t))
+
+
+GRUPOS_ALERGIA_GRUPO = ("lacteos",)
+
+
+def grupos_alergia(texto: str) -> tuple:
+    canonico = bucket_alergia(texto)
+    if canonico in GRUPOS_ALERGIA_GRUPO:
+        return (canonico,)
+    return ()
 
 
 def token_alergias(alergias: tuple) -> list:
@@ -123,10 +159,12 @@ def clave_plan(requerimientos: dict, objetivo: str, metas: dict,
         "margen_abarrote": round(float(margen_abarrote or 0.0), 4),
         "perfil": perfil,
         "pisos_minimos": {
-            n: round(float(v), 2) for n, v in (pisos_minimos or {}).items()
+            n: bucket(float(v), FACTOR_BUCKET)
+            for n, v in (pisos_minimos or {}).items()
         },
         "techos": {
-            n: round(float(v), 2) for n, v in (techos or {}).items()
+            n: bucket(float(v), FACTOR_BUCKET)
+            for n, v in (techos or {}).items()
         },
     }
     serializado = json.dumps(datos, sort_keys=True, ensure_ascii=False)
@@ -137,7 +175,7 @@ def item_cache(clave: str, canasta: dict) -> dict:
     ahora = int(time.time())
     return {
         "pk": f"CACHE#{clave}",
-        "fecha": datetime.now(timezone.utc).date().isoformat(),
+        "fecha": "actual",
         "canasta": json.dumps(canasta),
         "expires_at": ahora + TTL_SEGUNDOS,
     }

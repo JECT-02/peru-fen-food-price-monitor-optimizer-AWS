@@ -91,7 +91,7 @@ Current phase: F4 in progress. Gates pending before closing F4: F0 deployment an
 - MVP nutrients: kcal, protein, fat, carbohydrate, iron, calcium, vitamin A, vitamin C.
 - Baseline nutritional tolerance: each nutrient between 90 and 110 percent of the person's requirement. Upper caps only where there is real risk. kcal uses a range around the requirement.
 - Goal constraints from the validated trigger are hard constraints and may move a band edge (protein above 110 percent, carbohydrate below 90 percent) but never below safety floors.
-- Safety floors: kcal range, fat at 20 to 35 percent of energy, carbohydrate at 130 g/day minimum for adults, safety caps for goal nutrients. All in versioned configuration pending nutritionist approval.
+- Safety floors: kcal range, fat at 20 to 35 percent of energy, carbohydrate at 130 g/day minimum (IOM reference applied to every age, per Architecture.md), safety caps for goal nutrients. All in versioned configuration pending nutritionist approval.
 - Goals are expressed per kg of body weight or absolute (for example protein >= weight * 2.2 g/kg for gain goals). The trigger validator derives grams from weight and clamps to safety ranges; the solver never receives raw LLM figures.
 - Diversity: minimum 2 protein sources and 3 vegetables through group constraints on `y_i`.
 - Apply per-food and per-group limits to prevent unrealistic solutions.
@@ -135,7 +135,7 @@ Current phase: F4 in progress. Gates pending before closing F4: F0 deployment an
 - Plan cache keys use bucketed parameters narrower than the nutritional tolerance (5 to 10 percent). The solver runs with the bucket value. The key includes every solver input (derived requirements, objective type, goal constraints, budget, sorted allergies, days) plus the server-side price version (ingestion date from `META#version`) and ingestion version; a client-supplied `version_precios` is ignored. The key is the SHA-256 of those values. Privacy comes from bucketing, not from the hash.
 - Cache TTL is 24 hours. Filter by `expires_at` on read because DynamoDB deletion can take up to 48 hours.
 - The product shows a visible disclaimer: guidance tool, not medical advice. Pregnancy, breastfeeding, and medical conditions are out of scope; the conversation screens and declines them.
-- Nutritional sources: Peruvian Food Composition Tables (CENAN/INS) with license verified in F0. Requirement formulas (Mifflin-St Jeor, FAO/WHO/UNU 2004) and Minsa/INS micronutrient tables, with FAO, WHO, or EFSA as backup, pending nutritionist validation.
+- Nutritional sources: Peruvian Food Composition Tables (CENAN/INS); the repository authorizes citation as standard use and formal confirmation of redistribution terms remains an F0 item (`docs/fuentes_legal.md`). Requirement formulas (Mifflin-St Jeor, FAO/WHO/UNU 2004) and Minsa/INS micronutrient tables, with FAO, WHO, or EFSA as backup, pending nutritionist validation.
 
 ## Cost Controls
 

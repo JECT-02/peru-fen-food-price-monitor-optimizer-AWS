@@ -1622,38 +1622,10 @@
   },
   {
    "grupo_etario": "adulto_mujer_30_49",
-   "nutriente": "carbohidrato",
-   "cantidad_diaria": 268.13,
-   "unidad": "g/dia",
-   "fuente": "55% de la energia total (rango Minsa 45-65%); estado propuesto, pendiente de validacion nutricional"
-  },
-  {
-   "grupo_etario": "adulto_mujer_30_49",
-   "nutriente": "grasa",
-   "cantidad_diaria": 54.17,
-   "unidad": "g/dia",
-   "fuente": "25% de la energia total (rango Minsa 20-35%); estado propuesto, pendiente de validacion nutricional"
-  },
-  {
-   "grupo_etario": "adulto_mujer_30_49",
    "nutriente": "hierro",
    "cantidad_diaria": 29.4,
    "unidad": "mg/dia",
    "fuente": "Portal Alimentacion Saludable, CENAN-INS, Requerimientos Nutricionales por etapa de vida (vitaminas 2011, minerales 2014); hierro con biodisponibilidad moderada 10%; consultado 2026-12-25"
-  },
-  {
-   "grupo_etario": "adulto_mujer_30_49",
-   "nutriente": "kcal",
-   "cantidad_diaria": 1950.0,
-   "unidad": "kcal/dia",
-   "fuente": "Informe Tecnico Requerimiento de energia y nutrientes para la poblacion peruana, CENAN-INS 2013/2015, urbano, actividad fisica ligera"
-  },
-  {
-   "grupo_etario": "adulto_mujer_30_49",
-   "nutriente": "proteina",
-   "cantidad_diaria": 42.16,
-   "unidad": "g/dia",
-   "fuente": "FAO/WHO/UNU 2007 nivel seguro: 0.83 g/kg/d adultos (pesos de referencia 59.7/50.8 kg) y 0.95 g/kg/d ninos (24.2/19.1 kg)"
   },
   {
    "grupo_etario": "adulto_mujer_30_49",

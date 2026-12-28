@@ -13,7 +13,7 @@ Estado heredado de fase 1: Terraform escrito en `infra/` (sin init/plan/apply), 
 ## A. Despliegue controlado (solo con aprobacion del usuario)
 
 - [ ] 1. `terraform init` en `infra/` (descarga el proveedor AWS; no crea recursos).
-- [ ] 2. `terraform plan` y revision punto por punto con el usuario: nombre del bucket, IAM (acciones y recursos), retencion de logs, SNS, Budgets a 10 USD, 2 Lambdas con arquitectura arm64, 4 schedules cron 10:00/02:00 UTC. Las credenciales se cargan de `.env` (llaves `AWS_*`, vacias hasta que el usuario las llene) con `. .\scripts\cargar_env.ps1`; el loader rechaza ejecutar con llaves vacias y no usa nunca el archivo `~/.aws` placeholder.
+- [ ] 2. `terraform plan` y revision punto por punto con el usuario: nombre del bucket, IAM (acciones y recursos), retencion de logs, SNS, Budgets a 10 USD, 7 Lambdas con arquitectura arm64, 2 schedules cron 10:00/02:00 UTC y 20 parametros SSM. Las credenciales se cargan de `.env` (llaves `AWS_*`, vacias hasta que el usuario las llene) con `. .\scripts\cargar_env.ps1`; el loader rechaza ejecutar con llaves vacias y no usa nunca el archivo `~/.aws` placeholder.
 - [ ] 3. `apply` con visto bueno explicito del usuario.
 - [ ] 4. Verificacion de outputs: bucket Bronze, ARN de SNS, nombres de las funciones, raiz de Parameter Store.
 - [ ] 5. Confirmacion de la suscripcion SNS desde jhon.cruz.t@uni.pe (email de AWS que llega al aplicar). Solo el usuario.
@@ -35,7 +35,7 @@ Estado heredado de fase 1: Terraform escrito en `infra/` (sin init/plan/apply), 
 
 ## D. Activacion de la corrida de 7 dias
 
-- [ ] 15. Verificar los 4 schedules (2 horarios x 2 scrapers) y que apuntan a las funciones correctas.
+- [ ] 15. Verificar los 2 schedules (10:00 y 02:00 UTC) que invocan el pipeline de Step Functions y que apuntan a las funciones correctas.
 - [ ] 16. Dejar correr 7 dias completos con revision diaria: entrada en `docs/bitacora.md` por dia con: ejecuciones programadas vs ejecutadas, tasa de exito, bloqueos (429/403), latencia media, objetos escritos, mensajes SNS recibidos.
 - [ ] 17. Monitoreo manual del costo en Billing console cada 2 dias (sin dashboard custom, regla del plan). Solo el usuario (o reporte compartido).
 

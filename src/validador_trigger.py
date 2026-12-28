@@ -30,12 +30,17 @@ def revisar_persona(persona: dict) -> dict | None:
     for campo, (minimo, maximo) in RANGOS_PERSONA.items():
         if campo not in persona:
             return rechazo("invalido", f"persona sin {campo}")
+        crudo = persona[campo]
+        if isinstance(crudo, bool):
+            return rechazo("invalido", f"{campo} no numerico")
         try:
-            valor = float(persona[campo])
+            valor = float(crudo)
         except (TypeError, ValueError):
             return rechazo("invalido", f"{campo} no numerico")
         if valor != valor or valor in (float("inf"), float("-inf")):
             return rechazo("invalido", f"{campo} fuera de rango")
+        if campo == "edad" and not valor.is_integer():
+            return rechazo("invalido", "edad debe ser entero")
         if valor < minimo or valor > maximo:
             return rechazo("invalido",
                            f"{campo} fuera del rango plausible {minimo}-{maximo}")
@@ -43,6 +48,14 @@ def revisar_persona(persona: dict) -> dict | None:
         return rechazo("invalido", "sexo fuera de la lista permitida")
     if persona.get("actividad") not in ACTIVIDADES:
         return rechazo("invalido", "actividad fuera de la lista permitida")
+    for campo in ("embarazo", "lactancia"):
+        if campo in persona and not isinstance(persona[campo], bool):
+            return rechazo("invalido", f"{campo} debe ser booleano")
+    condiciones = persona.get("condiciones_medicas")
+    if condiciones is not None and (
+            not isinstance(condiciones, list)
+            or any(not isinstance(c, str) for c in condiciones)):
+        return rechazo("invalido", "condiciones_medicas debe ser lista")
     return None
 
 
@@ -131,6 +144,8 @@ def validar_metas(cuerpo: dict, objetivo: str, persona: dict,
             return "base fuera de la lista permitida"
         if base == "g_por_kg_peso" and nutriente != "proteina":
             return "base g_por_kg_peso solo aplica a proteina"
+        if isinstance(valor, bool):
+            return "valor de meta no numerico"
         try:
             valor = float(valor)
         except (TypeError, ValueError):
@@ -198,6 +213,8 @@ def validar(cuerpo: dict) -> dict:
 
     presupuesto = cuerpo.get("presupuesto_semanal")
     if presupuesto is not None:
+        if isinstance(presupuesto, bool):
+            return rechazo("invalido", "presupuesto no numerico")
         try:
             presupuesto = float(presupuesto)
         except (TypeError, ValueError):
@@ -210,6 +227,8 @@ def validar(cuerpo: dict) -> dict:
                        "objetivo de maximizacion requiere presupuesto")
 
     dias = cuerpo.get("dias", 7)
+    if isinstance(dias, bool):
+        return rechazo("invalido", "dias no numericos")
     try:
         dias = int(dias)
     except (TypeError, ValueError):

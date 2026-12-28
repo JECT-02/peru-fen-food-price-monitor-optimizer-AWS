@@ -8,7 +8,14 @@ from pathlib import Path
 import boto3
 from boto3.dynamodb.conditions import Key
 
-from src.cache_planes import FACTOR_BUCKET, bucket, clave_plan, item_cache
+from src.cache_planes import (
+    FACTOR_BUCKET,
+    bucket,
+    clave_plan,
+    expandir_alergia,
+    grupos_alergia,
+    item_cache,
+)
 from src.chat_intake import extraer_json, extraer_texto
 from src.guardrails import validar_nota_redaccion
 from src.quota import cargar_configuracion, contador_quota
@@ -50,7 +57,8 @@ def recetario_ambiente(config: dict) -> list:
     if bucket_recetario:
         cuerpo = boto3.client("s3").get_object(
             Bucket=bucket_recetario, Key="recetario.json")["Body"].read()
-        return json.loads(cuerpo)
+        datos = json.loads(cuerpo)
+        return datos["recetas"] if isinstance(datos, dict) else datos
     return cargar_recetario(resolver_ruta_datos("recetario.json"))
 
 
@@ -78,7 +86,8 @@ def construir_alimentos(dynamodb, tabla_nombre, catalogo: list, tabla=None) -> t
         tabla = dynamodb.Table(tabla_nombre)
     alimentos = []
     excluidos = []
-    fechas = []
+    edades = []
+    hoy = hoy_utc()
     for entrada in catalogo:
         respuesta = tabla.query(
             KeyConditionExpression="pk = :pk",
@@ -91,9 +100,6 @@ def construir_alimentos(dynamodb, tabla_nombre, catalogo: list, tabla=None) -> t
             excluidos.append((entrada["nombre"], "sin precio en DynamoDB"))
             continue
         precio_min = items[0].get("precio_min")
-        fecha_item = (items[0].get("fecha") or "")[:10]
-        if fecha_item:
-            fechas.append(fecha_item)
         if precio_min is None or float(precio_min) <= 0:
             excluidos.append((entrada["nombre"], "precio ausente o invalido"))
             continue
@@ -102,6 +108,11 @@ def construir_alimentos(dynamodb, tabla_nombre, catalogo: list, tabla=None) -> t
                          "hierro", "calcio", "vitamina_a", "vitamina_c")):
             excluidos.append((entrada["nombre"], "composicion incompleta"))
             continue
+        fecha_item = (items[0].get("fecha") or "")[:10]
+        edad_precio = None
+        if fecha_item:
+            edad_precio = (hoy - date.fromisoformat(fecha_item)).days
+            edades.append(edad_precio)
         alimentos.append({
             "id": entrada["id"],
             "nombre": entrada["nombre"],
@@ -112,10 +123,10 @@ def construir_alimentos(dynamodb, tabla_nombre, catalogo: list, tabla=None) -> t
             "M_gramos": float(entrada.get("porcion_maxima_g") or 3500.0),
             "nutrientes": {n: (float(v) if v is not None else None)
                            for n, v in entrada["nutrientes"].items()},
+            "fecha_precio": fecha_item or None,
+            "edad_precio": edad_precio,
         })
-    version = max(fechas) if fechas else None
-    edad = ((hoy_utc() - date.fromisoformat(version)).days
-            if version else None)
+    edad = max(edades) if edades else None
     return alimentos, excluidos, edad
 
 
@@ -126,13 +137,20 @@ def normalizar_texto(texto: str) -> str:
 
 
 def ids_excluidos(alimentos: list, alergias: tuple, exclusiones: tuple) -> tuple:
-    alergias_texto = [normalizar_texto(a) for a in alergias if normalizar_texto(a)]
+    alergias_texto = sorted({
+        termino for a in alergias for termino in expandir_alergia(a)
+    })
+    alergias_grupo = sorted({
+        termino for a in alergias for termino in grupos_alergia(a)
+    })
     exclusiones_texto = [normalizar_texto(e) for e in exclusiones
                          if normalizar_texto(e)]
     ids = set()
     for a in alimentos:
         nombre = normalizar_texto(a["nombre"])
         grupo = normalizar_texto(a["grupo"])
+        if any(t in nombre or t in grupo for t in alergias_grupo):
+            ids.add(a["id"])
         if any(t in nombre for t in alergias_texto):
             ids.add(a["id"])
         if any(t in nombre or t in grupo for t in exclusiones_texto):
@@ -305,6 +323,8 @@ def _ultimo_item(tabla, pk: str) -> dict | None:
 def listar_precios(dynamodb, tabla_nombre: str) -> dict:
     tabla = dynamodb.Table(tabla_nombre)
     catalogo = cargar_catalogo_alimentos()
+    config = cargar_configuracion()
+    umbral_salto = float(config.get("UMBRAL_ALERTA_SALTO", 0.30))
     precios = []
     for entrada in catalogo:
         alimento = entrada["nombre"]
@@ -312,13 +332,16 @@ def listar_precios(dynamodb, tabla_nombre: str) -> dict:
         if not item:
             continue
         fecha = (item.get("fecha") or "")[:10]
+        cambio_7d = _decimal(item.get("cambio_7d"))
         precios.append({
             "alimento": alimento,
             "grupo": entrada.get("grupo"),
             "precio_min": _decimal(item.get("precio_min")),
             "precio_max": _decimal(item.get("precio_max")),
             "precio_mediana": _decimal(item.get("precio_mediana")),
-            "cambio_7d": _decimal(item.get("cambio_7d")),
+            "cambio_7d": cambio_7d,
+            "alerta_salto": (
+                cambio_7d is not None and abs(cambio_7d) >= umbral_salto),
             "fecha": fecha,
             "fuente": item.get("fuente", ""),
         })
@@ -328,7 +351,6 @@ def listar_precios(dynamodb, tabla_nombre: str) -> dict:
     if version_datos:
         edad = (hoy_utc() - date.fromisoformat(version_datos)).days
     por_fuente = {}
-    config = cargar_configuracion()
     tiendas = [t.strip() for t in config.get("INGESTA_TIENDAS", "").split(",")
                if t.strip()]
     mercados = [m.strip() for m in config.get("SISAP_MERCADOS", "").split(",")
@@ -432,8 +454,9 @@ def plan(evento, contexto) -> dict:
         n: bucket(v, FACTOR_BUCKET)
         for n, v in revision["requerimientos"].items()}
     pisos, techos = derivar_pisos_y_techos(
-        requerimientos_dia_bucket, config, dias,
-        peso_kg=revision["persona"]["peso_kg"])
+        requerimientos_dia_bucket, config, dias)
+    pisos = {n: bucket(v, FACTOR_BUCKET) for n, v in pisos.items()}
+    techos = {n: bucket(v, FACTOR_BUCKET) for n, v in techos.items()}
     ranuras_catalogo = cargar_ranuras(
         resolver_ruta_datos("grupos_intercambio.json"))
     margen_abarrote = (float(config.get("MARGEN_ABARROTE", 0))
@@ -442,7 +465,7 @@ def plan(evento, contexto) -> dict:
         Key={"pk": "META#version", "fecha": "actual"}).get("Item", {})
     version_ingesta = (version_ingesta.get("version") or "")
     version_precios = (version_ingesta[:10] if version_ingesta
-                       else fecha_hoy)
+                       else "sin_ingesta")
     clave = clave_plan(
         requerimientos, revision["objetivo"], metas, presupuesto,
         alergias_total, version_precios, dias,
@@ -450,7 +473,7 @@ def plan(evento, contexto) -> dict:
         perfil="balanceado", pisos_minimos=pisos, techos=techos,
         version_ingesta=version_ingesta)
     cacheada = tabla.get_item(Key={"pk": f"CACHE#{clave}",
-                                   "fecha": fecha_hoy}).get("Item")
+                                   "fecha": "actual"}).get("Item")
     ahora = int(time.time())
     nota_hash = hashlib.sha256(
         nota_redaccion.strip().lower().encode()).hexdigest()[:12]
@@ -504,6 +527,7 @@ def plan(evento, contexto) -> dict:
     narrada = min(narrar_alternativa, len(alternativas) - 1)
     canasta = dict(alternativas[narrada])
     canasta["todas"] = alternativas
+    canasta["dias"] = dias
     canasta["alternativas"] = [
         a for i, a in enumerate(alternativas) if i != narrada
     ]
@@ -557,6 +581,7 @@ def renarrar_alternativa(config: dict, tabla, clave: str, cacheada: dict,
     if narrar_alternativa >= len(todas):
         return {"statusCode": 200, "body": cacheada["canasta"]}
     elegida = dict(todas[narrar_alternativa])
+    elegida["dias"] = plan_cacheado.get("dias", 7)
     recetas = filtrar_por_ingredientes(
         recetario_ambiente(config),
         elegida["alimentos"],
@@ -577,6 +602,7 @@ def renarrar_alternativa(config: dict, tabla, clave: str, cacheada: dict,
     plan_cacheado.update({
         "estado": elegida["estado"],
         "objetivo": elegida.get("objetivo"),
+        "dias": elegida.get("dias", plan_cacheado.get("dias", 7)),
         "costo_alimentos": elegida.get("costo_alimentos"),
         "costo_total": elegida.get("costo_total"),
         "alimentos": elegida["alimentos"],

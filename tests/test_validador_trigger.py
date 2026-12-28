@@ -206,6 +206,31 @@ class PruebasValidadorTrigger(unittest.TestCase):
         self.assertEqual(resultado["estado"], "invalido")
         self.assertIn("presupuesto no numerico", resultado["motivo"])
 
+    def test_persona_rechaza_booleanos_y_edad_decimal(self):
+        booleano = base_con(persona={
+            "edad": True, "sexo": "varon", "peso_kg": 70.0,
+            "estatura_cm": 170.0, "actividad": "moderado"})
+        self.assertEqual(validar(booleano)["estado"], "invalido")
+        decimal = base_con(persona={
+            "edad": 1.9, "sexo": "varon", "peso_kg": 70.0,
+            "estatura_cm": 170.0, "actividad": "moderado"})
+        self.assertEqual(validar(decimal)["estado"], "invalido")
+        embarazo_texto = base_con(persona={
+            "edad": 30, "sexo": "varon", "peso_kg": 70.0,
+            "estatura_cm": 170.0, "actividad": "moderado",
+            "embarazo": "si"})
+        self.assertEqual(validar(embarazo_texto)["estado"], "invalido")
+
+    def test_booleanos_en_metas_presupuesto_y_dias_rechazan(self):
+        meta_bool = base_con(metas=[{
+            "nutriente": "proteina", "operador": ">=", "valor": True}])
+        self.assertEqual(validar(meta_bool)["estado"], "invalido")
+        presupuesto_bool = base_con(
+            objetivo={"tipo": "max_proteina"}, presupuesto_semanal=True)
+        self.assertEqual(validar(presupuesto_bool)["estado"], "invalido")
+        dias_bool = base_con(dias=True)
+        self.assertEqual(validar(dias_bool)["estado"], "invalido")
+
     def test_objetivo_no_dict_rechaza(self):
         resultado = validar(base_con(objetivo="min_costo"))
         self.assertEqual(resultado["estado"], "invalido")
