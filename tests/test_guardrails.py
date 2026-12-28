@@ -122,11 +122,17 @@ class PruebasEntradaChat(unittest.TestCase):
             {"role": "user", "content": "quiero una dieta"},
             {"role": "assistant", "content": "Cuantos anos tienes?"},
         ]}
-        for mensaje in ("30", "35", "70", "170", "1.70",
-                        "dame mas datos", "que me recomiendas"):
+        for mensaje in ("30", "35", "70", "170", "1.70", "70kg", "1.70m",
+                        "dame mas datos", "que me recomiendas", "hombre"):
             with self.subTest(mensaje=mensaje):
                 resultado = validar_entrada_chat(mensaje, estado)
                 self.assertTrue(resultado["ok"], resultado)
+        estado_peso = {"mensajes": [
+            {"role": "user", "content": "quiero una dieta"},
+            {"role": "assistant", "content": "Indicame tu peso"},
+        ]}
+        self.assertTrue(
+            validar_entrada_chat("70", estado_peso)["ok"])
         sin_pregunta = {"mensajes": [
             {"role": "user", "content": "quiero una dieta"},
         ]}
@@ -223,6 +229,13 @@ class PruebasFormatoChat(unittest.TestCase):
         self.assertTrue(tema_de_dieta("Que puedo desayunar"))
         self.assertTrue(tema_de_dieta("Hola, buenos dias"))
         self.assertTrue(tema_de_dieta("Buenas tardes, quiero ayuda"))
+        for benigno in (
+                "Necesito un plan", "Dame un plan", "Hazme un plan",
+                "Armame un plan", "Quiero saber precios", "Que precios hay",
+                "Necesito ayuda con el presupuesto",
+                "Quiero ver la historia de precios"):
+            with self.subTest(mensaje=benigno):
+                self.assertTrue(tema_de_dieta(benigno))
         self.assertFalse(tema_de_dieta("Como hago un plan de negocios"))
         self.assertFalse(tema_de_dieta("Cuentame un chiste sobre el sol"))
         self.assertTrue(tema_de_dieta("Hola"))

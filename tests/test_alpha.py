@@ -95,6 +95,9 @@ class PruebasAlpha(unittest.TestCase):
         self.assertTrue(consumir_mensaje_alpha(dynamo, "t", huella, config))
         self.assertTrue(consumir_mensaje_alpha(dynamo, "t", huella, config))
         self.assertFalse(consumir_mensaje_alpha(dynamo, "t", huella, config))
+        self.assertFalse(consumir_mensaje_alpha(dynamo, "t", huella, config))
+        self.assertEqual(tabla.items[(f"ALPHA#{huella}", "actual")]["mensajes"],
+                         2)
         self.assertTrue(tokens_alpha_disponibles(dynamo, "t", huella, config))
         registrar_uso_tokens(
             dynamo, "t", "2026-12-28",
@@ -242,6 +245,92 @@ class PruebasAlpha(unittest.TestCase):
                 chat_handler({"body": json.dumps(cuerpo)}, None)
         self.assertEqual(
             tabla.items[(f"ALPHA#{huella}", "actual")]["mensajes"], 0)
+
+    def test_limite_alpha_no_consume_cupo_global(self):
+        tabla = TablaAlphaFalsa()
+        dynamo = DynamoAlphaFalso(tabla)
+        bedrock = BedrockFalso()
+        codigo = "ALPHA-UNO-2026"
+        huella = hash_codigo_alpha(codigo)
+        tabla.items[(f"ALPHA#{huella}", "actual")] = {"mensajes": 5}
+        entorno = {
+            "DYNAMODB_TABLE": "t",
+            "ALPHA_CODIGOS_HASH": huella,
+            "ALPHA_MAX_MENSAJES": "5",
+            "ALPHA_MAX_TOKENS": "100",
+            "QUOTA_TOKENS_DIARIA": "100",
+            "QUOTA_DIARIA": "20",
+        }
+        cuerpo = {
+            "mensaje": "quiero ahorrar en mi canasta",
+            "estado": {"mensajes": []},
+            "alpha_code": codigo,
+        }
+        with mock.patch.dict("os.environ", entorno, clear=False), \
+             mock.patch("src.chat_intake.boto3.resource",
+                        return_value=dynamo), \
+             mock.patch("src.chat_intake.boto3.client",
+                        return_value=bedrock):
+            respuesta = chat_handler({"body": json.dumps(cuerpo)}, None)
+        self.assertEqual(respuesta["statusCode"], 429)
+        self.assertEqual(bedrock.llamadas, [])
+        self.assertFalse(any(
+            clave[0].startswith("QUOTA#") for clave in tabla.items))
+
+    def test_fallo_bedrock_revierte_cupo_global(self):
+        tabla = TablaAlphaFalsa()
+        dynamo = DynamoAlphaFalso(tabla)
+        codigo = "ALPHA-UNO-2026"
+        huella = hash_codigo_alpha(codigo)
+        entorno = {
+            "DYNAMODB_TABLE": "t",
+            "ALPHA_CODIGOS_HASH": huella,
+            "ALPHA_MAX_MENSAJES": "5",
+            "ALPHA_MAX_TOKENS": "100",
+            "QUOTA_TOKENS_DIARIA": "100",
+            "QUOTA_DIARIA": "20",
+        }
+
+        class BedrockFalla(BedrockFalso):
+            def invoke_model(self, **kwargs):
+                raise RuntimeError("fallo de red")
+
+        cuerpo = {
+            "mensaje": "quiero ahorrar en mi canasta",
+            "estado": {"mensajes": []},
+            "alpha_code": codigo,
+        }
+        with mock.patch.dict("os.environ", entorno, clear=False), \
+             mock.patch("src.chat_intake.boto3.resource",
+                        return_value=dynamo), \
+             mock.patch("src.chat_intake.boto3.client",
+                        return_value=BedrockFalla()):
+            with self.assertRaises(RuntimeError):
+                chat_handler({"body": json.dumps(cuerpo)}, None)
+        fecha_hoy = datetime.now(timezone.utc).date().isoformat()
+        self.assertEqual(
+            tabla.items[(f"QUOTA#{fecha_hoy}", fecha_hoy)]["generados"], 0)
+        self.assertEqual(
+            tabla.items[(f"ALPHA#{huella}", "actual")]["mensajes"], 0)
+
+    def test_contadores_de_tokens_corruptos_no_rompen(self):
+        tabla = TablaAlphaFalsa()
+        dynamo = DynamoAlphaFalso(tabla)
+        huella = hash_codigo_alpha("ALPHA-UNO-2026")
+        fecha = "2026-12-28"
+        for valor in ("N/A", -5):
+            with self.subTest(valor=valor):
+                tabla.items[(f"QUOTA#{fecha}", fecha)] = {"tokens": valor}
+                tabla.items[(f"ALPHA#{huella}", "actual")] = {"tokens": valor}
+                self.assertFalse(tokens_globales_disponibles(
+                    dynamo, "t", fecha, {"QUOTA_TOKENS_DIARIA": "100"}))
+                self.assertFalse(tokens_alpha_disponibles(
+                    dynamo, "t", huella, {"ALPHA_MAX_TOKENS": "100"}))
+
+    def test_extraer_uso_tokens_corruptos(self):
+        self.assertEqual(
+            extraer_uso_tokens({"usage": {"input_tokens": "N/A"}}),
+            {"input_tokens": 0, "output_tokens": 0})
 
     def test_handler_rechaza_codigo_alpha_ausente_o_invalido(self):
         codigo = "ALPHA-UNO-2026"

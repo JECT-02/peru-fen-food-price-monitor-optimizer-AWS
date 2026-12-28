@@ -19,6 +19,8 @@ from src.quota import (
     contador_quota,
     devolver_mensaje_alpha,
     extraer_uso_tokens,
+    liberar_cuota_global,
+    mensajes_alpha_disponibles,
     registrar_uso_tokens,
     tokens_alpha_disponibles,
     tokens_globales_disponibles,
@@ -256,6 +258,10 @@ def handler(evento, contexto) -> dict:
             dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
         return {"statusCode": 429, "body": json.dumps(
             {"error": ALPHA_LIMITE_MENSAJE})}
+    if (huella_alpha and not mensajes_alpha_disponibles(
+            dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
+        return {"statusCode": 429, "body": json.dumps(
+            {"error": ALPHA_LIMITE_MENSAJE})}
     if not contador_quota(
             dynamodb, config["DYNAMODB_TABLE"], fecha_hoy,
             int(config.get("QUOTA_DIARIA", 200))):
@@ -263,6 +269,8 @@ def handler(evento, contexto) -> dict:
             {"error": "cupo diario agotado"})}
     if (huella_alpha and not consumir_mensaje_alpha(
             dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
+        liberar_cuota_global(
+            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy)
         return {"statusCode": 429, "body": json.dumps(
             {"error": ALPHA_LIMITE_MENSAJE})}
     bloque_usuario = ("<mensaje_usuario>"
@@ -292,6 +300,8 @@ def handler(evento, contexto) -> dict:
         if huella_alpha:
             devolver_mensaje_alpha(
                 dynamodb, config["DYNAMODB_TABLE"], huella_alpha)
+        liberar_cuota_global(
+            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy)
         raise
     if isinstance(resultado_modelo, tuple):
         texto, uso = resultado_modelo

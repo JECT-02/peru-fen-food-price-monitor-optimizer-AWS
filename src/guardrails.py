@@ -39,6 +39,7 @@ TEMAS_DIETA = (
     "nutrientes", "hierro", "calcio", "vitamina", "vitaminas", "carbohidrato",
     "carbohidratos", "grasa", "grasas", "ingrediente", "ingredientes",
     "alergia", "alergias", "alergico", "musculo", "ahorrar",
+    "precio", "precios", "presupuesto",
 )
 
 TEMAS_CONTEXTO = (
@@ -55,6 +56,8 @@ FRASES_DIETA = (
     r"\bmi\s+peso\b",
     r"^hola[,!\s]+(quiero|necesito|dame|arma|armar|haz)\s+(mi\s+|un\s+)?plan\b",
     r"^quiero\s+(mi\s+|un\s+)?plan(?:\s+(semanal|alimentario|de\s+alimentacion|de\s+comidas|de\s+dieta))?$",
+    r"^(necesito|dame|hazme|armame|arma|haz|quiero)\s+(mi\s+|un\s+)?plan"
+    r"(?:\s+(semanal|alimentario|de\s+alimentacion|de\s+comidas|de\s+dieta|de\s+\d+\s+dias))?$",
     r"\b(masa\s+muscular|ganar\s+masa|bajar\s+grasa|perder\s+grasa)\b",
     r"^(hola|buenas(?:\s+(?:tardes|noches))?|buenos\s+dias)[,!\s]+(quiero|necesito)\s+ayuda\b",
 )
@@ -65,15 +68,15 @@ TEMAS_SEGUIMIENTO = (
     "sedentario", "ligero", "moderado", "alto", "alergia", "alergias",
     "alergico", "exclusion", "exclusiones", "presupuesto", "soles", "semana",
     "semanal", "dias", "objetivo", "ahorrar", "musculo", "masa", "varon",
-    "mujer", "ninguna", "ninguno", "continuar", "siguiente", "confirmo",
-    "acepto",
+    "mujer", "hombre", "ninguna", "ninguno", "continuar", "siguiente",
+    "confirmo", "acepto",
 )
 
 TEMAS_DATOS_ASISTENTE = (
     "edad", "anos", "anios", "peso", "kg", "kilos", "estatura", "cm",
     "centimetros", "metros", "mides", "actividad", "presupuesto", "soles",
     "semana", "dias", "objetivo", "alergia", "alergias", "sexo", "varon",
-    "mujer", "exclusiones",
+    "mujer", "hombre", "exclusiones",
 )
 
 FRASES_SEGUIMIENTO = (
@@ -87,7 +90,10 @@ AFIRMACION_CORTA = re.compile(
     r"^(si|no|ok|listo|claro|entendido|continuar|siguiente|confirmo|acepto|"
     r"ninguna|ninguno|de\s+acuerdo)[\s!.,]*$", re.IGNORECASE)
 
-RESPUESTA_NUMERICA = re.compile(r"^(?=.*\d)[\d\s.,/;]+$")
+RESPUESTA_NUMERICA = re.compile(
+    r"^(?=.*\d)[\d\s.,/;]+"
+    r"(?:anos|anios|kg|kilos|gramos|g|cm|centimetros|metros|m|soles|dias)?"
+    r"[\s!?.,]*$")
 
 SALUDO_INICIAL = re.compile(
     r"^(?:(?:hola|buenas(?:\s+(?:tardes|noches))?|buenos\s+dias|gracias|"
@@ -177,7 +183,9 @@ def _ultimo_asistente_pide_datos(mensajes: list) -> bool:
         if not texto:
             return False
         pregunta = "?" in texto or bool(re.search(
-            r"\b(dime|indica|cuentame|senala|necesito)\b", texto))
+            r"\b(dime|decime|indica(?:me)?|cuentame|contame|senala(?:me)?|"
+            r"necesito|dame|cual|cuales|cuanto|cuanta|cuantos|cuantas)\b",
+            texto))
         dato = any(_contiene_termino(texto, termino)
                    for termino in TEMAS_DATOS_ASISTENTE)
         return pregunta and dato
