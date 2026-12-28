@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 export type MensajeChat = {
   role: "user" | "assistant";
@@ -79,6 +79,14 @@ export default function Chat({
   const [texto, setTexto] = useState("");
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
   const [procesando, setProcesando] = useState(false);
+  const listaMensajesRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const lista = listaMensajesRef.current;
+    if (lista) {
+      lista.scrollTop = lista.scrollHeight;
+    }
+  }, [mensajes, enviando]);
   const ocupado = enviando || procesando;
   const limiteAlcanzado =
     turnos >= MAX_TURNOS_CHAT || mensajes.length >= MAX_MENSAJES_ESTADO;
@@ -122,6 +130,7 @@ export default function Chat({
       </div>
 
       <div
+        ref={listaMensajesRef}
         className="chat-mensajes"
         role="log"
         aria-live="polite"
