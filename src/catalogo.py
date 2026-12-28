@@ -1,6 +1,6 @@
 import os
 
-NOMBRES_TIENDAS = ("plazavea", "wong", "metro", "vivanda")
+NOMBRES_TIENDAS = ("plazavea", "wong", "metro")
 
 
 def requerir_variable(nombre: str) -> str:

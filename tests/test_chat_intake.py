@@ -260,6 +260,47 @@ class PruebasGuardrailChat(unittest.TestCase):
         cuerpo = json.loads(respuesta["body"])
         self.assertEqual(cuerpo["respuesta"], "Uno. Dos. Tres.")
 
+    def test_cuerpo_invalido_devuelve_400(self):
+        for cuerpo in ("{", "[]", '"texto"', None):
+            with self.subTest(cuerpo=cuerpo):
+                resultado = handler({"body": cuerpo}, None)
+                self.assertEqual(resultado["statusCode"], 400)
+
+    def test_mensaje_fuera_de_alcance_no_llama_al_modelo(self):
+        with mock.patch("src.chat_intake.boto3.client") as cliente, \
+             mock.patch("src.chat_intake.boto3.resource") as recurso:
+            resultado = handler(
+                evento_con("estoy embarazada y quiero una dieta"), None)
+        cuerpo = json.loads(resultado["body"])
+        self.assertIn("No apta", cuerpo["respuesta"])
+        cliente.assert_not_called()
+        recurso.assert_not_called()
+
+    def test_trigger_invalido_reemplaza_mensaje_por_pedido_de_datos(self):
+        invalido = {**TRIGGER_VALIDO, "dias": 99}
+        respuesta_modelo = {"choices": [{"message": {"content": json.dumps(
+            {"mensaje": "Listo, tu plan va.", "trigger": invalido})}}]}
+        respuesta = invocar_chat(respuesta_modelo)
+        cuerpo = json.loads(respuesta["body"])
+        self.assertIn("Necesito completar datos validos",
+                      cuerpo["respuesta"])
+        self.assertIsNone(cuerpo["trigger"])
+
+    def test_guardrail_intervenido_registra_evento(self):
+        import io
+        from contextlib import redirect_stdout
+
+        cliente = ClienteGuardrailFalso(
+            {"amazon-bedrock-guardrailAction": "INTERVENED"})
+        salida = io.StringIO()
+        with mock.patch("src.chat_intake.boto3.client", return_value=cliente), \
+             redirect_stdout(salida):
+            self.assertIsNone(invocar_modelo(
+                {"BEDROCK_MODEL_ID": "deepseek.v3.2",
+                 "GUARDRAIL_ID": "gr", "GUARDRAIL_VERSION": "1"}, []))
+        self.assertIn("guardrail_rechazo", salida.getvalue())
+        self.assertIn("bedrock_intervencion", salida.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

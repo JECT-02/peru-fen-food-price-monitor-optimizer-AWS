@@ -195,9 +195,19 @@ function validarCampos(campos: Campos): ResultadoValidacion {
   if (!Number.isFinite(estatura) || estatura < 60 || estatura > 230) {
     errores.estatura_cm = "Ingresa una estatura entre 60 y 230 cm.";
   }
-  const presupuesto = Number(campos.presupuesto);
-  if (!Number.isFinite(presupuesto) || presupuesto <= 0) {
-    errores.presupuesto = "Ingresa un presupuesto semanal mayor a 0.";
+  const presupuestoTexto = campos.presupuesto.trim();
+  const objetivoAdmiteSinPresupuesto =
+    campos.objetivo === "min_costo" ||
+    campos.objetivo === "min_carbohidrato" ||
+    campos.objetivo === "min_grasa";
+  let presupuesto: number | null = null;
+  if (presupuestoTexto.length > 0) {
+    presupuesto = Number(presupuestoTexto);
+    if (!Number.isFinite(presupuesto) || presupuesto <= 0) {
+      errores.presupuesto = "Ingresa un presupuesto semanal mayor a 0.";
+    }
+  } else if (!objetivoAdmiteSinPresupuesto) {
+    errores.presupuesto = "Este objetivo requiere un presupuesto mayor a 0.";
   }
 
   const info = OBJETIVOS_FORMULARIO.find(
@@ -263,7 +273,7 @@ function validarCampos(campos: Campos): ResultadoValidacion {
       },
       objetivo: { tipo: campos.objetivo },
       ...(metas.length > 0 ? { metas } : {}),
-      presupuesto_semanal: Number(campos.presupuesto),
+      presupuesto_semanal: presupuesto,
       alergias: separarLista(campos.alergias),
       exclusiones: separarLista(campos.exclusiones),
       dias: 7,

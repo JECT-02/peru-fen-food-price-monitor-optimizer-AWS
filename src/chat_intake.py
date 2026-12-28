@@ -128,6 +128,9 @@ def invocar_modelo(config: dict, mensajes: list) -> str | None:
     respuesta = cliente.invoke_model(**parametros)
     crudo = json.loads(respuesta["body"].read())
     if crudo.get("amazon-bedrock-guardrailAction") == "INTERVENED":
+        print(json.dumps({"evento": "guardrail_rechazo",
+                          "motivo": "bedrock_intervencion",
+                          "rol": "chat"}))
         return None
     return extraer_texto(crudo)
 
@@ -146,17 +149,32 @@ def estado_conservado(estado) -> dict:
     return {"mensajes": limpios[-MAX_MENSAJES_EN_ESTADO:]}
 
 
+def leer_cuerpo(evento) -> dict | None:
+    texto = evento.get("body")
+    if not isinstance(texto, str) or not texto.strip():
+        return None
+    try:
+        cuerpo = json.loads(texto)
+    except (TypeError, ValueError):
+        return None
+    return cuerpo if isinstance(cuerpo, dict) else None
+
+
 def handler(evento, contexto) -> dict:
+    cuerpo = leer_cuerpo(evento)
+    if cuerpo is None:
+        return {"statusCode": 400, "body": json.dumps(
+            {"estado": "invalido", "motivo": "cuerpo invalido"})}
     config = cargar_configuracion()
-    cuerpo = json.loads(evento.get("body") or "{}")
     estado = cuerpo.get("estado") or {}
     revision_entrada = validar_entrada_chat(cuerpo.get("mensaje"), estado)
     if not revision_entrada["ok"]:
         print(json.dumps({"evento": "guardrail_rechazo",
                           "motivo": revision_entrada["motivo"]}))
         respuesta_fija = (
-            MENSAJE_FUERA_DE_ALCANCE if revision_entrada["motivo"]
-            == "fuera_de_tema"
+            MENSAJE_FUERA_DE_ALCANCE
+            if revision_entrada["motivo"] in ("fuera_de_tema",
+                                              "fuera_de_alcance")
             else "Puedo ayudarte solo con tu plan de alimentacion. "
                  "Cuentame tu edad, peso, estatura, actividad, objetivo y "
                  "presupuesto semanal.")
@@ -219,6 +237,12 @@ def handler(evento, contexto) -> dict:
             }
         else:
             trigger_entregable = None
+            if resultado["estado"] == "declinado":
+                respuesta = resultado.get("motivo") or MENSAJE_FUERA_DE_ALCANCE
+            else:
+                respuesta = (
+                    "Necesito completar datos validos para armar tu plan. "
+                    "Revisa lo que indicaste e intenta de nuevo.")
     if not validar_formato_chat(respuesta):
         respuesta = recortar_respuesta_chat(respuesta)
     if not validar_salida_mensaje(respuesta):

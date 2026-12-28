@@ -1,44 +1,86 @@
-INSERT INTO gold_metricas_diarias
-SELECT
-    g.canonical_food_id,
-    g.fecha,
-    g.precio_min,
-    g.precio_max,
-    g.precio_mediana,
-    g.fuente,
-    CAST(g.precio_min / NULLIF(lag(g.precio_min, 7) OVER (PARTITION BY g.canonical_food_id ORDER BY g.fecha), 0) - 1 AS decimal(8,4)) AS cambio_7d,
-    CAST(g.precio_min / NULLIF(lag(g.precio_min, 30) OVER (PARTITION BY g.canonical_food_id ORDER BY g.fecha), 0) - 1 AS decimal(8,4)) AS cambio_30d,
-    CAST(var_samp(g.precio_min) OVER (PARTITION BY g.canonical_food_id ORDER BY g.fecha ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS decimal(12,6)) AS varianza_movil,
-    CAST(g.precio_min / avg(g.precio_min) OVER (PARTITION BY g.canonical_food_id ORDER BY g.fecha ROWS BETWEEN 7 PRECEDING AND 1 PRECEDING) * 100 AS decimal(10,4)) AS indice_semanal,
-    CAST((g.precio_min * f.factor_margen) / NULLIF(m.mayorista_min * f.factor_presentacion, 0) - 1 AS decimal(8,4)) AS brecha_mayorista_min
-FROM (
+MERGE INTO gold_metricas_diarias t
+USING (
+    WITH base AS (
+        SELECT
+            canonical_food_id,
+            date(fecha_ingesta) AS fecha,
+            min(precio_por_kg) AS precio_min,
+            max(precio_por_kg) AS precio_max,
+            approx_percentile(precio_por_kg, 0.5) AS precio_mediana,
+            min_by(tienda, precio_por_kg) AS fuente
+        FROM silver_precios
+        WHERE disponible = true
+          AND precio_por_kg IS NOT NULL
+        GROUP BY canonical_food_id, date(fecha_ingesta)
+    ),
+    mayorista AS (
+        SELECT
+            mp.canonical_food_id,
+            s.fecha_dato,
+            min(s.precio_min) AS mayorista_min
+        FROM silver_mayorista s
+        JOIN gold_mapeo_mayorista mp
+          ON lower(s.producto_sisap) = lower(mp.producto_sisap)
+         AND lower(s.variedad) = lower(mp.variedad)
+        GROUP BY mp.canonical_food_id, s.fecha_dato
+    ),
+    ventanas AS (
+        SELECT
+            a.canonical_food_id,
+            a.fecha,
+            var_samp(CASE WHEN b.fecha >= date_add('day', -6, a.fecha)
+                          THEN b.precio_min END) AS varianza_movil,
+            avg(CASE WHEN b.fecha < a.fecha
+                     THEN b.precio_min END) AS promedio_previo
+        FROM base a
+        JOIN base b
+          ON b.canonical_food_id = a.canonical_food_id
+         AND b.fecha BETWEEN date_add('day', -7, a.fecha) AND a.fecha
+        GROUP BY a.canonical_food_id, a.fecha
+    )
     SELECT
-        canonical_food_id,
-        date(fecha_ingesta) AS fecha,
-        min(precio_por_kg) AS precio_min,
-        max(precio_por_kg) AS precio_max,
-        approx_percentile(precio_por_kg, 0.5) AS precio_mediana,
-        min_by(tienda, precio_por_kg) AS fuente
-    FROM silver_precios
-    WHERE disponible = true
-      AND precio_por_kg IS NOT NULL
-    GROUP BY canonical_food_id, date(fecha_ingesta)
-) g
-LEFT JOIN (
-    SELECT
-        mp.canonical_food_id,
-        s.fecha_dato,
-        min(s.precio_min) AS mayorista_min
-    FROM silver_mayorista s
-    JOIN gold_mapeo_mayorista mp
-      ON lower(s.producto_sisap) = lower(mp.producto_sisap)
-     AND lower(s.variedad) = lower(mp.variedad)
-    GROUP BY mp.canonical_food_id, s.fecha_dato
-) m
-  ON g.canonical_food_id = m.canonical_food_id
- AND g.fecha = m.fecha_dato
-CROSS JOIN (
-    SELECT
-        CAST(1.0 AS double) AS factor_presentacion,
-        CAST(1.0 AS double) AS factor_margen
-) f;
+        g.canonical_food_id,
+        g.fecha,
+        g.precio_min,
+        g.precio_max,
+        g.precio_mediana,
+        g.fuente,
+        CAST(g.precio_min / NULLIF(p7.precio_min, 0) - 1 AS decimal(8,4)) AS cambio_7d,
+        CAST(g.precio_min / NULLIF(p30.precio_min, 0) - 1 AS decimal(8,4)) AS cambio_30d,
+        CAST(v.varianza_movil AS decimal(12,6)) AS varianza_movil,
+        CAST(g.precio_min / NULLIF(v.promedio_previo, 0) * 100 AS decimal(10,4)) AS indice_semanal,
+        CAST((g.precio_min * ${factor_margen}) / NULLIF(m.mayorista_min * ${factor_presentacion}, 0) - 1 AS decimal(8,4)) AS brecha_mayorista_min
+    FROM base g
+    LEFT JOIN base p7
+      ON p7.canonical_food_id = g.canonical_food_id
+     AND p7.fecha = date_add('day', -7, g.fecha)
+    LEFT JOIN base p30
+      ON p30.canonical_food_id = g.canonical_food_id
+     AND p30.fecha = date_add('day', -30, g.fecha)
+    LEFT JOIN ventanas v
+      ON v.canonical_food_id = g.canonical_food_id
+     AND v.fecha = g.fecha
+    LEFT JOIN mayorista m
+      ON m.canonical_food_id = g.canonical_food_id
+     AND m.fecha_dato = g.fecha
+) s
+ON t.canonical_food_id = s.canonical_food_id
+   AND t.fecha = s.fecha
+WHEN MATCHED THEN UPDATE SET
+    precio_min = s.precio_min,
+    precio_max = s.precio_max,
+    precio_mediana = s.precio_mediana,
+    fuente = s.fuente,
+    cambio_7d = s.cambio_7d,
+    cambio_30d = s.cambio_30d,
+    varianza_movil = s.varianza_movil,
+    indice_semanal = s.indice_semanal,
+    brecha_mayorista_min = s.brecha_mayorista_min
+WHEN NOT MATCHED THEN INSERT (
+    canonical_food_id, fecha, precio_min, precio_max, precio_mediana, fuente,
+    cambio_7d, cambio_30d, varianza_movil, indice_semanal, brecha_mayorista_min
+) VALUES (
+    s.canonical_food_id, s.fecha, s.precio_min, s.precio_max, s.precio_mediana,
+    s.fuente, s.cambio_7d, s.cambio_30d, s.varianza_movil, s.indice_semanal,
+    s.brecha_mayorista_min
+);

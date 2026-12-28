@@ -115,6 +115,23 @@ class PruebasApiPlanes(unittest.TestCase):
                       "grupo": "Cereales y derivados"}]
         self.assertEqual(ids_excluidos(alimentos, ("man",), ("gluten",)), ())
 
+    def test_ids_excluidos_normaliza_tildes_y_mayusculas(self):
+        alimentos = [
+            {"id": 1, "nombre": "Platano", "grupo": "Frutas"},
+            {"id": 2, "nombre": "Azucar comercial", "grupo": "Azucares"},
+            {"id": 3, "nombre": "Higado de pollo", "grupo": "Carnes y pescados"},
+        ]
+        self.assertEqual(
+            ids_excluidos(alimentos, ("Plátano",), ("AZÚCAR",)), (1, 2))
+        self.assertEqual(ids_excluidos(alimentos, (), ("hígado",)), (3,))
+
+    def test_techos_incluyen_tope_de_seguridad_de_proteina(self):
+        config = {**CONFIG, "proteina_basal_g_por_kg": 0.8,
+                  "proteina_meta_g_por_kg_max": 2.2}
+        _, techos = derivar_pisos_y_techos(
+            {"kcal": 2000.0, "proteina": 56.0}, config, 7, peso_kg=70.0)
+        self.assertAlmostEqual(techos["proteina"], 70.0 * 2.2 * 7)
+
     def test_construir_alimentos_desde_precio_min(self):
         items = [{"pk": "PRICE#Arroz grano blanco", "precio_min": "4.50",
                   "fecha": "2026-12-21"}]
@@ -220,6 +237,23 @@ class PruebasApiPlanes(unittest.TestCase):
         tabla.get_item.assert_not_called()
         tabla.put_item.assert_not_called()
 
+    def test_plan_rechaza_cuerpo_json_invalido_o_no_objeto(self):
+        for cuerpo in ("{", "[]", '"texto"', None):
+            with self.subTest(cuerpo=cuerpo):
+                evento = {"routeKey": "POST /planes", "body": cuerpo}
+                respuesta = plan(evento, None)
+                self.assertEqual(respuesta["statusCode"], 400)
+                self.assertEqual(
+                    json.loads(respuesta["body"])["estado"], "invalido")
+
+    def test_canasta_sin_ranuras_reporta_infacible(self):
+        canasta = api.canasta_sin_ranuras(
+            ["tuberculos"], {"objetivo": "min_costo", "metas": {}},
+            100.0, 5.0, 0)
+        self.assertEqual(canasta["estado"], "infactible")
+        self.assertIn("tuberculos", canasta["mensaje"])
+        self.assertEqual(canasta["conflicto"]["ranuras"], ["tuberculos"])
+
     def test_plan_solo_revision_rechaza_datos_invalidos(self):
         cuerpo = {
             "persona": {"edad": 30, "sexo": "varon", "peso_kg": 70.0,
@@ -321,6 +355,133 @@ class PruebasPlanCompleto(unittest.TestCase):
         llamada = resolver.call_args
         self.assertEqual(llamada.kwargs["presupuesto"],
                          bucket(200.0, FACTOR_BUCKET))
+
+    def test_presupuesto_cero_no_se_confunde_con_sin_presupuesto(self):
+        base = {"kcal": 17549.7, "proteina": 392.0}
+        argumentos = dict(objetivo="min_costo", metas={}, alergias=(),
+                          version_precios="2026-12-27", dias=7)
+        con_cero = clave_plan(base, presupuesto=0.0, **argumentos)
+        sin_presupuesto = clave_plan(base, presupuesto=None, **argumentos)
+        self.assertNotEqual(con_cero, sin_presupuesto)
+
+    def test_plan_combina_seguridad_con_configuracion_de_entorno(self):
+        dynamo = DynamoFalsoPlan()
+        alternativa = {
+            "estado": "optimo", "objetivo": "min_costo",
+            "costo_alimentos": 10.0, "costo_total": 12.0,
+            "alimentos": [ALIMENTO_PLAN], "nutrientes": {"kcal": 14000.0},
+            "margen_abarrote": 2.0,
+        }
+        evento = {"body": json.dumps(TRIGGER_PLAN)}
+        with mock.patch("src.api_planes.cargar_configuracion",
+                        return_value={"DYNAMODB_TABLE": "t"}), \
+             mock.patch("src.api_planes.boto3.resource",
+                        return_value=dynamo), \
+             mock.patch("src.api_planes.contador_quota", return_value=True), \
+             mock.patch("src.api_planes.construir_alimentos",
+                        return_value=([ALIMENTO_PLAN], [], 0)), \
+             mock.patch("src.api_planes.cargar_ranuras", return_value={}), \
+             mock.patch("src.api_planes.ranuras_del_catalogo",
+                        return_value=({}, [])), \
+             mock.patch("src.api_planes.resolver_alternativas",
+                        return_value=[alternativa]), \
+             mock.patch("src.api_planes.recetario_ambiente", return_value=[]), \
+             mock.patch("src.api_planes.filtrar_por_ingredientes",
+                        return_value=[]), \
+             mock.patch("src.api_planes.redactar_menu",
+                        return_value={"dias": []}):
+            respuesta = api.plan(evento, None)
+        self.assertEqual(respuesta["statusCode"], 200)
+
+    def test_plan_pasa_presupuesto_cero_al_solver(self):
+        dynamo = DynamoFalsoPlan()
+        alternativa = {
+            "estado": "optimo_sin_presupuesto", "objetivo": "min_costo",
+            "costo_alimentos": 10.0, "costo_total": 12.0,
+            "alimentos": [ALIMENTO_PLAN], "nutrientes": {"kcal": 14000.0},
+            "margen_abarrote": 2.0,
+        }
+        evento = {"body": json.dumps({**TRIGGER_PLAN,
+                                      "presupuesto_semanal": 0})}
+        with mock.patch("src.api_planes.cargar_configuracion",
+                        return_value=CONFIG_PLAN), \
+             mock.patch("src.api_planes.boto3.resource",
+                        return_value=dynamo), \
+             mock.patch("src.api_planes.contador_quota", return_value=True), \
+             mock.patch("src.api_planes.construir_alimentos",
+                        return_value=([ALIMENTO_PLAN], [], 0)), \
+             mock.patch("src.api_planes.cargar_ranuras", return_value={}), \
+             mock.patch("src.api_planes.ranuras_del_catalogo",
+                        return_value=({}, [])), \
+             mock.patch("src.api_planes.resolver_alternativas",
+                        return_value=[alternativa]) as resolver, \
+             mock.patch("src.api_planes.recetario_ambiente", return_value=[]), \
+             mock.patch("src.api_planes.filtrar_por_ingredientes",
+                        return_value=[]), \
+             mock.patch("src.api_planes.redactar_menu",
+                        return_value={"dias": []}):
+            api.plan(evento, None)
+        self.assertEqual(resolver.call_args.kwargs["presupuesto"], 0.0)
+
+    def test_clave_de_cache_usa_version_precios_del_servidor(self):
+        class TablaVersion(TablaFalsaPlan):
+            def get_item(self, Key):
+                if Key["pk"] == "META#version":
+                    return {"Item": {"version": "2026-12-01T10:00:00+00:00"}}
+                return {}
+
+        dynamo = DynamoFalsoPlan()
+        dynamo.tabla = TablaVersion()
+        alternativa = {
+            "estado": "optimo", "objetivo": "min_costo",
+            "costo_alimentos": 10.0, "costo_total": 12.0,
+            "alimentos": [ALIMENTO_PLAN], "nutrientes": {"kcal": 14000.0},
+            "margen_abarrote": 2.0,
+        }
+        evento = {"body": json.dumps({**TRIGGER_PLAN,
+                                      "version_precios": "1999-01-01"})}
+        with mock.patch("src.api_planes.cargar_configuracion",
+                        return_value=CONFIG_PLAN), \
+             mock.patch("src.api_planes.boto3.resource",
+                        return_value=dynamo), \
+             mock.patch("src.api_planes.contador_quota", return_value=True), \
+             mock.patch("src.api_planes.construir_alimentos",
+                        return_value=([ALIMENTO_PLAN], [], 0)), \
+             mock.patch("src.api_planes.cargar_ranuras", return_value={}), \
+             mock.patch("src.api_planes.ranuras_del_catalogo",
+                        return_value=({}, [])), \
+             mock.patch("src.api_planes.resolver_alternativas",
+                        return_value=[alternativa]), \
+             mock.patch("src.api_planes.clave_plan") as clave, \
+             mock.patch("src.api_planes.recetario_ambiente", return_value=[]), \
+             mock.patch("src.api_planes.filtrar_por_ingredientes",
+                        return_value=[]), \
+             mock.patch("src.api_planes.redactar_menu",
+                        return_value={"dias": []}):
+            clave.return_value = "clave"
+            api.plan(evento, None)
+        self.assertEqual(clave.call_args.args[5], "2026-12-01")
+
+    def test_log_de_intervencion_bedrock_en_narrativa(self):
+        import io
+        from contextlib import redirect_stdout
+
+        class Cuerpo:
+            def read(self):
+                return json.dumps(
+                    {"amazon-bedrock-guardrailAction": "INTERVENED"}).encode()
+
+        class Cliente:
+            def invoke_model(self, **kwargs):
+                return {"body": Cuerpo()}
+
+        salida = io.StringIO()
+        with patch("src.api_planes.boto3.client", return_value=Cliente()), \
+             redirect_stdout(salida):
+            self.assertIsNone(api.llamar_bedrock(
+                {"BEDROCK_MODEL_ID": "deepseek.v3.2",
+                 "GUARDRAIL_ID": "gr", "GUARDRAIL_VERSION": "1"}, []))
+        self.assertIn("guardrail_rechazo", salida.getvalue())
 
     def test_clave_de_cache_agrupa_mismo_bucket_y_tildes(self):
         base = {"kcal": 17549.7, "proteina": 392.0}

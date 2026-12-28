@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 
 import Alternativas from "../../components/Alternativas";
@@ -153,7 +153,6 @@ export default function Planificador() {
   const [plan, setPlan] = useState<PlanCanasta | null>(null);
   const [triggerPlan, setTriggerPlan] = useState<Trigger | null>(null);
   const [notaPlan, setNotaPlan] = useState("");
-  const [versionPrecios, setVersionPrecios] = useState<string | null>(null);
   const [enviandoPlan, setEnviandoPlan] = useState(false);
   const [errorPlan, setErrorPlan] = useState<string | null>(null);
   const [errorResultado, setErrorResultado] = useState<string | null>(null);
@@ -162,26 +161,6 @@ export default function Planificador() {
     null
   );
   const [reintentandoNarrativa, setReintentandoNarrativa] = useState(false);
-
-  useEffect(() => {
-    let activo = true;
-    fetch(`${API}/precios`)
-      .then(async (respuesta) => {
-        if (!respuesta.ok) {
-          return null;
-        }
-        return (await respuesta.json()) as { version_datos?: string | null };
-      })
-      .then((datos) => {
-        if (activo && datos?.version_datos) {
-          setVersionPrecios(datos.version_datos);
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      activo = false;
-    };
-  }, []);
 
   const revisarTrigger = useCallback(async (trigger: Trigger) => {
     setRevisando(true);
@@ -211,37 +190,15 @@ export default function Planificador() {
     }
   }, []);
 
-  const resolverVersionPrecios = useCallback(async (): Promise<string | null> => {
-    if (versionPrecios) {
-      return versionPrecios;
-    }
-    try {
-      const respuesta = await fetch(`${API}/precios`);
-      if (!respuesta.ok) {
-        return null;
-      }
-      const datos = (await respuesta.json()) as { version_datos?: string | null };
-      const version = datos.version_datos ?? null;
-      if (version) {
-        setVersionPrecios(version);
-      }
-      return version;
-    } catch {
-      return null;
-    }
-  }, [versionPrecios]);
-
   const solicitarPlan = useCallback(
     async (
       trigger: Trigger,
       extras: Record<string, unknown>
     ): Promise<ResultadoSolicitud> => {
       try {
-        const version = await resolverVersionPrecios();
         const cuerpo: Record<string, unknown> = {
           ...trigger,
           ...extras,
-          ...(version ? { version_precios: version } : {}),
         };
         const respuesta = await fetch(`${API}/planes`, {
           method: "POST",
@@ -284,7 +241,7 @@ export default function Planificador() {
         };
       }
     },
-    [resolverVersionPrecios]
+    []
   );
 
   const enviarMensaje = useCallback(

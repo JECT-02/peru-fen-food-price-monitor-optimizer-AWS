@@ -40,6 +40,21 @@ class PruebasObjetivos(unittest.TestCase):
                            minimo["nutrientes"]["proteina"])
         self.assertLessEqual(maximo["costo_alimentos"], 300.0)
 
+    def test_max_proteina_respeta_techo_de_seguridad_configurado(self):
+        solucion = resolver(
+            ALIMENTOS, REQUERIMIENTO, "balanceado", margen_abarrote=5.0,
+            grupos_proteina=GRUPOS_PROTEINA, grupos_verdura=GRUPOS_VERDURA,
+            objetivo="max_proteina",
+            metas={"proteina": (">=", REQUERIMIENTO["proteina"])},
+            pisos_minimos=PISOS,
+            techos={**TECHOS, "proteina": 450.0},
+            presupuesto=300.0)
+        self.assertEqual(solucion["estado"], "optimo")
+        self.assertAlmostEqual(solucion["nutrientes"]["proteina"], 450.0,
+                               places=1)
+        self.assertGreater(solucion["nutrientes"]["proteina"],
+                           1.1 * REQUERIMIENTO["proteina"])
+
     def test_max_proteina_sin_presupuesto_se_rechaza(self):
         resultado = self.resolver_con(
             "max_proteina", metas={"proteina": (">=", REQUERIMIENTO["proteina"])})

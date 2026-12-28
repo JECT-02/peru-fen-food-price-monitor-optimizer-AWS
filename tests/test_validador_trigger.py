@@ -200,11 +200,16 @@ class PruebasValidadorTrigger(unittest.TestCase):
         self.assertAlmostEqual(
             resultado["metas"]["proteina"]["valor_dia"], 140.0, places=1)
 
-    def test_presupuesto_no_numerico_rechaza(self):
+    def test_presupuesto_no_numerico_rechaza_con_motivo(self):
         resultado = validar(base_con(
             objetivo={"tipo": "max_proteina"}, presupuesto_semanal="abc"))
         self.assertEqual(resultado["estado"], "invalido")
         self.assertIn("presupuesto no numerico", resultado["motivo"])
+
+    def test_objetivo_no_dict_rechaza(self):
+        resultado = validar(base_con(objetivo="min_costo"))
+        self.assertEqual(resultado["estado"], "invalido")
+        self.assertIn("objetivo invalido", resultado["motivo"])
 
     def test_elemento_de_meta_no_objeto_rechaza(self):
         resultado = validar(base_con(metas=["proteina"]))

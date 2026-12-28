@@ -1,10 +1,23 @@
+import json
 from datetime import datetime, timezone
+from pathlib import Path
 
 import boto3
 
 
+def cargar_catalogo(evento: dict) -> dict:
+    if isinstance(evento.get("catalogo"), dict):
+        return evento["catalogo"]
+    base = Path(__file__).resolve().parent
+    for candidata in (base / "data" / "catalogo_nutricional.json",
+                      base.parent / "data" / "catalogo_nutricional.json"):
+        if candidata.is_file():
+            return json.loads(candidata.read_text(encoding="utf-8"))
+    raise FileNotFoundError("catalogo_nutricional.json")
+
+
 def handler(evento, contexto) -> dict:
-    catalogo = evento["catalogo"]
+    catalogo = cargar_catalogo(evento)
     tabla = boto3.resource("dynamodb").Table(evento["tabla"])
     fecha = datetime.now(timezone.utc).date().isoformat()
     escritos = 0
