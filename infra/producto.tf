@@ -102,6 +102,7 @@ resource "aws_iam_role_policy" "chat" {
           "ssm:GetParametersByPath"
         ]
         Resource = [
+          "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/${var.project}/${var.environment}",
           "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/${var.project}/${var.environment}/*"
         ]
       },
@@ -166,6 +167,7 @@ resource "aws_iam_role_policy" "planes" {
           "ssm:GetParametersByPath"
         ]
         Resource = [
+          "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/${var.project}/${var.environment}",
           "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/${var.project}/${var.environment}/*"
         ]
       },

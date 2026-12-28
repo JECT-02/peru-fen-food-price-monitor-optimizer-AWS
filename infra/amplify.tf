@@ -22,11 +22,8 @@ resource "aws_amplify_app" "frontend" {
     version = 1
     frontend = {
       phases = {
-        preBuild = {
-          commands = ["(cd frontend && npm ci)"]
-        }
         build = {
-          commands = ["(cd frontend && npm run build)"]
+          commands = ["(cd frontend && npm ci && npm run build)"]
         }
       }
       artifacts = {

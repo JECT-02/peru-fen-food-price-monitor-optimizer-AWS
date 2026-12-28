@@ -32,6 +32,7 @@ data "aws_iam_policy_document" "scrapers" {
       "ssm:GetParametersByPath",
     ]
     resources = [
+      "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/${var.project}/${var.environment}",
       "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/${var.project}/${var.environment}/*",
     ]
   }
@@ -95,6 +96,7 @@ data "aws_iam_policy_document" "silver" {
       "ssm:GetParametersByPath",
     ]
     resources = [
+      "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/${var.project}/${var.environment}",
       "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/${var.project}/${var.environment}/*",
     ]
   }
