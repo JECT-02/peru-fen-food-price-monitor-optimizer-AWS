@@ -49,6 +49,19 @@ class PruebasBuildZips(unittest.TestCase):
                 self.assertTrue((RAIZ / "src" / archivo).is_file(),
                                 f"{nombre}: no existe src/{archivo}")
 
+    def test_paquetes_con_solver_incluyen_pulp_y_highspy(self):
+        build_zips = cargar_build_zips()
+        for nombre, definicion in build_zips.MODULOS.items():
+            usa_solver = (
+                "solver.py" in definicion["modulos"]
+                or definicion["handler"] == "solver.py"
+            )
+            if not usa_solver:
+                continue
+            self.assertIn("pulp==3.3.2", definicion["dependencias"], nombre)
+            self.assertIn("highspy==1.11.0", definicion["dependencias"], nombre)
+            self.assertTrue(definicion["plataforma"], nombre)
+
 
 if __name__ == "__main__":
     unittest.main()

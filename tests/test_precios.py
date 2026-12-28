@@ -1,6 +1,7 @@
-﻿import json
+import json
 import unittest
 from datetime import date
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 from src.api_planes import handler, listar_precios
@@ -10,21 +11,11 @@ class TablaFalsa:
     def __init__(self, items):
         self.items = items
 
-    def scan(self, **kwargs):
-        def prefijos_de(expresion):
-            salida = []
-            for valor in expresion.get("values", []):
-                if hasattr(valor, "get_expression"):
-                    salida.extend(prefijos_de(valor.get_expression()))
-                elif isinstance(valor, str) and valor.endswith("#"):
-                    salida.append(valor)
-            return salida
-
-        prefijos = prefijos_de(
-            kwargs["FilterExpression"].get_expression())
-        return {"Items": [i for i in self.items
-                          if any(str(i.get("pk", "")).startswith(prefijo)
-                                 for prefijo in prefijos)]}
+    def query(self, **kwargs):
+        pk = kwargs["ExpressionAttributeValues"][":pk"]
+        items = [i for i in self.items if i.get("pk") == pk]
+        items.sort(key=lambda i: i.get("fecha", ""), reverse=True)
+        return {"Items": items[:kwargs.get("Limit", len(items))]}
 
 
 def tabla_de_ejemplo() -> TablaFalsa:
@@ -38,9 +29,6 @@ def tabla_de_ejemplo() -> TablaFalsa:
         {"pk": "PRICE#Tomate", "fecha": "2026-12-25",
          "precio_min": "3.00", "precio_max": "3.60",
          "precio_mediana": "3.20", "fuente": "plazavea"},
-        {"pk": "NUTRI#Arroz grano blanco", "grupo": "Cereales y derivados"},
-        {"pk": "NUTRI#Pollo eviscerado", "grupo": "Carnes y pescados"},
-        {"pk": "NUTRI#Tomate", "grupo": "Hortalizas"},
     ])
 
 
@@ -56,24 +44,22 @@ class PruebasPrecios(unittest.TestCase):
     def test_listar_precios_devuelve_version_y_edad(self):
         datos = listar_precios_falso()
         self.assertEqual(datos["version_datos"], "2026-12-25")
+        hoy = datetime.now(timezone.utc).date()
         self.assertEqual(
             datos["edad_datos_dias"],
-            (date.today() - date(2026, 12, 25)).days)
+            (hoy - date(2026, 12, 25)).days)
         nombres = [p["alimento"] for p in datos["precios"]]
         self.assertEqual(nombres, sorted(nombres))
-        arroz = datos["precios"][0]
+        arroz = next(p for p in datos["precios"]
+                     if p["alimento"] == "Arroz grano blanco")
         self.assertEqual(arroz["grupo"], "Cereales y derivados")
         self.assertEqual(arroz["precio_min"], 4.2)
         self.assertEqual(arroz["fuente"], "plazavea")
 
     def test_lista_vacia_sin_datos(self):
-        class TablaVacia(TablaFalsa):
-            def scan(self, **kwargs):
-                return {"Items": []}
-
         class DinamicaFalsa:
             def Table(self, nombre):
-                return TablaVacia([])
+                return TablaFalsa([])
 
         datos = listar_precios(DinamicaFalsa(), "t")
         self.assertIsNone(datos["version_datos"])
@@ -93,21 +79,21 @@ class PruebasPrecios(unittest.TestCase):
         self.assertEqual(cuerpo["precios"], [])
 
     def test_precio_incluye_cambio_7d_si_existe(self):
-        class TablaConCambio(TablaFalsa):
-            def __init__(self):
-                super().__init__([
-                    {"pk": "PRICE#Tomate", "fecha": "2026-12-25",
-                     "precio_min": "3.00", "precio_max": "3.60",
-                     "precio_mediana": "3.20", "cambio_7d": "0.0521",
-                     "fuente": "gold"},
-                ])
+        tabla = TablaFalsa([
+            {"pk": "PRICE#Tomate", "fecha": "2026-12-25",
+             "precio_min": "3.00", "precio_max": "3.60",
+             "precio_mediana": "3.20", "cambio_7d": "0.0521",
+             "fuente": "gold"},
+        ])
 
         class DinamicaCambio:
             def Table(self, nombre):
-                return TablaConCambio()
+                return tabla
 
         datos = listar_precios(DinamicaCambio(), "t")
-        self.assertEqual(datos["precios"][0]["cambio_7d"], 0.0521)
+        tomate = next(p for p in datos["precios"]
+                      if p["alimento"] == "Tomate")
+        self.assertEqual(tomate["cambio_7d"], 0.0521)
 
     def test_handler_dirige_post_planes(self):
         with patch("src.api_planes.plan",

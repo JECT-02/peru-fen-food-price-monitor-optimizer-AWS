@@ -18,8 +18,11 @@ config = {
   INGESTA_TIMEOUT      = "20"
   SISAP_URL            = "http://sistemas.midagri.gob.pe/sisap/portal2/mayorista/resumenes/filtrar"
   SISAP_MERCADOS       = "15011501"
+  INGESTA_LOTE         = "50"
   MARGEN_ABARROTE      = "10"
   QUOTA_DIARIA         = "200"
   MGA_K                = "3"
   MGA_DELTA            = "0.10"
+  BRECHA_FACTOR_PRESENTACION = "1.0"
+  BRECHA_FACTOR_MARGEN       = "1.0"
 }

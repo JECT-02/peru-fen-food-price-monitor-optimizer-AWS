@@ -1,17 +1,21 @@
 import hashlib
 import json
 import time
+import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import boto3
-from boto3.dynamodb.conditions import Attr, Key
+from boto3.dynamodb.conditions import Key
 
 from src.cache_planes import FACTOR_BUCKET, bucket, clave_plan, item_cache
 from src.chat_intake import extraer_json, extraer_texto
 from src.guardrails import validar_nota_redaccion
 from src.quota import cargar_configuracion, contador_quota
 from src.requerimientos import KCAL_POR_GRASA
+from src.requerimientos import (
+    cargar_configuracion as cargar_configuracion_nutricional,
+)
 from src.retrieval import cargar_recetario, filtrar_por_ingredientes
 from src.solver import (
     MGA_DELTA_DEFAULT,
@@ -51,7 +55,7 @@ def recetario_ambiente(config: dict) -> list:
 
 
 def derivar_pisos_y_techos(requerimientos_dia: dict, config: dict,
-                           dias: int) -> tuple:
+                           dias: int, peso_kg: float | None = None) -> tuple:
     pisos = {
         "carbohidrato": config["carbohidrato_piso_g_dia"] * dias,
         "grasa": (config["grasa_pct_energia_min"]
@@ -60,6 +64,12 @@ def derivar_pisos_y_techos(requerimientos_dia: dict, config: dict,
     techos = {n: v * dias for n, v in config["limites_superiores"].items()}
     techos["grasa"] = (config.get("grasa_pct_energia_max", 0.35)
                         * requerimientos_dia["kcal"] * dias / KCAL_POR_GRASA)
+    basal = config.get("proteina_basal_g_por_kg", 0.8)
+    if peso_kg is None and basal and requerimientos_dia.get("proteina"):
+        peso_kg = requerimientos_dia["proteina"] / basal
+    if peso_kg:
+        techos["proteina"] = (
+            peso_kg * config.get("proteina_meta_g_por_kg_max", 2.2) * dias)
     return pisos, techos
 
 
@@ -109,17 +119,23 @@ def construir_alimentos(dynamodb, tabla_nombre, catalogo: list, tabla=None) -> t
     return alimentos, excluidos, edad
 
 
+def normalizar_texto(texto: str) -> str:
+    separado = unicodedata.normalize("NFKD", str(texto or ""))
+    sin_tildes = "".join(c for c in separado if not unicodedata.combining(c))
+    return " ".join(sin_tildes.lower().split())
+
+
 def ids_excluidos(alimentos: list, alergias: tuple, exclusiones: tuple) -> tuple:
-    alergias_texto = [a.lower() for a in alergias]
-    exclusiones_texto = [e.lower() for e in exclusiones]
+    alergias_texto = [normalizar_texto(a) for a in alergias if normalizar_texto(a)]
+    exclusiones_texto = [normalizar_texto(e) for e in exclusiones
+                         if normalizar_texto(e)]
     ids = set()
     for a in alimentos:
-        nombre = a["nombre"].lower()
-        grupo = a["grupo"].lower()
-        if any(t in nombre for t in alergias_texto if t):
+        nombre = normalizar_texto(a["nombre"])
+        grupo = normalizar_texto(a["grupo"])
+        if any(t in nombre for t in alergias_texto):
             ids.add(a["id"])
-        if any(t in nombre or t in grupo
-               for t in exclusiones_texto if t):
+        if any(t in nombre or t in grupo for t in exclusiones_texto):
             ids.add(a["id"])
     return tuple(sorted(ids))
 
@@ -153,6 +169,9 @@ def llamar_bedrock(config: dict, mensajes: list) -> str | None:
     respuesta = cliente.invoke_model(**parametros)
     crudo = json.loads(respuesta["body"].read())
     if crudo.get("amazon-bedrock-guardrailAction") == "INTERVENED":
+        print(json.dumps({"evento": "guardrail_rechazo",
+                          "motivo": "bedrock_intervencion",
+                          "rol": "narrativa"}))
         return None
     return extraer_texto(crudo)
 
@@ -265,46 +284,37 @@ def leer_historia(dynamodb, tabla_nombre: str, alimento: str, dias: int,
     return {"alimento": alimento, "dias": dias, "puntos": puntos}
 
 
-def _escanear(tabla, filtro) -> list:
-    items = []
-    kwargs = {"FilterExpression": filtro}
-    while True:
-        respuesta = tabla.scan(**kwargs)
-        items.extend(respuesta.get("Items", []))
-        ultimo = respuesta.get("LastEvaluatedKey")
-        if not ultimo:
-            return items
-        kwargs["ExclusiveStartKey"] = ultimo
+def cargar_catalogo_alimentos() -> list:
+    catalogo = json.loads(
+        resolver_ruta_datos("catalogo_nutricional.json").read_text(
+            encoding="utf-8"))
+    return catalogo["alimentos"]
+
+
+def _ultimo_item(tabla, pk: str) -> dict | None:
+    respuesta = tabla.query(
+        KeyConditionExpression="pk = :pk",
+        ExpressionAttributeValues={":pk": pk},
+        ScanIndexForward=False,
+        Limit=1,
+    )
+    items = respuesta.get("Items", [])
+    return items[0] if items else None
 
 
 def listar_precios(dynamodb, tabla_nombre: str) -> dict:
     tabla = dynamodb.Table(tabla_nombre)
-    todos = _escanear(
-        tabla,
-        Attr("pk").begins_with("PRICE#")
-        | Attr("pk").begins_with("NUTRI#")
-        | Attr("pk").begins_with("META#freshness#"))
-    items = [i for i in todos if i["pk"].startswith("PRICE#")]
-    grupos = {item["pk"].split("#", 1)[1]: item.get("grupo")
-              for item in todos if item["pk"].startswith("NUTRI#")}
-    frescura = {
-        item["pk"].split("#", 2)[2]: (item.get("fecha") or "")[:10]
-        for item in todos if item["pk"].startswith("META#freshness#")}
-    precios_por_alimento = {}
-    for item in items:
-        alimento = item["pk"].split("#", 1)[1]
-        fecha_item = (item.get("fecha") or "")[:10]
-        previo = precios_por_alimento.get(alimento)
-        if previo is None or fecha_item >= previo[0]:
-            precios_por_alimento[alimento] = (fecha_item, item)
-    items = [par[1] for par in precios_por_alimento.values()]
+    catalogo = cargar_catalogo_alimentos()
     precios = []
-    for item in items:
-        alimento = item["pk"].split("#", 1)[1]
+    for entrada in catalogo:
+        alimento = entrada["nombre"]
+        item = _ultimo_item(tabla, f"PRICE#{alimento}")
+        if not item:
+            continue
         fecha = (item.get("fecha") or "")[:10]
         precios.append({
             "alimento": alimento,
-            "grupo": grupos.get(alimento),
+            "grupo": entrada.get("grupo"),
             "precio_min": _decimal(item.get("precio_min")),
             "precio_max": _decimal(item.get("precio_max")),
             "precio_mediana": _decimal(item.get("precio_mediana")),
@@ -318,7 +328,15 @@ def listar_precios(dynamodb, tabla_nombre: str) -> dict:
     if version_datos:
         edad = (hoy_utc() - date.fromisoformat(version_datos)).days
     por_fuente = {}
-    for fuente, fecha in frescura.items():
+    config = cargar_configuracion()
+    tiendas = [t.strip() for t in config.get("INGESTA_TIENDAS", "").split(",")
+               if t.strip()]
+    mercados = [m.strip() for m in config.get("SISAP_MERCADOS", "").split(",")
+                if m.strip()]
+    for fuente in ([f"vtex-{t}" for t in tiendas]
+                   + [f"sisap-{m}" for m in mercados]):
+        item = _ultimo_item(tabla, f"META#freshness#{fuente}")
+        fecha = ((item or {}).get("fecha") or "")[:10]
         if fecha:
             por_fuente[fuente] = {
                 "fecha": fecha,
@@ -336,9 +354,51 @@ def _decimal(valor) -> float | None:
     return float(valor) if valor not in (None, "") else None
 
 
+def canasta_sin_ranuras(sin_candidatos: list, revision: dict,
+                        presupuesto, margen_abarrote: float,
+                        edad_datos) -> dict:
+    return {
+        "estado": "infactible",
+        "objetivo": revision["objetivo"],
+        "costo_alimentos": None,
+        "alimentos": [],
+        "nutrientes": {},
+        "margen_abarrote": round(margen_abarrote, 2),
+        "costo_total": None,
+        "perfil": "balanceado",
+        "ranuras_sin_candidatos": sin_candidatos,
+        "edad_datos": edad_datos,
+        "mensaje": ("Sin candidatos disponibles para las ranuras: "
+                    + ", ".join(sin_candidatos)),
+        "conflicto": {"metas": revision["metas"],
+                      "presupuesto": presupuesto,
+                      "objetivo": revision["objetivo"],
+                      "ranuras": sin_candidatos},
+    }
+
+
+def leer_cuerpo(evento) -> dict | None:
+    texto = evento.get("body")
+    if not isinstance(texto, str) or not texto.strip():
+        return None
+    try:
+        cuerpo = json.loads(texto)
+    except (TypeError, ValueError):
+        return None
+    return cuerpo if isinstance(cuerpo, dict) else None
+
+
+def respuesta_invalida(motivo: str) -> dict:
+    return {"statusCode": 400, "body": json.dumps(
+        {"estado": "invalido", "motivo": motivo})}
+
+
 def plan(evento, contexto) -> dict:
-    config = cargar_configuracion()
-    cuerpo = json.loads(evento.get("body") or "{}")
+    cuerpo = leer_cuerpo(evento)
+    if cuerpo is None:
+        return respuesta_invalida("cuerpo invalido")
+    config = {**cargar_configuracion_nutricional(),
+              **cargar_configuracion()}
     dynamodb = boto3.resource("dynamodb")
     fecha_hoy = hoy_utc().isoformat()
     tabla = dynamodb.Table(config["DYNAMODB_TABLE"])
@@ -352,7 +412,6 @@ def plan(evento, contexto) -> dict:
     requerimientos = requerimientos_semanales(revision["requerimientos"], dias)
     metas = metas_semanales(revision["metas"], dias)
     presupuesto = presupuesto_del_horizonte(revision["presupuesto"], dias)
-    version_precios = cuerpo.get("version_precios") or fecha_hoy
     try:
         narrar_alternativa = max(
             0, int(cuerpo.get("narrar_alternativa", 0) or 0))
@@ -368,18 +427,22 @@ def plan(evento, contexto) -> dict:
     metas_bucket = {n: (m[0], bucket(m[1], FACTOR_BUCKET))
                     for n, m in metas.items()}
     presupuesto_bucket = (bucket(presupuesto, FACTOR_BUCKET)
-                          if presupuesto else None)
+                          if presupuesto is not None else None)
     requerimientos_dia_bucket = {
         n: bucket(v, FACTOR_BUCKET)
         for n, v in revision["requerimientos"].items()}
     pisos, techos = derivar_pisos_y_techos(
-        requerimientos_dia_bucket, config, dias)
+        requerimientos_dia_bucket, config, dias,
+        peso_kg=revision["persona"]["peso_kg"])
     ranuras_catalogo = cargar_ranuras(
         resolver_ruta_datos("grupos_intercambio.json"))
-    margen_abarrote = float(config.get("MARGEN_ABARROTE", 0))
+    margen_abarrote = (float(config.get("MARGEN_ABARROTE", 0))
+                       * escala_temporal(dias))
     version_ingesta = tabla.get_item(
         Key={"pk": "META#version", "fecha": "actual"}).get("Item", {})
     version_ingesta = (version_ingesta.get("version") or "")
+    version_precios = (version_ingesta[:10] if version_ingesta
+                       else fecha_hoy)
     clave = clave_plan(
         requerimientos, revision["objetivo"], metas, presupuesto,
         alergias_total, version_precios, dias,
@@ -413,15 +476,17 @@ def plan(evento, contexto) -> dict:
         return {"statusCode": 429, "body": json.dumps(
             {"error": "cupo diario agotado"})}
 
-    catalogo = json.loads(
-        resolver_ruta_datos("catalogo_nutricional.json").read_text(
-            encoding="utf-8"))
     alimentos, excluidos, edad_datos = construir_alimentos(
-        dynamodb, config["DYNAMODB_TABLE"], catalogo["alimentos"], tabla=tabla)
+        dynamodb, config["DYNAMODB_TABLE"], cargar_catalogo_alimentos(),
+        tabla=tabla)
     excluidos_por_usuario = ids_excluidos(
         alimentos, revision["alergias"], revision["exclusiones"])
     ranuras, sin_candidatos = ranuras_del_catalogo(
         ranuras_catalogo, alimentos)
+    if sin_candidatos:
+        canasta = canasta_sin_ranuras(
+            sin_candidatos, revision, presupuesto, margen_abarrote, edad_datos)
+        return {"statusCode": 200, "body": json.dumps(canasta)}
     alternativas = resolver_alternativas(
         alimentos, requerimientos_bucket, "balanceado",
         presupuesto=presupuesto_bucket,

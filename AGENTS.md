@@ -34,7 +34,7 @@ Work follows the roadmap phases in order. Do not start a phase until the previou
 | F4 | Conversational frontend, planner, end-to-end tests, Budgets alerts, promotion to prod | End-to-end tests pass |
 | F5 | Forecasting, alerts, Cognito, multi-member household aggregation, geographic expansion, formal nutritionist review | Out of MVP scope |
 
-Current phase: F4 in progress. Gates pending before closing F4: F0 deployment and 7-day validation in AWS (including live Bedrock Guardrails verification), F1 nutritionist review, end-to-end tests, Budgets alerts and promotion to `prod`. F2/F3 code is present in the repository; live pipeline validation remains tied to the F0 deployment window.
+Current phase: F4 in progress. Gates pending before closing F4: F0 deployment and 7-day validation in AWS (including live Bedrock Guardrails verification), F1 nutritionist review, browser end-to-end tests, Budgets alerts in AWS and promotion to `prod`. The backend end-to-end flow test is in `tests/test_e2e_flujo.py`; F2/F3 code is present in the repository and live pipeline validation remains tied to the F0 deployment window.
 
 ## Fixed Technical Decisions
 
@@ -54,14 +54,14 @@ Current phase: F4 in progress. Gates pending before closing F4: F0 deployment an
 - LLM: Amazon Bedrock with DeepSeek V3.2, model ID `deepseek.v3.2`, for both conversational intake and menu narrative. The requested DeepSeek-V4.1-Flash-1214 is not served by Bedrock; self-hosting on SageMaker or EC2 is out of scope. Verify model access and pricing in F0.
 - Requirements are computed per person from anthropometric data with versioned configuration: Mifflin-St Jeor for adults with PAL activity factors, FAO/WHO/UNU (Schofield) age-band equations for minors, protein baseline 0.8 g/kg at every age, and Minsa/INS micronutrients for 22 age/sex groups (iron at 10 percent bioavailability). Constants and ranges pending nutritionist approval; open items: protein per age, pediatric safety caps, the activity taxonomy mapping against the INS energy table, and per-stage portion sources.
 - Objectives: whitelist only. `min_costo` (default); `max_proteina`, `max_hierro`, `max_calcio`, `max_vitamina_a`, `max_vitamina_c` with mandatory budget and safety cap; `min_carbohidrato`, `min_grasa` with safety floors and optional budget (pending product decision). One objective per run. User goals enter as hard constraints derived and clamped by the trigger validator.
-- API: API Gateway HTTP API with `POST /conversacion`, `POST /planes` (supports `solo_revision` preview, `narrar_alternativa`, `reintentar_narrativa`, `version_precios` and optional `contexto_plan`), `GET /precios` and `GET /historia`; throttling, a global daily cap counting chat turns and generated plans, and CORS restricted to the frontend origin.
+- API: API Gateway HTTP API with `POST /conversacion` (intake turns and optional request-scoped `contexto_plan`), `POST /planes` (supports `solo_revision` preview, `narrar_alternativa` and `reintentar_narrativa`; price version derived server-side), `GET /precios` and `GET /historia`; throttling, a global daily cap counting chat turns and generated plans, and CORS restricted to the frontend origin.
 
 ## Data Rules
 
 - Bronze stores the exact source response untransformed, with metadata: source, timestamp, HTTP status code, hash. Path: `bronze/{source}/year=/month=/day=/hour=/`. Dates across the pipeline are UTC: the schedules run at 02:00 and 10:00 UTC, so `fecha_ingesta`, Athena `current_date` filters, and dashboard dates use the UTC calendar day.
 - Silver flow: the Lambda reads Bronze, normalizes, resolves entities, and validates. Valid records are written as Parquet to `staging/`, exposed as an Athena external table. Step Functions then runs an Athena SQL `MERGE` into the Silver Iceberg table.
 - Gold is built with Athena SQL from validated Silver data.
-- Schedule Iceberg maintenance (`OPTIMIZE` and `VACUUM`) periodically.
+- Run Iceberg maintenance (`OPTIMIZE` and `VACUUM`) from the runbook periodically until volume justifies a schedule.
 - Silver normalizes presentations to real price per kg or L. Never assume weight per unit. Handle mesh bag, bag, bulk, unit, and pack with explicit rules.
 - Store regular and promotional prices in separate columns. The optimizer uses the effective current price.
 - Out-of-stock products are flagged `available = false` and excluded.
@@ -77,7 +77,9 @@ Current phase: F4 in progress. Gates pending before closing F4: F0 deployment an
 - `PRICE#{food_id}`: current min and max price, date, source, change.
 - `HIST#{food_id}`: daily price history from Gold (min/max/median and source per date, TTL 365 days), written by the loader with a 365-day backfill from Gold on each run; serves the evolution chart.
 - `NUTRI#{food_id}`: composition per 100 g, waste factor, cooking yield, food group, portion limits.
-- `META#freshness#{fuente}`: date of the last successful ingestion per source (written by the Silver Lambda, TTL 48 h).
+- `META#freshness#{fuente}`: date of the last successful ingestion per source (written by the Silver Lambda from the Bronze UTC partition, TTL 48 h).
+- `META#version`: ISO UTC timestamp of the last Silver run with valid rows; serves as the server-side price version in the plan cache key.
+- `META#presentacion#{sku}`: last observed presentation per SKU to alert presentation changes (no TTL).
 - `CACHE#{hash}`: cached plan.
 - `QUOTA#{yyyy-mm-dd}`: daily counter of chat turns and generated plans, with TTL.
 - Requirement formulas and constants are versioned configuration in the Lambda package. No requirement, profile, or conversation rows are stored.
@@ -97,7 +99,7 @@ Current phase: F4 in progress. Gates pending before closing F4: F0 deployment an
 - Open nutritionist items, do not resolve silently: protein per age and sex, pediatric safety caps (the current upper limits are adult values), the activity taxonomy mapping to the INS energy table, per-stage portion sources, and the cooking yield application in the menu layer (loaded but unused).
 - Open product item: whether `min_carbohidrato` and `min_grasa` require a budget; today they do not and the basket price can inflate because they maximize the complementary macros without a cost cap.
 - Apply allergy exclusions and declared exclusions by food or group as hard constraints.
-- Pantry staples (oil, salt, garlic, seasonings) are a fixed prorated margin outside the solver.
+- Pantry staples (oil, salt, garlic, seasonings) are a fixed prorated margin outside the solver, scaled by days/7 like the budget and portion caps.
 - Infeasible budget: run a second time without the budget cap and report the minimum viable cost of the day. If still infeasible because of a goal constraint, return the conflict without narrative and let the chat ask the user to adjust.
 - Variety: Modeling to Generate Alternatives (MGA), implemented in the solver (`resolver_alternativas`): solve `min_costo` to get `c*`, add the cost slack `(1 + delta) * c*` with delta default 10 percent (config `MGA_DELTA`, default K 3 via `MGA_K`), and rotate linear objectives — Hop-Skip-Jump over the union of used foods on odd iterations and cost maximization within the slack on even ones (a direct maximize-L1-distance formulation is unbounded because the absolute value is convex). Every nutritional constraint is kept, the sequence is deterministic, and the response carries all K alternatives as solver JSON. Narrative only for the chosen alternative (`narrar_alternativa` in the request, rewritten into the cached plan).
 - Rejection paths: "I do not want this food" adds a trigger exclusion and re-solves; "I do not want this dish" asks the narrative role for another dish from the same canasta, reviewed by the deterministic validator without solver runs.
@@ -122,7 +124,7 @@ Current phase: F4 in progress. Gates pending before closing F4: F0 deployment an
 - The frontend renders the shopping list, quantities, and spending range from the solver JSON, never from model text.
 - Recipe retrieval is an ingredient filter over S3 data. No vector database.
 - The conversation is never cached or stored. Only the final normalized plan enters the bucketed cache.
-- Anti-injection defence in layers (deterministic layers implemented in `src/guardrails.py` and integrated; Bedrock Guardrails provisioned in `infra/guardrail.tf`, its cost and Spanish coverage verified in F0): deterministic input screening (`src/guardrails.py`: Unicode normalisation, injection patterns in Spanish and English, diet-topic whitelist, message limits), prompt hardening with the client-supplied history marked as untrusted data and delimited, Bedrock Guardrails with denied topics and the prompt-attack filter (`InvokeModel` with `guardrailIdentifier` and `guardrailVersion` on both the chat and the menu narrative), output scanning of the fixed `{mensaje, trigger}` envelope (no URLs, no instruction echoes), the deterministic trigger validator as the least-privilege frontier, and rejection-rate monitoring without personal content. The model never decides to run the solver and never produces costs, quantities or nutritional figures; a second self-managed guardrail LLM is rejected (cost plus shared jailbreak surface).
+- Anti-injection defence in layers (deterministic layers implemented in `src/guardrails.py` and integrated; Bedrock Guardrails provisioned in `infra/guardrail.tf`, its cost and Spanish coverage verified in F0): deterministic input screening (`src/guardrails.py`: Unicode normalisation, injection patterns in Spanish and English, diet-topic whitelist, deterministic out-of-scope screening for pregnancy, breastfeeding and medical-condition terms, message limits), prompt hardening with the client-supplied history marked as untrusted data and delimited, Bedrock Guardrails with denied topics and the prompt-attack filter (`InvokeModel` with `guardrailIdentifier` and `guardrailVersion` on both the chat and the menu narrative), output scanning of the fixed `{mensaje, trigger}` envelope (no URLs, no instruction echoes), the deterministic trigger validator as the least-privilege frontier, and rejection-rate monitoring without personal content (chat and narrative filters feed one SNS alarm). The model never decides to run the solver and never produces costs, quantities or nutritional figures; a second self-managed guardrail LLM is rejected (cost plus shared jailbreak surface).
 
 ## Privacy and Compliance
 
@@ -130,7 +132,7 @@ Current phase: F4 in progress. Gates pending before closing F4: F0 deployment an
 - Conversation state lives in the frontend memory and is resent on every turn; the chat Lambda is stateless. Plan history exists only with user accounts (Cognito, F5).
 - Do not log request bodies or conversation transcripts.
 - Do not store IP addresses. Cost protection uses throttling, a global daily counter in DynamoDB (chat turns and plans), and the plan cache.
-- Plan cache keys use bucketed parameters narrower than the nutritional tolerance (5 to 10 percent). The solver runs with the bucket value. The key includes every solver input (derived requirements, objective type, goal constraints, budget, sorted allergies, days) plus the price version. The key is the SHA-256 of those values. Privacy comes from bucketing, not from the hash.
+- Plan cache keys use bucketed parameters narrower than the nutritional tolerance (5 to 10 percent). The solver runs with the bucket value. The key includes every solver input (derived requirements, objective type, goal constraints, budget, sorted allergies, days) plus the server-side price version (ingestion date from `META#version`) and ingestion version; a client-supplied `version_precios` is ignored. The key is the SHA-256 of those values. Privacy comes from bucketing, not from the hash.
 - Cache TTL is 24 hours. Filter by `expires_at` on read because DynamoDB deletion can take up to 48 hours.
 - The product shows a visible disclaimer: guidance tool, not medical advice. Pregnancy, breastfeeding, and medical conditions are out of scope; the conversation screens and declines them.
 - Nutritional sources: Peruvian Food Composition Tables (CENAN/INS) with license verified in F0. Requirement formulas (Mifflin-St Jeor, FAO/WHO/UNU 2004) and Minsa/INS micronutrient tables, with FAO, WHO, or EFSA as backup, pending nutritionist validation.
@@ -158,7 +160,8 @@ Current phase: F4 in progress. Gates pending before closing F4: F0 deployment an
 - Exchange slots and per-product kcal: every slot stays covered when a candidate is excluded or spiked; the per-food kcal breakdown sums to the plan total; a slot with no available candidates reports infeasible naming the slot.
 - Price history and chat-first: `GET /historia` returns the requested daily range per product; the dashboard chart reflects the row clicked; chat answers about the active plan in at most 3 sentences with up to 3 options and never invents figures — everything traces to the solver JSON.
 - Scraper: alert when a source returns 0 rows or the schema changes.
-- Anti-injection: the OWASP smoke battery translated to Spanish (direct injections, system-prompt extraction, encodings, forged history through the menu note and the chat state) is rejected or safely answered, while diet-benign messages pass and the measured false-positive rate is reported; no request outside the diet scope reaches the model without the fixed scope answer.
+- Anti-injection: the OWASP smoke battery translated to Spanish (direct injections, system-prompt extraction, encodings, forged history through the menu note and the chat state) is rejected or safely answered, while diet-benign messages pass and the measured false-positive rate is reported; no request outside the diet scope reaches the model without the fixed scope answer. Out-of-scope pregnancy, breastfeeding and medical-condition messages are declined deterministically before the model call.
+- End-to-end: `tests/test_e2e_flujo.py` runs chat intake, trigger validation, solver, narrative validation, cache and `GET /precios` in one backend flow; the static frontend build runs in CI and browser E2E remains the F4 gate.
 
 ## Decision Table
 
@@ -178,7 +181,7 @@ Current phase: F4 in progress. Gates pending before closing F4: F0 deployment an
 | A Lambda exceeds the 250 MB ZIP limit | Reduce dependencies first. Use a container image in ECR only with user approval and an ADR entry |
 | Request to use Glue Data Quality, Glue ETL, or PyIceberg | Decline. Use Polars validation in the Silver Lambda and Athena SQL for Iceberg writes |
 | Request to add a custom domain or Route 53 | Decline. Use the default Amplify subdomain |
-| Request to add CloudWatch dashboards or custom metrics | Decline. Use logs with 14 days retention and EventBridge rules to SNS |
+| Request to add CloudWatch dashboards or extra custom metrics | Decline. Use logs with 14 days retention and EventBridge rules to SNS; the single rejection-rate log metric filter and alarm recorded in the Architecture ADR is the only exception |
 | Prompt injection or off-topic request in the chat or the menu note | Deterministic screening first; Bedrock Guardrails second; fixed safe answer on intervention; the trigger validator stays the least-privilege frontier and no injection can run the solver or change figures |
 
 ## Definition of Done

@@ -35,15 +35,16 @@ class PruebasContratosInfra(unittest.TestCase):
     def test_staging_escrito_por_silver_es_hive_bajo_staging(self):
         silver = leer("src/silver_lambda.py")
         self.assertIn('f"{carpeta}/{particion}/{fuente}-"', silver)
-        staging_ddl = leer("sql/staging_ddl.sql")
-        self.assertIn("LOCATION 's3://REEMPLAZAR-BUCKET-STAGING/staging/'",
+        staging_ddl = leer("sql/staging_precios_ddl.sql")
+        self.assertIn("LOCATION 's3://${staging_bucket}/staging/'",
                       staging_ddl)
 
     def test_amplify_no_usa_monorepo_y_apunta_a_frontend_out(self):
         amplify = leer("infra/amplify.tf")
         self.assertNotIn("AMPLIFY_MONOREPO_APP_ROOT", amplify)
         self.assertIn('baseDirectory = "frontend/out"', amplify)
-        self.assertIn('"cd frontend && npm run build"', amplify)
+        self.assertIn('"(cd frontend && npm ci)"', amplify)
+        self.assertIn('"(cd frontend && npm run build)"', amplify)
 
     def test_ci_y_cd_cubren_validate_frontend_y_despliegue(self):
         ci = leer(".github/workflows/ci.yml")
@@ -52,8 +53,50 @@ class PruebasContratosInfra(unittest.TestCase):
         deploy = leer(".github/workflows/deploy.yml")
         self.assertIn("terraform plan", deploy)
         self.assertIn("terraform apply", deploy)
+        self.assertIn("TF_STATE_BUCKET", deploy)
+        self.assertIn("-backend-config", deploy)
+        self.assertIn('backend "s3"', leer("infra/providers.tf"))
         self.assertTrue((RAIZ / "infra" / "terraform.dev.tfvars").is_file())
         self.assertTrue((RAIZ / "infra" / "terraform.prod.tfvars").is_file())
+
+    def test_tfvars_tienen_claves_de_configuracion_de_planes(self):
+        for archivo in ("infra/terraform.dev.tfvars",
+                        "infra/terraform.prod.tfvars",
+                        "infra/terraform.tfvars.example"):
+            contenido = leer(archivo)
+            for clave in ("MARGEN_ABARROTE", "QUOTA_DIARIA", "MGA_K",
+                          "MGA_DELTA", "BRECHA_FACTOR_PRESENTACION",
+                          "BRECHA_FACTOR_MARGEN"):
+                self.assertIn(clave, contenido, f"{archivo}: {clave}")
+
+    def test_pipeline_automatiza_lakehouse_y_catalogo(self):
+        asl = leer("infra/stepfunctions.asl.json")
+        for estado in ("CrearSilverPreciosDDL", "CrearGoldDDL",
+                       "CargarCatalogo", "CargarMapeoMayorista",
+                       "ConstruirGold"):
+            self.assertIn(estado, asl)
+        self.assertNotIn("LimpiarGold", asl)
+        self.assertNotIn("gold_limpieza_sql", leer("infra/lakehouse.tf"))
+        lakehouse = leer("infra/lakehouse.tf")
+        self.assertIn("jsonencode(templatefile", lakehouse)
+        self.assertIn("BRECHA_FACTOR_PRESENTACION", lakehouse)
+        self.assertIn("catalogo_loader.function_name", lakehouse)
+
+    def test_observabilidad_cubre_chat_y_narrativa(self):
+        observabilidad = leer("infra/observability.tf")
+        self.assertIn("rechazos_guardrail_narrativa", observabilidad)
+        self.assertIn("aws_cloudwatch_log_group.planes.name", observabilidad)
+
+    def test_iam_separa_roles_y_acota_recurso_bedrock(self):
+        iam = leer("infra/iam.tf")
+        for rol in ('resource "aws_iam_role" "scrapers"',
+                    'resource "aws_iam_role" "silver"',
+                    'resource "aws_iam_role" "dataloader"',
+                    'resource "aws_iam_role" "catalogo_loader"'):
+            self.assertIn(rol, iam)
+        producto = leer("infra/producto.tf")
+        self.assertNotIn('Resource = ["*"]', producto)
+        self.assertIn("foundation-model/deepseek.v3.2", producto)
 
     def test_frontend_reconoce_alternativas_como_factibles(self):
         pagina = leer("frontend/app/planificador/page.tsx")

@@ -51,15 +51,24 @@ def poner_en_bronze(s3, bucket, mercado, fecha_texto, respuesta) -> str:
     return clave
 
 
+def fecha_objetivo(ahora_lima=None) -> str:
+    ahora = ahora_lima or datetime.now(LIMA)
+    fecha = ahora.date()
+    if ahora.hour < 12:
+        fecha = fecha - timedelta(days=1)
+    return fecha.strftime("%d/%m/%Y")
+
+
 def procesar(config: dict) -> dict:
     bucket = config["BRONZE_BUCKET"]
     mercados = [m.strip() for m in config["SISAP_MERCADOS"].split(",")]
     portal = config["SISAP_URL"]
     reintentos = int(config["INGESTA_REINTENTOS"])
     tiempo = float(config["INGESTA_TIMEOUT"])
-    fecha_texto = (datetime.now(LIMA).date() - timedelta(days=1)).strftime("%d/%m/%Y")
+    fecha_texto = fecha_objetivo()
     s3 = boto3.client("s3")
-    resumen = {"fecha": fecha_texto, "escritos": 0, "fallos": 0}
+    resumen = {"fecha": fecha_texto, "escritos": 0, "fallos": 0,
+               "descartados": 0, "detalles_descartes": []}
     with httpx.Client(follow_redirects=True) as cliente:
         for mercado in mercados:
             respuesta = None
@@ -83,30 +92,35 @@ def procesar(config: dict) -> dict:
                 except httpx.HTTPError as excepcion:
                     error = str(excepcion)
                 time.sleep(2 ** intento)
-            if respuesta is None or respuesta.status_code != 200:
+            if respuesta is None:
+                resumen["fallos"] += 1
+                print(json.dumps({"evento": "fallo_sisap", "mercado": mercado,
+                                  "error": error}))
+                continue
+            clave = poner_en_bronze(s3, bucket, mercado, fecha_texto, respuesta)
+            resumen["escritos"] += 1
+            print(json.dumps({"evento": "bronze_escrito", "clave": clave}))
+            if respuesta.status_code != 200:
                 resumen["fallos"] += 1
                 print(json.dumps({"evento": "fallo_sisap", "mercado": mercado,
                                   "error": error}))
                 continue
             if esquema_inesperado(respuesta.text):
-                publicar_alerta(
-                    "sisap", {"esquema_inesperado": True,
-                              "mercado": mercado, "fecha": fecha_texto},
-                    config)
-                resumen["fallos"] += 1
+                resumen["descartados"] += 1
+                resumen["detalles_descartes"].append(
+                    {"motivo": "esquema_inesperado", "mercado": mercado,
+                     "fecha": fecha_texto})
                 continue
             registros = parsear_tabla(respuesta.text)
             if not registros:
-                publicar_alerta(
-                    "sisap", {"sin_resultados": True, "mercado": mercado,
-                              "fecha": fecha_texto}, config)
+                resumen["descartados"] += 1
+                resumen["detalles_descartes"].append(
+                    {"motivo": "sin_resultados", "mercado": mercado,
+                     "fecha": fecha_texto})
                 continue
-            clave = poner_en_bronze(s3, bucket, mercado, fecha_texto, respuesta)
-            resumen["escritos"] += 1
-            print(json.dumps({"evento": "bronze_escrito", "clave": clave}))
             time.sleep(random.uniform(float(config["INGESTA_JITTER_MIN"]),
                                       float(config["INGESTA_JITTER_MAX"])))
-    if resumen["fallos"]:
+    if resumen["fallos"] or resumen["descartados"]:
         publicar_alerta("sisap", resumen, config)
     return resumen
 

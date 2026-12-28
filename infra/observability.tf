@@ -56,6 +56,19 @@ resource "aws_cloudwatch_log_metric_filter" "rechazos_guardrail" {
   }
 }
 
+resource "aws_cloudwatch_log_metric_filter" "rechazos_guardrail_narrativa" {
+  name           = "${var.project}-${var.environment}-rechazos-guardrail-narrativa"
+  log_group_name = aws_cloudwatch_log_group.planes.name
+  pattern        = "{ $.evento = \"guardrail_rechazo\" }"
+
+  metric_transformation {
+    name          = "rechazos_guardrail"
+    namespace     = "${var.project}/chat"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
 resource "aws_cloudwatch_metric_alarm" "pico_rechazos_guardrail" {
   alarm_name          = "${var.project}-${var.environment}-pico-rechazos-guardrail"
   alarm_description   = "Pico de rechazos de entrada o salida del chat"
