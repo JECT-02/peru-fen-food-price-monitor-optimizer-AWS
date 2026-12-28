@@ -1,4 +1,5 @@
 import difflib
+import re
 import unicodedata
 
 from src.catalogo import FALLBACKS, TERMINOS
@@ -53,7 +54,9 @@ def resolver_entidad(nombre: str) -> str | None:
     candidatos = []
     for canonico, alias in ALIAS.items():
         for termino in alias:
-            if termino in objetivo:
+            patron = (r"(?<![a-z0-9])" + re.escape(termino)
+                      + r"(?:s|es)?(?![a-z0-9])")
+            if re.search(patron, objetivo):
                 candidatos.append((len(termino), termino, canonico))
     if candidatos:
         candidatos.sort(key=lambda c: (-c[0], c[1], c[2]))

@@ -49,9 +49,9 @@ def en_clase(producto: dict, canonico: str) -> bool:
         )
         for clase, palabras in CLASE_CATEGORIAS.items()
     }
-    if any(por_clase.values()):
-        return any(por_clase.get(clase, False) for clase in clases)
-    return True
+    if not any(por_clase.values()):
+        return False
+    return any(por_clase.get(clase, False) for clase in clases)
 
 
 def _registro_vtex_invalido(titulo: str, tienda: str,
@@ -415,6 +415,7 @@ def handler(evento, contexto) -> dict:
     bucket = config["BRONZE_BUCKET"]
     staging = config["STAGING_BUCKET"]
     procesados = {"validos": 0, "cuarentena": 0}
+    cuarentena_por_fuente = {}
     llaves = evento.get("llaves") or llaves_del_dia(s3, bucket)
     hoy = datetime.now(timezone.utc).date()
     historial_por_fuente = {}
@@ -502,9 +503,15 @@ def handler(evento, contexto) -> dict:
                 Body=cuerpo_cuarentena,
             )
             procesados["cuarentena"] += len(cuarentena)
-            publicar_alerta(
-                config, "cuarentena",
-                f"{fuente}: {len(cuarentena)} registros en cuarentena")
+            cuarentena_por_fuente[fuente] = (
+                cuarentena_por_fuente.get(fuente, 0) + len(cuarentena))
+    if cuarentena_por_fuente:
+        detalle = ", ".join(
+            f"{fuente}: {cantidad}"
+            for fuente, cantidad in sorted(cuarentena_por_fuente.items()))
+        publicar_alerta(
+            config, "cuarentena",
+            f"{procesados['cuarentena']} registros en cuarentena ({detalle})")
     if hubo_validos:
         registrar_version(config)
     return procesados

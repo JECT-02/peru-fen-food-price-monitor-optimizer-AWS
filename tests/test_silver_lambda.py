@@ -242,7 +242,7 @@ class PruebasSilverLambda(unittest.TestCase):
         producto["categories"] = ["/Frescos/Frutas"]
         self.assertEqual(normalizar_vtex([producto], "plazavea"), [])
         producto["categories"] = ["/Ferreteria/Herramientas"]
-        self.assertEqual(len(normalizar_vtex([producto], "plazavea")), 1)
+        self.assertEqual(normalizar_vtex([producto], "plazavea"), [])
         pan = json.loads(json.dumps(producto))
         pan["productName"] = "Pan frances"
         pan["categories"] = ["/Carnes/Frescos"]
@@ -312,6 +312,26 @@ class PruebasSilverLambda(unittest.TestCase):
         versiones = [i for i in puestos if i["pk"] == "META#version"]
         self.assertEqual(len(versiones), 1)
         self.assertNotIn("expires_at", versiones[0])
+
+    def test_alerta_de_cuarentena_es_una_por_corrida(self):
+        _, particion = dia_actual()
+        llave1 = f"bronze/vtex-plazavea/{particion}/1.json"
+        llave2 = f"bronze/vtex-wong/{particion}/1.json"
+        cuerpo = json.dumps([{
+            "productName": "Arroz extra 5 kg",
+            "categories": ["/Supermercado/Abarrotes/Cereales/Arroz"],
+            "items": [{"name": "Bolsa 5 kg", "sellers": [{
+                "commertialOffer": {"Price": 0, "ListAvailablity": "available"}}],
+                "referenceCode": "sku-1"}],
+        }]).encode()
+        s3 = S3Falso([llave1, llave2], cuerpo_por_defecto=cuerpo)
+        with patch("src.silver_lambda.boto3.client", return_value=s3), \
+             patch("src.silver_lambda.publicar_alerta") as alerta, \
+             patch.dict("os.environ", {"BRONZE_BUCKET": "b",
+                                       "STAGING_BUCKET": "s"}):
+            resultado = handler({"llaves": [llave1, llave2]}, None)
+        self.assertEqual(resultado["cuarentena"], 2)
+        self.assertEqual(alerta.call_count, 1)
 
     def test_vtex_malformado_se_manda_a_cuarentena_sin_abortar(self):
         entrada = [

@@ -136,6 +136,11 @@ data "aws_iam_policy_document" "dataloader" {
   }
 
   statement {
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.lakehouse_results.arn}/*"]
+  }
+
+  statement {
     actions = [
       "logs:CreateLogStream",
       "logs:PutLogEvents",

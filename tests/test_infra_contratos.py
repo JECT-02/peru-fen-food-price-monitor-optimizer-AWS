@@ -43,8 +43,7 @@ class PruebasContratosInfra(unittest.TestCase):
         amplify = leer("infra/amplify.tf")
         self.assertNotIn("AMPLIFY_MONOREPO_APP_ROOT", amplify)
         self.assertIn('baseDirectory = "frontend/out"', amplify)
-        self.assertIn('"(cd frontend && npm ci)"', amplify)
-        self.assertIn('"(cd frontend && npm run build)"', amplify)
+        self.assertIn('"(cd frontend && npm ci && npm run build)"', amplify)
 
     def test_ci_y_cd_cubren_validate_frontend_y_despliegue(self):
         ci = leer(".github/workflows/ci.yml")

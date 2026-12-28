@@ -447,7 +447,7 @@
         }
       },
       "ResultSelector": {
-        "queryExecutionId.$": "$.QueryExecutionId"
+        "queryExecutionId.$": "$.QueryExecution.QueryExecutionId"
       },
       "ResultPath": "$.consulta",
       "Retry": [
