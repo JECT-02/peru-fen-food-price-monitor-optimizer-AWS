@@ -69,6 +69,16 @@ class PruebasPresentaciones(unittest.TestCase):
         resultado = clasificar("Lechuga La Caserita", "")
         self.assertEqual(resultado["tipo"], "indefinido")
 
+    def test_paquete_por_unidades_multiplica_peso(self):
+        for texto in ("Aceite vegetal 1 L x 6 un",
+                      "Aceite vegetal 1 L x 6 unidades"):
+            with self.subTest(texto=texto):
+                resultado = clasificar(texto, "")
+                self.assertEqual(resultado["tipo"], "paquete")
+                self.assertAlmostEqual(resultado["peso"], 6.0, places=3)
+                self.assertEqual(resultado["unidad_peso"], "L")
+                self.assertEqual(resultado["numero_unidades"], 6)
+
 
 if __name__ == "__main__":
     unittest.main()

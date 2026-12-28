@@ -250,6 +250,8 @@ def extraer_solucion(x, alimentos, objetivo, margen_abarrote, perfil,
                 "desperdicio": a["desperdicio"],
                 "kcal_aporte": round(kcal_por_100g * (1.0 - a["desperdicio"])
                                      * gramos / 100.0, 1),
+                "fecha_precio": a.get("fecha_precio"),
+                "edad_precio": a.get("edad_precio"),
             })
 
     nutrientes = {}
@@ -280,7 +282,7 @@ def gramos_previos(solucion: dict) -> dict:
 def resolver_mga(alimentos, requerimientos, perfil, presupuesto, alergias,
                  margen_abarrote, grupos_proteina, grupos_verdura,
                  escala_hogar, metas, pisos_minimos, techos, ranuras,
-                 base, paso, previas, delta):
+                 base, paso, previas, delta, objetivo="min_costo"):
     tope = base["costo_alimentos"] * (1.0 + delta)
     problema, x, y, costo = construir_base(
         alimentos, requerimientos, perfil, presupuesto,
@@ -301,7 +303,7 @@ def resolver_mga(alimentos, requerimientos, perfil, presupuesto, alergias,
     estado = pulp.LpStatus[problema.status]
     if estado != "Optimal":
         return None
-    return extraer_solucion(x, alimentos, "min_costo", margen_abarrote,
+    return extraer_solucion(x, alimentos, objetivo, margen_abarrote,
                             perfil, f"alternativa_{paso}")
 
 
@@ -325,7 +327,7 @@ def resolver_alternativas(alimentos, requerimientos, perfil, presupuesto=None,
             alimentos, requerimientos, perfil, presupuesto, alergias,
             margen_abarrote, grupos_proteina, grupos_verdura,
             escala_hogar, metas, pisos_minimos, techos, ranuras,
-            base, paso, previas, delta,
+            base, paso, previas, delta, objetivo,
         )
         if alternativa is None:
             break

@@ -27,6 +27,10 @@ class PruebasSqlLakehouse(unittest.TestCase):
                        "gold_ddl.sql", "mapeo_mayorista_ddl.sql"):
             sql = leer(nombre)
             self.assertIn("s3://${lakehouse_bucket}/warehouse/", sql, nombre)
+        mayorista = leer("silver_mayorista_ddl.sql")
+        self.assertIn("PARTITIONED BY (year string, month string, day string)",
+                      mayorista)
+        self.assertIn("fecha_ingesta timestamp", mayorista)
 
     def test_gold_es_merge_idempotente(self):
         sql = leer("gold.sql")
@@ -43,6 +47,31 @@ class PruebasSqlLakehouse(unittest.TestCase):
         self.assertIn("indice_semanal", sql)
         self.assertNotIn("lag(g.precio_min, 7)", sql)
         self.assertNotIn("lag(g.precio_min, 30)", sql)
+
+    def test_gold_incluye_litros_y_filtra_particiones(self):
+        sql = leer("gold.sql")
+        self.assertIn("precio_por_l", sql)
+        self.assertIn("FULL OUTER JOIN", sql)
+        self.assertIn("unidad", sql)
+        self.assertIn("year >= CAST(year(current_date) - 1 AS varchar)", sql)
+        self.assertIn("year <= CAST(year(current_date) AS varchar)", sql)
+        self.assertIn("date(s.fecha_ingesta)", sql)
+        self.assertIn("m.fecha = g.fecha", sql)
+
+    def test_silver_merge_usa_particiones_con_cero_inicial(self):
+        for archivo in ("silver_merge.sql", "silver_merge_mayorista.sql"):
+            sql = leer(archivo)
+            self.assertIn(
+                "lpad(CAST(month(current_date) AS varchar), 2, '0')", sql)
+            self.assertIn(
+                "lpad(CAST(day(current_date) AS varchar), 2, '0')", sql)
+        retail = leer("silver_merge.sql")
+        self.assertIn("COALESCE(t.sku, '')", retail)
+        self.assertIn("COALESCE(s.sku, '')", retail)
+        self.assertIn("COALESCE(t.presentacion, '')", retail)
+        mayorista = leer("silver_merge_mayorista.sql")
+        self.assertIn("from_iso8601_timestamp(ingesta)", mayorista)
+        self.assertIn("fecha_ingesta = s.fecha_ingesta", mayorista)
 
     def test_carga_dynamodb_filtros(self):
         sql = leer("carga_dynamodb.sql")

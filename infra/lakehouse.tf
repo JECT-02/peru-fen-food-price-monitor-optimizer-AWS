@@ -141,7 +141,7 @@ resource "aws_iam_role_policy" "stepfunctions" {
           "athena:StopQueryExecution",
           "athena:GetWorkGroup"
         ]
-        Resource = ["*"]
+        Resource = [aws_athena_workgroup.principal.arn]
       },
       {
         Effect = "Allow"
@@ -181,11 +181,6 @@ resource "aws_iam_role_policy" "stepfunctions" {
       },
       {
         Effect   = "Allow"
-        Action   = ["dynamodb:PutItem"]
-        Resource = [aws_dynamodb_table.precios.arn]
-      },
-      {
-        Effect   = "Allow"
         Action   = ["states:StartExecution"]
         Resource = [aws_sfn_state_machine.pipeline.arn]
       },
@@ -217,7 +212,7 @@ resource "aws_lambda_function" "silver" {
   function_name    = "${var.project}-${var.environment}-silver"
   role             = aws_iam_role.silver.arn
   filename         = "${path.module}/../dist/silver.zip"
-  source_code_hash = filebase64sha256("${path.module}/../dist/silver.zip")
+  source_code_hash = fileexists("${path.module}/../dist/silver.zip") ? filebase64sha256("${path.module}/../dist/silver.zip") : null
 
   handler       = "silver_lambda.handler"
   runtime       = "python3.12"
@@ -235,14 +230,14 @@ resource "aws_lambda_function" "silver" {
     }
   }
 
-  depends_on = [aws_iam_role_policy.scrapers]
+  depends_on = [aws_iam_role_policy.silver]
 }
 
 resource "aws_lambda_function" "dynamodb_loader" {
   function_name    = "${var.project}-${var.environment}-dynamodb-loader"
   role             = aws_iam_role.dataloader.arn
   filename         = "${path.module}/../dist/dynamodb_loader.zip"
-  source_code_hash = filebase64sha256("${path.module}/../dist/dynamodb_loader.zip")
+  source_code_hash = fileexists("${path.module}/../dist/dynamodb_loader.zip") ? filebase64sha256("${path.module}/../dist/dynamodb_loader.zip") : null
 
   handler       = "dynamodb_loader.handler"
   runtime       = "python3.12"
@@ -277,10 +272,19 @@ resource "aws_scheduler_schedule" "pipeline_0500" {
     arn      = aws_sfn_state_machine.pipeline.arn
     role_arn = aws_iam_role.stepfunctions.arn
     input = jsonencode({
-      fuentes = [
-        { fuente = "vtex", funcion = aws_lambda_function.scraper_vtex.function_name, topicos = { alertas = aws_sns_topic.alertas.arn } },
-        { fuente = "sisap", funcion = aws_lambda_function.scraper_sisap.function_name, topicos = { alertas = aws_sns_topic.alertas.arn } }
-      ]
+      fuentes = concat(
+        [for tienda in split(",", replace(lookup(var.config, "INGESTA_TIENDAS", "plazavea,wong,metro"), " ", "")) : {
+          fuente  = "vtex-${tienda}"
+          tienda  = tienda
+          funcion = aws_lambda_function.scraper_vtex.function_name
+          topicos = { alertas = aws_sns_topic.alertas.arn }
+        }],
+        [{
+          fuente  = "sisap"
+          funcion = aws_lambda_function.scraper_sisap.function_name
+          topicos = { alertas = aws_sns_topic.alertas.arn }
+        }]
+      )
       topicos = { alertas = aws_sns_topic.alertas.arn }
       athena  = { workgroup = aws_athena_workgroup.principal.id }
       funciones = {
@@ -305,10 +309,19 @@ resource "aws_scheduler_schedule" "pipeline_2100" {
     arn      = aws_sfn_state_machine.pipeline.arn
     role_arn = aws_iam_role.stepfunctions.arn
     input = jsonencode({
-      fuentes = [
-        { fuente = "vtex", funcion = aws_lambda_function.scraper_vtex.function_name, topicos = { alertas = aws_sns_topic.alertas.arn } },
-        { fuente = "sisap", funcion = aws_lambda_function.scraper_sisap.function_name, topicos = { alertas = aws_sns_topic.alertas.arn } }
-      ]
+      fuentes = concat(
+        [for tienda in split(",", replace(lookup(var.config, "INGESTA_TIENDAS", "plazavea,wong,metro"), " ", "")) : {
+          fuente  = "vtex-${tienda}"
+          tienda  = tienda
+          funcion = aws_lambda_function.scraper_vtex.function_name
+          topicos = { alertas = aws_sns_topic.alertas.arn }
+        }],
+        [{
+          fuente  = "sisap"
+          funcion = aws_lambda_function.scraper_sisap.function_name
+          topicos = { alertas = aws_sns_topic.alertas.arn }
+        }]
+      )
       topicos = { alertas = aws_sns_topic.alertas.arn }
       athena  = { workgroup = aws_athena_workgroup.principal.id }
       funciones = {

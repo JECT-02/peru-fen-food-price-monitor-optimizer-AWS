@@ -49,6 +49,11 @@ class PruebasBuildZips(unittest.TestCase):
                 self.assertTrue((RAIZ / "src" / archivo).is_file(),
                                 f"{nombre}: no existe src/{archivo}")
 
+    def test_todos_los_paquetes_pinean_plataforma(self):
+        build_zips = cargar_build_zips()
+        for nombre, definicion in build_zips.MODULOS.items():
+            self.assertTrue(definicion.get("plataforma"), nombre)
+
     def test_paquetes_con_solver_incluyen_pulp_y_highspy(self):
         build_zips = cargar_build_zips()
         for nombre, definicion in build_zips.MODULOS.items():

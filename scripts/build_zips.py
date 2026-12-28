@@ -18,10 +18,10 @@ PLATAFORMA_SOLVER = ["--platform", "manylinux2014_aarch64",
 MODULOS = {
     "scraper_vtex": {"handler": "scraper_vtex.py",
                      "modulos": ["catalogo.py", "vtex_core.py"],
-                     "dependencias": [DEPENDENCIA], "plataforma": None},
+                     "dependencias": [DEPENDENCIA], "plataforma": PLATAFORMA_SOLVER},
     "scraper_sisap": {"handler": "scraper_sisap.py",
                       "modulos": ["catalogo.py", "sisap_core.py"],
-                      "dependencias": [DEPENDENCIA], "plataforma": None},
+                      "dependencias": [DEPENDENCIA], "plataforma": PLATAFORMA_SOLVER},
     "silver": {"handler": "silver_lambda.py",
                "modulos": ["sisap_core.py", "entidades.py", "catalogo.py",
                            "presentaciones.py"],
@@ -32,7 +32,7 @@ MODULOS = {
     "dynamodb_loader": {"handler": "dynamodb_loader.py",
                         "modulos": [],
                         "dependencias": [],
-                        "plataforma": None},
+                        "plataforma": PLATAFORMA_SOLVER},
     "planes": {"handler": "api_planes.py",
                "modulos": ["solver.py", "retrieval.py", "validador_menu.py",
                            "cache_planes.py", "validador_trigger.py",
@@ -62,7 +62,7 @@ MODULOS = {
                         "datos": [("data/catalogo_nutricional.json",
                                    "data/catalogo_nutricional.json")],
                         "dependencias": [],
-                        "plataforma": None},
+                        "plataforma": PLATAFORMA_SOLVER},
 }
 
 

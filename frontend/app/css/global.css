@@ -769,43 +769,58 @@ button {
 }
 
 .chat {
+  display: flex;
+  flex-direction: column;
   gap: var(--esp-3);
+  min-height: 70vh;
+  max-height: 780px;
 }
 
 .chat-mensajes {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: var(--esp-2);
-  max-height: 380px;
+  gap: var(--esp-3);
+  min-height: 320px;
   overflow-y: auto;
-  padding: var(--esp-1);
+  padding: var(--esp-3);
+  background: var(--c-fondo);
+  border: 1px solid var(--c-borde);
+  border-radius: var(--radio);
+  scroll-behavior: smooth;
 }
 
 .chat-vacio {
   color: var(--c-texto-suave);
   font-size: var(--t-s);
+  margin: auto;
+  max-width: 46ch;
+  text-align: center;
 }
 
 .burbuja {
-  max-width: min(88%, 70ch);
-  padding: var(--esp-2) var(--esp-3);
-  border-radius: var(--radio);
+  max-width: min(82%, 68ch);
+  padding: var(--esp-3);
+  border-radius: 14px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: var(--t-s);
+  line-height: 1.55;
 }
 
 .burbuja-usuario {
   align-self: flex-end;
   background: var(--c-acento);
   color: #ffffff;
+  border-bottom-right-radius: 4px;
 }
 
 .burbuja-asistente {
   align-self: flex-start;
-  background: var(--c-fondo);
+  background: var(--c-superficie);
   border: 1px solid var(--c-borde);
   color: var(--c-texto);
+  border-bottom-left-radius: 4px;
 }
 
 .chat-form {
@@ -813,6 +828,9 @@ button {
   flex-wrap: wrap;
   gap: var(--esp-2);
   align-items: flex-end;
+  padding-top: var(--esp-3);
+  border-top: 1px solid var(--c-borde);
+  background: var(--c-superficie);
 }
 
 .chat-form .campo {
@@ -826,6 +844,17 @@ button {
   gap: var(--esp-2);
   color: var(--c-texto-suave);
   font-size: var(--t-xs);
+}
+
+@media (max-width: 640px) {
+  .chat {
+    min-height: 78vh;
+    max-height: none;
+  }
+
+  .burbuja {
+    max-width: 92%;
+  }
 }
 
 .datos-lista {

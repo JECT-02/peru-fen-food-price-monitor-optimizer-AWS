@@ -24,11 +24,12 @@ En GitHub, configurar la variable `TF_STATE_BUCKET` con el nombre del bucket y `
 
 ```
 . .\scripts\cargar_env.ps1
+python scripts\build_zips.py
 terraform -chdir=infra init -backend-config="bucket=<TF_STATE_BUCKET>" -backend-config="key=fen-monitor/dev/terraform.tfstate" -backend-config="region=us-east-1" -backend-config="use_lockfile=true"
 terraform -chdir=infra plan -var-file=terraform.dev.tfvars
 ```
 
-Revision punto por punto del plan antes de aprobar: 4 buckets S3 (bronze, staging, athena-resultados, recetario) con bloqueo publico y cifrado, 1 objeto `recetario.json` en el bucket de recetario, roles y politicas IAM separados (scrapers, silver, dataloader, catalogo_loader, chat, planes, stepfunctions), 7 log groups (retencion 14), 1 topico SNS + 1 suscripcion email, 1 Budget (10 USD), 1 guardrail de Bedrock con su version, 7 Lambdas (arm64, python3.12: scraper-vtex, scraper-sisap, silver, dynamodb-loader, planes, chat, catalogo-loader), 2 schedules, 1 API Gateway HTTP, 1 workgroup Athena, 1 tabla DynamoDB y 19 parametros SSM. Cero recursos que se deban reemplazar o destruir.
+Revision punto por punto del plan antes de aprobar: 4 buckets S3 (bronze, staging, athena-resultados, recetario) con bloqueo publico y cifrado, 1 objeto `recetario.json` en el bucket de recetario, roles y politicas IAM separados (scrapers, silver, dataloader, catalogo_loader, chat, planes, stepfunctions), 7 log groups (retencion 14), 1 topico SNS + 1 suscripcion email, 1 Budget (10 USD), 1 guardrail de Bedrock con su version, 7 Lambdas (arm64, python3.12: scraper-vtex, scraper-sisap, silver, dynamodb-loader, planes, chat, catalogo-loader), 2 schedules, 1 API Gateway HTTP, 1 workgroup Athena, 1 tabla DynamoDB y 20 parametros SSM. Cero recursos que se deban reemplazar o destruir.
 
 ## Paso 2. Apply (tarea 3, con visto bueno)
 
@@ -45,7 +46,7 @@ python scripts\build_zips.py
 terraform -chdir=infra apply -var-file=terraform.dev.tfvars
 ```
 
-Verificaciones: `aws lambda get-function --function-name fen-monitor-dev-scraper-vtex` (architectures arm64, timeout 900, runtime python3.12), igual para scraper-sisap; `aws lambda get-function --function-name fen-monitor-dev-chat` debe incluir `pulp` y `highspy` en el ZIP; `aws ssm get-parameters-by-path --path /fen-monitor/dev --recursive` (19 llaves).
+Verificaciones: `aws lambda get-function --function-name fen-monitor-dev-scraper-vtex` (architectures arm64, timeout 900, runtime python3.12), igual para scraper-sisap; `aws lambda get-function --function-name fen-monitor-dev-chat` debe incluir `pulp` y `highspy` en el ZIP; `aws ssm get-parameters-by-path --path /fen-monitor/dev --recursive` (20 llaves).
 
 ## Paso 3b. Lakehouse Athena
 

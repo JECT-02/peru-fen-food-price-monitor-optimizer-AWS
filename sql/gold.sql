@@ -1,6 +1,6 @@
 MERGE INTO gold_metricas_diarias t
 USING (
-    WITH base AS (
+    WITH kg AS (
         SELECT
             canonical_food_id,
             date(fecha_ingesta) AS fecha,
@@ -11,18 +11,51 @@ USING (
         FROM silver_precios
         WHERE disponible = true
           AND precio_por_kg IS NOT NULL
+          AND year >= CAST(year(current_date) - 1 AS varchar)
+          AND year <= CAST(year(current_date) AS varchar)
         GROUP BY canonical_food_id, date(fecha_ingesta)
+    ),
+    litro AS (
+        SELECT
+            canonical_food_id,
+            date(fecha_ingesta) AS fecha,
+            min(precio_por_l) AS precio_min,
+            max(precio_por_l) AS precio_max,
+            approx_percentile(precio_por_l, 0.5) AS precio_mediana,
+            min_by(tienda, precio_por_l) AS fuente
+        FROM silver_precios
+        WHERE disponible = true
+          AND precio_por_l IS NOT NULL
+          AND year >= CAST(year(current_date) - 1 AS varchar)
+          AND year <= CAST(year(current_date) AS varchar)
+        GROUP BY canonical_food_id, date(fecha_ingesta)
+    ),
+    base AS (
+        SELECT
+            COALESCE(k.canonical_food_id, l.canonical_food_id) AS canonical_food_id,
+            COALESCE(k.fecha, l.fecha) AS fecha,
+            COALESCE(k.precio_min, l.precio_min) AS precio_min,
+            COALESCE(k.precio_max, l.precio_max) AS precio_max,
+            COALESCE(k.precio_mediana, l.precio_mediana) AS precio_mediana,
+            COALESCE(k.fuente, l.fuente) AS fuente,
+            CASE WHEN k.precio_min IS NOT NULL THEN 'kg' ELSE 'L' END AS unidad
+        FROM kg k
+        FULL OUTER JOIN litro l
+          ON k.canonical_food_id = l.canonical_food_id
+         AND k.fecha = l.fecha
     ),
     mayorista AS (
         SELECT
             mp.canonical_food_id,
-            s.fecha_dato,
+            date(s.fecha_ingesta) AS fecha,
             min(s.precio_min) AS mayorista_min
         FROM silver_mayorista s
         JOIN gold_mapeo_mayorista mp
           ON lower(s.producto_sisap) = lower(mp.producto_sisap)
          AND lower(s.variedad) = lower(mp.variedad)
-        GROUP BY mp.canonical_food_id, s.fecha_dato
+        WHERE s.year >= CAST(year(current_date) - 1 AS varchar)
+          AND s.year <= CAST(year(current_date) AS varchar)
+        GROUP BY mp.canonical_food_id, date(s.fecha_ingesta)
     ),
     ventanas AS (
         SELECT
@@ -49,7 +82,9 @@ USING (
         CAST(g.precio_min / NULLIF(p30.precio_min, 0) - 1 AS decimal(8,4)) AS cambio_30d,
         CAST(v.varianza_movil AS decimal(12,6)) AS varianza_movil,
         CAST(g.precio_min / NULLIF(v.promedio_previo, 0) * 100 AS decimal(10,4)) AS indice_semanal,
-        CAST((g.precio_min * ${factor_margen}) / NULLIF(m.mayorista_min * ${factor_presentacion}, 0) - 1 AS decimal(8,4)) AS brecha_mayorista_min
+        CASE WHEN g.unidad = 'kg' THEN
+            CAST((g.precio_min * ${factor_margen}) / NULLIF(m.mayorista_min * ${factor_presentacion}, 0) - 1 AS decimal(8,4))
+        ELSE NULL END AS brecha_mayorista_min
     FROM base g
     LEFT JOIN base p7
       ON p7.canonical_food_id = g.canonical_food_id
@@ -62,7 +97,7 @@ USING (
      AND v.fecha = g.fecha
     LEFT JOIN mayorista m
       ON m.canonical_food_id = g.canonical_food_id
-     AND m.fecha_dato = g.fecha
+     AND m.fecha = g.fecha
 ) s
 ON t.canonical_food_id = s.canonical_food_id
    AND t.fecha = s.fecha

@@ -14,8 +14,10 @@ PATRON_L = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:lt|lts|litros?|l)\b", re.IGNORECA
 PATRON_ML = re.compile(r"(\d+(?:[.,]\d+)?)\s*ml\b", re.IGNORECASE)
 PATRON_PAQUETE = re.compile(r"(?:paquete|pack)\s*(?:x\s*)?(\d+)\s*un", re.IGNORECASE)
 PATRON_DOCENA = re.compile(r"\bdocena\b", re.IGNORECASE)
-PATRON_CUENTA = re.compile(r"(?:x\s*)?(\d+)\s*un(?:d|id)?\b", re.IGNORECASE)
-PATRON_UNIDAD = re.compile(r"\bx\s*un(?:d|id|idad)?\b", re.IGNORECASE)
+PATRON_CUENTA = re.compile(
+    r"(?:x\s*)?(\d+)\s*(?:unidades|unidad|unid|und|un)\b", re.IGNORECASE)
+PATRON_UNIDAD = re.compile(
+    r"\bx\s*(?:unidades|unidad|unid|und|un)\b", re.IGNORECASE)
 PATRON_ATADO = re.compile(r"\batado\b", re.IGNORECASE)
 
 
@@ -100,9 +102,11 @@ def clasificar(nombre: str, presentacion: str) -> dict:
     paquete = extraer_paquete(texto)
     numero, clase_unidad = extraer_unidades(texto)
     es_atado = bool(PATRON_ATADO.search(texto))
-    if peso is not None and numero is not None:
+    if peso is not None and (numero is not None or paquete is not None):
+        unidades = paquete or numero
+        peso = round(peso * unidades, 3)
         tipo = "paquete"
-        numero = numero if paquete else None
+        numero = unidades
     elif peso is not None:
         tipo = "a_granel" if PATRON_GRANEL.search(texto) else "peso_fijo"
     elif es_atado:
@@ -115,9 +119,6 @@ def clasificar(nombre: str, presentacion: str) -> dict:
         numero = paquete
     else:
         tipo = "indefinido"
-    if peso is not None and paquete is not None and tipo in ("peso_fijo", "paquete"):
-        peso = round(peso * paquete, 3)
-        tipo = "paquete"
     if peso is None:
         factor = factor_conversion(nombre, tipo)
         if factor:
