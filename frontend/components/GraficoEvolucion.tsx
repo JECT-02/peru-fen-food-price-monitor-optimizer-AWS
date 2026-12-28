@@ -31,8 +31,9 @@ type PuntoValido = PuntoHistoria & {
   precio_max: number | null;
 };
 
-function formatearSoles(valor: number): string {
-  return `S/ ${valor.toFixed(2)}`;
+function formatearSoles(valor: number, unidad?: string | null): string {
+  const sufijo = unidad === "L" ? "L" : "kg";
+  return `S/ ${valor.toFixed(2)}/${sufijo}`;
 }
 
 function fechaCorta(fecha: string, dias: number): string {
@@ -70,6 +71,8 @@ export default function GraficoEvolucion({
   const puntosValidos: PuntoValido[] = [...(datos?.puntos ?? [])]
     .filter((p) => p.precio_min !== null || p.precio_max !== null)
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const unidad = puntosValidos.find((p) => p.unidad)?.unidad ?? "kg";
+  const etiquetaUnidad = unidad === "L" ? "S/ por litro" : "S/ por kg";
 
   const valores = puntosValidos.flatMap((p) => {
     const lista: number[] = [];
@@ -215,10 +218,10 @@ export default function GraficoEvolucion({
             className="grafico-svg"
             viewBox={`0 0 ${ancho} ${alto}`}
             role="img"
-            aria-label={`Evolucion del precio minimo y rango minimo maximo de ${alimento} en los ultimos ${dias} dias`}
+            aria-label={`Evolucion del precio minimo y rango minimo maximo de ${alimento} en ${etiquetaUnidad} en los ultimos ${dias} dias`}
           >
             <title>
-              Evolucion de precios de {alimento} en los ultimos {dias} dias
+              Evolucion de precios de {alimento} en {etiquetaUnidad} en los ultimos {dias} dias
             </title>
 
             {marcasY.map((marca) => (
@@ -235,7 +238,7 @@ export default function GraficoEvolucion({
                   y={marca.y + 4}
                   textAnchor="end"
                 >
-                  {formatearSoles(marca.valor)}
+                  {formatearSoles(marca.valor, unidad)}
                 </text>
               </g>
             ))}
@@ -276,7 +279,7 @@ export default function GraficoEvolucion({
                   rx={2}
                 >
                   <title>
-                    {`${p.fecha}: rango ${formatearSoles(p.precio_min)} - ${formatearSoles(p.precio_max)}${p.fuente ? ` (${p.fuente})` : ""}`}
+                    {`${p.fecha}: rango ${formatearSoles(p.precio_min, p.unidad ?? unidad)} - ${formatearSoles(p.precio_max, p.unidad ?? unidad)}${p.fuente ? ` (${p.fuente})` : ""}`}
                   </title>
                 </rect>
               );
@@ -299,7 +302,7 @@ export default function GraficoEvolucion({
                   r={3.5}
                 >
                   <title>
-                    {`${p.fecha}: minimo ${formatearSoles(p.precio_min)}${p.fuente ? ` (${p.fuente})` : ""}`}
+                    {`${p.fecha}: minimo ${formatearSoles(p.precio_min, p.unidad ?? unidad)}${p.fuente ? ` (${p.fuente})` : ""}`}
                   </title>
                 </circle>
               );
@@ -319,7 +322,7 @@ export default function GraficoEvolucion({
 
           <table className="sr-only">
             <caption>
-              Serie diaria de precios de {alimento} en los ultimos {dias} dias
+              Serie diaria de precios de {alimento} en {etiquetaUnidad} en los ultimos {dias} dias
             </caption>
             <thead>
               <tr>
@@ -327,6 +330,7 @@ export default function GraficoEvolucion({
                 <th scope="col">Precio minimo</th>
                 <th scope="col">Precio maximo</th>
                 <th scope="col">Mediana</th>
+                <th scope="col">Unidad</th>
                 <th scope="col">Fuente</th>
               </tr>
             </thead>
@@ -337,18 +341,19 @@ export default function GraficoEvolucion({
                   <td>
                     {p.precio_min === null
                       ? "Sin dato"
-                      : formatearSoles(p.precio_min)}
+                      : formatearSoles(p.precio_min, p.unidad ?? unidad)}
                   </td>
                   <td>
                     {p.precio_max === null
                       ? "Sin dato"
-                      : formatearSoles(p.precio_max)}
+                      : formatearSoles(p.precio_max, p.unidad ?? unidad)}
                   </td>
                   <td>
                     {p.precio_mediana === null
                       ? "Sin dato"
-                      : formatearSoles(p.precio_mediana)}
+                      : formatearSoles(p.precio_mediana, p.unidad ?? unidad)}
                   </td>
+                  <td>{p.unidad === "L" ? "L" : "kg"}</td>
                   <td>{p.fuente || "Sin dato"}</td>
                 </tr>
               ))}

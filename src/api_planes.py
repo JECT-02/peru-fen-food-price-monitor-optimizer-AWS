@@ -19,7 +19,16 @@ from src.cache_planes import (
 )
 from src.chat_intake import extraer_json, extraer_texto
 from src.guardrails import validar_nota_redaccion
-from src.quota import cargar_configuracion, contador_quota
+from src.quota import (
+    ALPHA_LIMITE_MENSAJE,
+    cargar_configuracion,
+    contador_quota,
+    extraer_uso_tokens,
+    registrar_uso_tokens,
+    tokens_alpha_disponibles,
+    tokens_globales_disponibles,
+    verificar_codigo_alpha,
+)
 from src.requerimientos import KCAL_POR_GRASA
 from src.requerimientos import (
     cargar_configuracion as cargar_configuracion_nutricional,
@@ -186,9 +195,9 @@ def presupuesto_del_horizonte(presupuesto, dias: int) -> float | None:
     return round(float(presupuesto) * escala_temporal(dias), 2)
 
 
-def llamar_bedrock(config: dict, mensajes: list) -> str | None:
+def llamar_bedrock(config: dict, mensajes: list, devolver_uso: bool = False):
     if not config.get("BEDROCK_MODEL_ID"):
-        return None
+        return (None, {"input_tokens": 0, "output_tokens": 0}) if devolver_uso else None
     cliente = boto3.client("bedrock-runtime")
     parametros = {
         "modelId": config["BEDROCK_MODEL_ID"],
@@ -199,12 +208,14 @@ def llamar_bedrock(config: dict, mensajes: list) -> str | None:
         parametros["guardrailVersion"] = config["GUARDRAIL_VERSION"]
     respuesta = cliente.invoke_model(**parametros)
     crudo = json.loads(respuesta["body"].read())
+    uso = extraer_uso_tokens(crudo)
     if crudo.get("amazon-bedrock-guardrailAction") == "INTERVENED":
         print(json.dumps({"evento": "guardrail_rechazo",
                           "motivo": "bedrock_intervencion",
                           "rol": "narrativa"}))
-        return None
-    return extraer_texto(crudo)
+        return (None, uso) if devolver_uso else None
+    texto = extraer_texto(crudo)
+    return (texto, uso) if devolver_uso else texto
 
 
 def escala_temporal(dias: int) -> float:
@@ -212,7 +223,8 @@ def escala_temporal(dias: int) -> float:
 
 
 def redactar_menu(config: dict, canasta: dict, recetas: list,
-                  nota_redaccion: str = "") -> dict | None:
+                  nota_redaccion: str = "",
+                  on_uso=None) -> dict | None:
     instrucciones = (
         "Solo puedes usar los ingredientes y gramos de la canasta. "
         "No inventes cantidades, costos ni valores nutricionales. "
@@ -228,12 +240,21 @@ def redactar_menu(config: dict, canasta: dict, recetas: list,
                         + nota_redaccion.strip()
                         + "</preferencia_usuario>")
     for _ in range(INTENTOS_BEDROCK):
-        texto = llamar_bedrock(config, [
+        mensajes = [
             {"role": "system", "content": instrucciones},
             {"role": "user", "content": json.dumps({
                 "canasta": canasta, "recetas": recetas[:10],
                 "preferencia": preferencias})},
-        ])
+        ]
+        if on_uso is None:
+            texto = llamar_bedrock(config, mensajes)
+        else:
+            resultado = llamar_bedrock(config, mensajes, devolver_uso=True)
+            if isinstance(resultado, tuple):
+                texto, uso = resultado
+            else:
+                texto, uso = resultado, None
+            on_uso(uso)
         if texto is None:
             break
         menu = extraer_json(texto)
@@ -451,6 +472,11 @@ def plan(evento, contexto) -> dict:
         return respuesta_invalida("cuerpo invalido")
     config = {**cargar_configuracion_nutricional(),
               **cargar_configuracion()}
+    revision_alpha = verificar_codigo_alpha(config, cuerpo.get("alpha_code"))
+    if not revision_alpha["ok"]:
+        return {"statusCode": 403, "body": json.dumps(
+            {"error": revision_alpha["motivo"]})}
+    huella_alpha = revision_alpha["hash"]
     dynamodb = boto3.resource("dynamodb")
     fecha_hoy = hoy_utc().isoformat()
     tabla = dynamodb.Table(config["DYNAMODB_TABLE"])
@@ -459,6 +485,14 @@ def plan(evento, contexto) -> dict:
         return {"statusCode": 400, "body": json.dumps(revision)}
     if cuerpo.get("solo_revision") is True:
         return {"statusCode": 200, "body": json.dumps(revision)}
+    if not tokens_globales_disponibles(
+            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config):
+        return {"statusCode": 429, "body": json.dumps(
+            {"error": "cupo diario de tokens agotado"})}
+    if (huella_alpha and not tokens_alpha_disponibles(
+            dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
+        return {"statusCode": 429, "body": json.dumps(
+            {"error": ALPHA_LIMITE_MENSAJE})}
 
     dias = revision["dias"]
     requerimientos = requerimientos_semanales(revision["requerimientos"], dias)
@@ -523,7 +557,8 @@ def plan(evento, contexto) -> dict:
                 {"error": "cupo diario agotado"})}
         return renarrar_alternativa(
             config, tabla, clave, cacheada, plan_cacheado,
-            narrar_alternativa, nota_redaccion, nota_hash)
+            narrar_alternativa, nota_redaccion, nota_hash,
+            dynamodb=dynamodb, fecha=fecha_hoy, alpha_hash=huella_alpha)
     if not contador_quota(dynamodb, config["DYNAMODB_TABLE"], fecha_hoy,
                           int(config.get("QUOTA_DIARIA", 200))):
         return {"statusCode": 429, "body": json.dumps(
@@ -590,7 +625,14 @@ def plan(evento, contexto) -> dict:
 
     recetas = filtrar_por_ingredientes(
         recetario_ambiente(config), canasta["alimentos"])
-    menu = redactar_menu(config, canasta, recetas, nota_redaccion)
+
+    def acumular_uso(uso):
+        registrar_uso_tokens(
+            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config, uso,
+            huella_alpha)
+
+    menu = redactar_menu(
+        config, canasta, recetas, nota_redaccion, on_uso=acumular_uso)
     if menu is None:
         canasta["menu"] = {
             "nota": "plan sin narrativa: los intentos de redaccion no "
@@ -606,7 +648,9 @@ def plan(evento, contexto) -> dict:
 
 def renarrar_alternativa(config: dict, tabla, clave: str, cacheada: dict,
                          plan_cacheado: dict, narrar_alternativa: int,
-                         nota_redaccion: str, nota_hash: str) -> dict:
+                         nota_redaccion: str, nota_hash: str,
+                         dynamodb=None, fecha: str | None = None,
+                         alpha_hash: str | None = None) -> dict:
     todas = plan_cacheado.get("todas", [])
     if narrar_alternativa >= len(todas):
         return {"statusCode": 200, "body": cacheada["canasta"]}
@@ -616,7 +660,15 @@ def renarrar_alternativa(config: dict, tabla, clave: str, cacheada: dict,
         recetario_ambiente(config),
         elegida["alimentos"],
     )
-    menu = redactar_menu(config, elegida, recetas, nota_redaccion)
+    def acumular_uso(uso):
+        if dynamodb is not None and fecha:
+            registrar_uso_tokens(
+                dynamodb, config["DYNAMODB_TABLE"], fecha, config, uso,
+                alpha_hash)
+
+    menu = redactar_menu(
+        config, elegida, recetas, nota_redaccion,
+        on_uso=acumular_uso if dynamodb is not None else None)
     elegida["menu"] = menu or {
         "nota": "plan sin narrativa: los intentos de redaccion no "
                 "pasaron la validacion",

@@ -12,16 +12,20 @@ resource "aws_lambda_function" "planes" {
 
   environment {
     variables = {
-      PARAM_ROOT        = "/${var.project}/${var.environment}"
-      DYNAMODB_TABLE    = aws_dynamodb_table.precios.name
-      BEDROCK_MODEL_ID  = "deepseek.v3.2"
-      RECETARIO_BUCKET  = aws_s3_bucket.recetario.bucket
-      GUARDRAIL_ID      = aws_bedrock_guardrail.dieta.guardrail_id
-      GUARDRAIL_VERSION = aws_bedrock_guardrail_version.dieta.version
-      MARGEN_ABARROTE   = lookup(var.config, "MARGEN_ABARROTE", "10")
-      QUOTA_DIARIA      = lookup(var.config, "QUOTA_DIARIA", "200")
-      MGA_K             = lookup(var.config, "MGA_K", "3")
-      MGA_DELTA         = lookup(var.config, "MGA_DELTA", "0.10")
+      PARAM_ROOT          = "/${var.project}/${var.environment}"
+      DYNAMODB_TABLE      = aws_dynamodb_table.precios.name
+      BEDROCK_MODEL_ID    = "deepseek.v3.2"
+      RECETARIO_BUCKET    = aws_s3_bucket.recetario.bucket
+      GUARDRAIL_ID        = aws_bedrock_guardrail.dieta.guardrail_id
+      GUARDRAIL_VERSION   = aws_bedrock_guardrail_version.dieta.version
+      MARGEN_ABARROTE     = lookup(var.config, "MARGEN_ABARROTE", "10")
+      QUOTA_DIARIA        = lookup(var.config, "QUOTA_DIARIA", "200")
+      MGA_K               = lookup(var.config, "MGA_K", "3")
+      MGA_DELTA           = lookup(var.config, "MGA_DELTA", "0.10")
+      ALPHA_MAX_MENSAJES  = lookup(var.config, "ALPHA_MAX_MENSAJES", "5")
+      ALPHA_MAX_TOKENS    = lookup(var.config, "ALPHA_MAX_TOKENS", "20000")
+      QUOTA_TOKENS_DIARIA = lookup(var.config, "QUOTA_TOKENS_DIARIA", "200000")
+      ALPHA_CODIGOS_HASH  = lookup(var.config, "ALPHA_CODIGOS_HASH", "")
     }
   }
 
@@ -42,10 +46,15 @@ resource "aws_lambda_function" "chat" {
 
   environment {
     variables = {
-      PARAM_ROOT        = "/${var.project}/${var.environment}"
-      DYNAMODB_TABLE    = aws_dynamodb_table.precios.name
-      GUARDRAIL_ID      = aws_bedrock_guardrail.dieta.guardrail_id
-      GUARDRAIL_VERSION = aws_bedrock_guardrail_version.dieta.version
+      PARAM_ROOT          = "/${var.project}/${var.environment}"
+      DYNAMODB_TABLE      = aws_dynamodb_table.precios.name
+      GUARDRAIL_ID        = aws_bedrock_guardrail.dieta.guardrail_id
+      GUARDRAIL_VERSION   = aws_bedrock_guardrail_version.dieta.version
+      QUOTA_DIARIA        = lookup(var.config, "QUOTA_DIARIA", "200")
+      ALPHA_MAX_MENSAJES  = lookup(var.config, "ALPHA_MAX_MENSAJES", "5")
+      ALPHA_MAX_TOKENS    = lookup(var.config, "ALPHA_MAX_TOKENS", "20000")
+      QUOTA_TOKENS_DIARIA = lookup(var.config, "QUOTA_TOKENS_DIARIA", "200000")
+      ALPHA_CODIGOS_HASH  = lookup(var.config, "ALPHA_CODIGOS_HASH", "")
     }
   }
 

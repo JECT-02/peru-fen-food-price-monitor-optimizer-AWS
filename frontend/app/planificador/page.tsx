@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
 import Alternativas from "../../components/Alternativas";
@@ -141,6 +141,9 @@ export default function Planificador() {
   const [enviandoChat, setEnviandoChat] = useState(false);
   const [errorChat, setErrorChat] = useState<string | null>(null);
   const [avisoChat, setAvisoChat] = useState<string | null>(null);
+  const [nombre, setNombre] = useState("");
+  const [apellido, setApellido] = useState("");
+  const [alphaCode, setAlphaCode] = useState("");
 
   const [revisando, setRevisando] = useState(false);
   const [errorRevision, setErrorRevision] = useState<string | null>(null);
@@ -162,6 +165,13 @@ export default function Planificador() {
   );
   const [reintentandoNarrativa, setReintentandoNarrativa] = useState(false);
 
+  useEffect(() => {
+    const codigo = new URLSearchParams(window.location.search).get("alpha");
+    if (codigo) {
+      setAlphaCode(codigo);
+    }
+  }, []);
+
   const revisarTrigger = useCallback(async (trigger: Trigger) => {
     setRevisando(true);
     setErrorRevision(null);
@@ -172,7 +182,11 @@ export default function Planificador() {
       const respuesta = await fetch(`${API}/planes`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...trigger, solo_revision: true }),
+        body: JSON.stringify({
+          ...trigger,
+          solo_revision: true,
+          ...(alphaCode.trim() ? { alpha_code: alphaCode.trim() } : {}),
+        }),
       });
       const datos = await leerJson(respuesta);
       if (!datos || (respuesta.status !== 400 && !respuesta.ok)) {
@@ -188,7 +202,7 @@ export default function Planificador() {
     } finally {
       setRevisando(false);
     }
-  }, []);
+  }, [alphaCode]);
 
   const solicitarPlan = useCallback(
     async (
@@ -199,6 +213,7 @@ export default function Planificador() {
         const cuerpo: Record<string, unknown> = {
           ...trigger,
           ...extras,
+          ...(alphaCode.trim() ? { alpha_code: alphaCode.trim() } : {}),
         };
         const respuesta = await fetch(`${API}/planes`, {
           method: "POST",
@@ -206,11 +221,18 @@ export default function Planificador() {
           body: JSON.stringify(cuerpo),
         });
         const datos = await leerJson(respuesta);
-        if (respuesta.status === 429) {
+        const detalle =
+          datos && typeof datos === "object"
+            ? (datos as { motivo?: string; mensaje?: string; error?: string })
+            : null;
+        if (respuesta.status === 429 || respuesta.status === 403) {
           return {
             ok: false,
             error:
-              "Se agoto el cupo diario de planes. Intenta de nuevo manana.",
+              detalle?.error ??
+              (respuesta.status === 429
+                ? "Se agoto el cupo diario de planes o tokens. Intenta de nuevo manana."
+                : "El codigo de prueba alpha no es valido."),
           };
         }
         if (respuesta.status === 400) {
@@ -241,7 +263,7 @@ export default function Planificador() {
         };
       }
     },
-    []
+    [alphaCode]
   );
 
   const enviarMensaje = useCallback(
@@ -254,6 +276,9 @@ export default function Planificador() {
         const cuerpo: Record<string, unknown> = {
           mensaje: texto,
           estado: { mensajes },
+          ...(nombre.trim() ? { nombre: nombre.trim() } : {}),
+          ...(apellido.trim() ? { apellido: apellido.trim() } : {}),
+          ...(alphaCode.trim() ? { alpha_code: alphaCode.trim() } : {}),
         };
         if (contexto) {
           cuerpo.contexto_plan = contexto;
@@ -264,9 +289,12 @@ export default function Planificador() {
           body: JSON.stringify(cuerpo),
         });
         const datos = (await leerJson(respuesta)) as RespuestaChat | null;
-        if (respuesta.status === 429) {
+        if (respuesta.status === 429 || respuesta.status === 403) {
           setErrorChat(
-            "Se alcanzo el limite de mensajes de esta conversacion o el cupo diario. Recarga la pagina para iniciar una conversacion nueva; tus datos no se guardan."
+            datos?.error ??
+              (respuesta.status === 403
+                ? "El codigo de prueba alpha no es valido."
+                : "Se alcanzo el limite de mensajes de esta conversacion o el cupo diario. Recarga la pagina para iniciar una conversacion nueva; tus datos no se guardan.")
           );
           return true;
         }
@@ -319,7 +347,7 @@ export default function Planificador() {
         setEnviandoChat(false);
       }
     },
-    [mensajes, plan, revisarTrigger]
+    [mensajes, plan, revisarTrigger, nombre, apellido, alphaCode]
   );
 
   const optimizar = useCallback(async () => {
@@ -567,6 +595,12 @@ export default function Planificador() {
         enviando={enviandoChat}
         error={errorChat}
         onEnviar={enviarMensaje}
+        nombre={nombre}
+        apellido={apellido}
+        alphaCode={alphaCode}
+        onNombre={setNombre}
+        onApellido={setApellido}
+        onAlphaCode={setAlphaCode}
       />
 
       {avisoChat && (
