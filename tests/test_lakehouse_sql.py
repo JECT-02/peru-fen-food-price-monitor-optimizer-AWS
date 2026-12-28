@@ -28,8 +28,8 @@ class PruebasSqlLakehouse(unittest.TestCase):
             sql = leer(nombre)
             self.assertIn("s3://${lakehouse_bucket}/warehouse/", sql, nombre)
         mayorista = leer("silver_mayorista_ddl.sql")
-        self.assertIn("PARTITIONED BY (year string, month string, day string)",
-                      mayorista)
+        self.assertIn("PARTITIONED BY (year, month, day)", mayorista)
+        self.assertIn("year string", mayorista)
         self.assertIn("fecha_ingesta timestamp", mayorista)
 
     def test_gold_es_merge_idempotente(self):

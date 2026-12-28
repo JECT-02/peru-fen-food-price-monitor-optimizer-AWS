@@ -11,8 +11,11 @@ CREATE TABLE IF NOT EXISTS silver_precios (
     moneda string,
     presentacion string,
     sku string,
-    disponible boolean
+    disponible boolean,
+    year string,
+    month string,
+    day string
 )
-PARTITIONED BY (year string, month string, day string)
+PARTITIONED BY (year, month, day)
 LOCATION 's3://${lakehouse_bucket}/warehouse/silver_precios'
 TBLPROPERTIES ('table_type' = 'ICEBERG');
