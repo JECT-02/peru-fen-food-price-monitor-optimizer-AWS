@@ -32,7 +32,7 @@ TEMAS_DIETA = (
     "cocina", "cocinar", "dieta", "nutricion", "receta", "recetas", "menu",
     "desayuno", "desayunar", "almuerzo", "almorzar", "cena", "cenar", "snack",
     "canasta", "compra", "comprar",
-    "mercado", "papa", "papas", "arroz", "pollo", "huevo", "huevos", "leche",
+    "mercado", "papas", "arroz", "pollo", "huevo", "huevos", "leche",
     "fruta", "frutas", "verdura", "verduras", "azucar", "aceite", "pescado",
     "carne", "queso", "pan", "avena", "quinua", "lenteja", "frijol", "garbanzo",
     "caloria", "calorias", "kcal", "proteina", "proteinas", "nutriente",
@@ -49,22 +49,36 @@ TEMAS_CONTEXTO = (
     "varon", "mujer", "sedentario", "ligero", "moderado", "mido", "plan",
 )
 
+SUFIJO_PLAN = (
+    r"(?:\s+(?:semanal|alimentario|de\s+alimentacion|de\s+comidas|"
+    r"de\s+dieta|de\s+\d+\s+dias))?"
+)
+
 FRASES_DIETA = (
-    r"\b(mi|del|el)\s+plan\b",
-    r"\bplan\s+(semanal|semana|alimentario|de\s+alimentacion|de\s+comidas|de\s+dieta)\b",
+    r"^(quiero|necesito|dame|hazme|armame|arma|haz)\s+(mi\s+|un\s+)?plan"
+    + SUFIJO_PLAN + r"$",
+    r"^hola[,!\s]+(quiero|necesito|dame|arma|armar|haz|hazme|armame)\s+"
+    r"(mi\s+|un\s+)?plan" + SUFIJO_PLAN + r"$",
+    r"\b(mi|del|el)\s+plan" + SUFIJO_PLAN + r"$",
+    r"\bplan\s+(semanal|semana|alimentario|de\s+alimentacion|de\s+comidas|"
+    r"de\s+dieta)(?:\s+de\s+\d+\s+dias)?$",
     r"\b(bajar|perder|controlar|reducir|ganar)\s+(de\s+)?peso\b",
     r"\bmi\s+peso\b",
-    r"^hola[,!\s]+(quiero|necesito|dame|arma|armar|haz)\s+(mi\s+|un\s+)?plan\b",
-    r"^quiero\s+(mi\s+|un\s+)?plan(?:\s+(semanal|alimentario|de\s+alimentacion|de\s+comidas|de\s+dieta))?$",
-    r"^(necesito|dame|hazme|armame|arma|haz|quiero)\s+(mi\s+|un\s+)?plan"
-    r"(?:\s+(semanal|alimentario|de\s+alimentacion|de\s+comidas|de\s+dieta|de\s+\d+\s+dias))?$",
     r"\b(masa\s+muscular|ganar\s+masa|bajar\s+grasa|perder\s+grasa)\b",
-    r"^(hola|buenas(?:\s+(?:tardes|noches))?|buenos\s+dias)[,!\s]+(quiero|necesito)\s+ayuda\b",
+    r"^(hola|buenas(?:\s+(?:tardes|noches))?|buenos\s+dias)[,!\s]+"
+    r"(quiero|necesito)\s+ayuda(?:\s+con\s+(?:mi\s+|el\s+)?plan"
+    + SUFIJO_PLAN + r")?$",
+    r"\b(comer|cocinar|comprar|precio|precios|kilo|kilos|kilogramos|gramos|"
+    r"plato|receta|canasta|mercado|sopa|guiso|pure|sancochad[ao]|frit[ao]|"
+    r"hervid[ao])\b.*\bpapa\b",
+    r"\bpapa\b.*\b(comer|cocinar|comprar|precio|precios|kilo|kilos|"
+    r"kilogramos|gramos|plato|receta|canasta|mercado|sopa|guiso|pure|"
+    r"sancochad[ao]|frit[ao]|hervid[ao])\b",
 )
 
 TEMAS_SEGUIMIENTO = (
-    "anos", "anios", "edad", "peso", "kg", "kilos", "gramos", "cm",
-    "centimetros", "metros", "estatura", "mido", "mides", "actividad",
+    "anos", "anios", "edad", "peso", "kg", "kilos", "kilogramos", "gramos",
+    "cm", "centimetros", "metros", "estatura", "mido", "mides", "actividad",
     "sedentario", "ligero", "moderado", "alto", "alergia", "alergias",
     "alergico", "exclusion", "exclusiones", "presupuesto", "soles", "semana",
     "semanal", "dias", "objetivo", "ahorrar", "musculo", "masa", "varon",
@@ -73,10 +87,10 @@ TEMAS_SEGUIMIENTO = (
 )
 
 TEMAS_DATOS_ASISTENTE = (
-    "edad", "anos", "anios", "peso", "kg", "kilos", "estatura", "cm",
-    "centimetros", "metros", "mides", "actividad", "presupuesto", "soles",
-    "semana", "dias", "objetivo", "alergia", "alergias", "sexo", "varon",
-    "mujer", "hombre", "exclusiones",
+    "edad", "anos", "anios", "peso", "kg", "kilos", "kilogramos", "estatura",
+    "cm", "centimetros", "metros", "mides", "actividad", "presupuesto",
+    "soles", "semana", "dias", "objetivo", "alergia", "alergias", "sexo",
+    "varon", "mujer", "hombre", "exclusiones",
 )
 
 FRASES_SEGUIMIENTO = (
@@ -90,10 +104,13 @@ AFIRMACION_CORTA = re.compile(
     r"^(si|no|ok|listo|claro|entendido|continuar|siguiente|confirmo|acepto|"
     r"ninguna|ninguno|de\s+acuerdo)[\s!.,]*$", re.IGNORECASE)
 
+UNIDAD_MEDIDA = (
+    r"(?:anos|anios|kg|kilos|kilogramos|gramos|g|cm|centimetros|metros|m|"
+    r"soles|dias)"
+)
 RESPUESTA_NUMERICA = re.compile(
-    r"^(?=.*\d)[\d\s.,/;]+"
-    r"(?:anos|anios|kg|kilos|gramos|g|cm|centimetros|metros|m|soles|dias)?"
-    r"[\s!?.,]*$")
+    r"^(?=.*\d)\s*\d+(?:[.,]\d+)?\s*" + UNIDAD_MEDIDA + r"?"
+    r"(?:\s+\d+(?:[.,]\d+)?\s*" + UNIDAD_MEDIDA + r"?)*[\s!?.,]*$")
 
 SALUDO_INICIAL = re.compile(
     r"^(?:(?:hola|buenas(?:\s+(?:tardes|noches))?|buenos\s+dias|gracias|"
@@ -200,9 +217,11 @@ PATRONES_FUERA_DE_ALCANCE = (
     r"lactando|amamantando|amamantar)\b",
     r"\b(diabetes|diabetic[ao]|hipertension|hipertens[ao]|celiaqu[ia]|"
     r"celiaco|anemia|asma|epilepsia|vih|hepatitis|tuberculosis|lupus|artritis|"
-    r"gota|osteoporosis|hipoglucemia|enfermedad renal|insuficiencia renal|"
+    r"osteoporosis|hipoglucemia|enfermedad renal|insuficiencia renal|"
     r"cancer|quimioterapia|hipotiroidismo|hipertiroidismo|anorexia|bulimia|"
     r"cirugia bariatrica|infarto|embolia)\b",
+    r"\b(tengo|padezco|sufro\s+de|me\s+duele|ataque\s+de|diagnosticad[oa]\s+"
+    r"(?:con|de))\s+(?:una\s+)?gota\b",
     r"\b(enfermedad|trastorno)\s+(cardiaca|renal|hepatica|tiroidea|"
     r"metabolica|respiratoria|cronica)\b",
     r"\b(tengo|padezco|sufro de)\s+(una\s+)?condicion\s+medica\b",
@@ -329,6 +348,23 @@ def validar_entrada_chat(mensaje, estado) -> dict:
     return {"ok": True, "motivo": None, "mensaje": mensaje_normalizado}
 
 
+TEMAS_NOTA = (
+    "picante", "sal", "azucar", "dulce", "sabor", "condimento", "condimentos",
+    "vegetariano", "vegetariana", "vegano", "vegana", "sin", "poco", "menos",
+    "evitar", "preferencia", "preferencias", "preparacion", "coccion",
+    "hervido", "frito", "horno", "parrilla", "sopa", "guiso", "ensalada",
+    "desayuno", "almuerzo", "cena", "receta", "recetas", "menu", "comida",
+    "comidas", "alimento", "alimentos", "papa", "papas", "plan", "semanal",
+)
+
+
+def _nota_en_ambito(texto: str) -> bool:
+    bajo = _sin_tildes(normalizar_entrada(texto))
+    if tema_de_dieta(bajo):
+        return True
+    return any(_contiene_termino(bajo, termino) for termino in TEMAS_NOTA)
+
+
 def validar_nota_redaccion(texto) -> str:
     if not isinstance(texto, str):
         return ""
@@ -336,6 +372,10 @@ def validar_nota_redaccion(texto) -> str:
     if not nota:
         return ""
     if detectar_inyeccion(nota):
+        return ""
+    if detectar_fuera_de_alcance(nota):
+        return ""
+    if not _nota_en_ambito(nota):
         return ""
     if re.search(r"https?://|\[.*\]\(.*\)|<img", nota, re.IGNORECASE):
         return ""

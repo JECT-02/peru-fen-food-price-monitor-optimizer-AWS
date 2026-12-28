@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 from src.silver_lambda import (es_disponible, handler, llaves_del_dia,
                                normalizar_sisap, normalizar_vtex,
-                               registrar_presentacion)
+                               registrar_presentacion, validar)
 
 
 class S3Falso:
@@ -312,6 +312,33 @@ class PruebasSilverLambda(unittest.TestCase):
         versiones = [i for i in puestos if i["pk"] == "META#version"]
         self.assertEqual(len(versiones), 1)
         self.assertNotIn("expires_at", versiones[0])
+
+    def test_vtex_malformado_se_manda_a_cuarentena_sin_abortar(self):
+        entrada = [
+            {"productName": "Arroz extra 5 kg",
+             "categories": ["/Supermercado/Abarrotes/Cereales/Arroz"],
+             "items": [{"name": "Bolsa 5 kg", "sellers": [
+                 {"commertialOffer": {"Price": "no-numerico"}}]}]},
+            {"productName": "Arroz extra 5 kg",
+             "categories": ["/Supermercado/Abarrotes/Cereales/Arroz"],
+             "items": "no-es-lista"},
+            json.loads(CUERPO_VTEX)[0],
+        ]
+        registros = normalizar_vtex(entrada, "plazavea")
+        self.assertEqual(len(registros), 3)
+        self.assertEqual(registros[0]["precio_actual"], None)
+        self.assertEqual(registros[1]["precio_actual"], None)
+        self.assertEqual(registros[2]["precio_actual"], 21.9)
+        validos, cuarentena = validar(registros)
+        self.assertEqual(validos.height, 1)
+        self.assertEqual(cuarentena.height, 2)
+
+    def test_vtex_sellers_nulo_no_aborta(self):
+        entrada = [{"productName": "Arroz extra 5 kg",
+                    "items": [{"sellers": [None]}]}]
+        registros = normalizar_vtex(entrada, "plazavea")
+        self.assertEqual(len(registros), 1)
+        self.assertIsNone(registros[0]["precio_actual"])
 
     def test_disponibilidad_acepta_available_booleano_y_legado(self):
         self.assertTrue(es_disponible({"Available": True}))

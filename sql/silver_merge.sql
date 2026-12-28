@@ -20,7 +20,6 @@ USING (
     WHERE year = CAST(year(current_date) AS varchar)
       AND month = lpad(CAST(month(current_date) AS varchar), 2, '0')
       AND day = lpad(CAST(day(current_date) AS varchar), 2, '0')
-      AND disponible = true
 ) s
 ON t.canonical_food_id = s.canonical_food_id
    AND t.tienda = s.tienda

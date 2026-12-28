@@ -73,12 +73,14 @@ def aporte_nutriente(alimentos, nutriente, x):
 def construir_base(alimentos, requerimientos, perfil, presupuesto,
                    alergias, grupos_proteina, grupos_verdura,
                    escala_hogar=1.0, metas=None, pisos_minimos=None,
-                   techos=None, tope_costo=None, ranuras=None):
+                   techos=None, tope_costo=None, ranuras=None,
+                   bandas_seguras=None):
     if presupuesto is not None and tope_costo is not None:
         tope_costo = min(tope_costo, presupuesto)
     metas = metas or {}
     pisos_minimos = pisos_minimos or {}
     techos = techos or {}
+    bandas_seguras = bandas_seguras or {}
     problema = pulp.LpProblem("canasta", pulp.LpMinimize)
     x = {a["id"]: pulp.LpVariable(f"x_{a['id']}", lowBound=0) for a in alimentos}
     y = {a["id"]: pulp.LpVariable(f"y_{a['id']}", cat="Binary") for a in alimentos}
@@ -107,18 +109,34 @@ def construir_base(alimentos, requerimientos, perfil, presupuesto,
                                 valor)
                 problema += aporte <= techo
             else:
-                piso_banda = TOLERANCIA_BAJA * requerimientos[nutriente]
+                banda = bandas_seguras.get(nutriente)
+                piso_banda = (banda[0] if banda
+                              else TOLERANCIA_BAJA * requerimientos[nutriente])
                 if (nutriente in ("carbohidrato", "grasa")
                         and piso_minimo > 0):
                     piso_banda = piso_minimo
-                problema += aporte <= valor
+                elif valor < piso_banda:
+                    if piso_minimo > 0:
+                        piso_banda = min(piso_minimo, valor)
+                    else:
+                        piso_banda = valor * TOLERANCIA_BAJA
+                techo_banda = min(
+                    valor, TOLERANCIA_ALTA * requerimientos[nutriente])
+                if banda:
+                    techo_banda = min(techo_banda, banda[1])
+                problema += aporte <= techo_banda
                 problema += aporte >= max(piso_banda, piso_minimo)
         else:
-            piso = TOLERANCIA_BAJA * requerimientos[nutriente]
-            if nutriente == "proteina":
-                piso = PROTEINA_PISO * requerimientos[nutriente]
+            banda = bandas_seguras.get(nutriente)
+            if banda:
+                piso, techo_banda = banda
+            else:
+                piso = TOLERANCIA_BAJA * requerimientos[nutriente]
+                if nutriente == "proteina":
+                    piso = PROTEINA_PISO * requerimientos[nutriente]
+                techo_banda = TOLERANCIA_ALTA * requerimientos[nutriente]
             problema += aporte >= max(piso, piso_minimo)
-            problema += aporte <= TOLERANCIA_ALTA * requerimientos[nutriente]
+            problema += aporte <= techo_banda
 
     problema += pulp.lpSum(
         y[a["id"]] for a in alimentos if a["grupo"] in grupos_proteina
@@ -150,7 +168,8 @@ def construir_base(alimentos, requerimientos, perfil, presupuesto,
 def construir_problema(alimentos, requerimientos, perfil, presupuesto,
                        alergias, grupos_proteina, grupos_verdura,
                        escala_hogar=1.0, objetivo="min_costo", metas=None,
-                       pisos_minimos=None, techos=None, ranuras=None):
+                       pisos_minimos=None, techos=None, ranuras=None,
+                       bandas_seguras=None):
     if objetivo not in OBJETIVOS:
         raise ValueError("objetivo fuera de la lista blanca")
     if objetivo in OBJETIVOS_MAX and presupuesto is None:
@@ -159,6 +178,7 @@ def construir_problema(alimentos, requerimientos, perfil, presupuesto,
         alimentos, requerimientos, perfil, presupuesto,
         alergias, grupos_proteina, grupos_verdura,
         escala_hogar, metas, pisos_minimos, techos, ranuras=ranuras,
+        bandas_seguras=bandas_seguras,
     )
     problema.sense = (pulp.LpMaximize if objetivo in OBJETIVOS_MAX
                       else pulp.LpMinimize)
@@ -176,7 +196,7 @@ def resolver(alimentos, requerimientos, perfil, presupuesto=None, alergias=(),
              grupos_proteina=GRUPOS_PROTEINA_DEFAULT,
              grupos_verdura=GRUPOS_VERDURA_DEFAULT, escala_hogar=1.0,
              objetivo="min_costo", metas=None, pisos_minimos=None, techos=None,
-             ranuras=None):
+             ranuras=None, bandas_seguras=None):
     if objetivo not in OBJETIVOS:
         return {"estado": "objetivo_invalido", "objetivo": objetivo,
                 "alimentos": [], "nutrientes": {},
@@ -191,6 +211,7 @@ def resolver(alimentos, requerimientos, perfil, presupuesto=None, alergias=(),
         alimentos, requerimientos, perfil, presupuesto, alergias,
         margen_abarrote, grupos_proteina, grupos_verdura,
         escala_hogar, objetivo, metas, pisos_minimos, techos, ranuras,
+        bandas_seguras=bandas_seguras,
     )
     if solucion["estado"] == "optimo" or presupuesto is None:
         return solucion
@@ -200,7 +221,7 @@ def resolver(alimentos, requerimientos, perfil, presupuesto=None, alergias=(),
         alimentos, requerimientos, perfil, None, alergias,
         margen_abarrote, grupos_proteina, grupos_verdura,
         escala_hogar, objetivo, metas, pisos_minimos, techos, ranuras,
-        rerun_sin_presupuesto=True,
+        rerun_sin_presupuesto=True, bandas_seguras=bandas_seguras,
     )
 
 
@@ -209,11 +230,13 @@ def resolver_con_presupuesto(alimentos, requerimientos, perfil, presupuesto,
                              grupos_proteina, grupos_verdura,
                              escala_hogar=1.0, objetivo="min_costo",
                              metas=None, pisos_minimos=None, techos=None,
-                             ranuras=None, rerun_sin_presupuesto=False):
+                             ranuras=None, rerun_sin_presupuesto=False,
+                             bandas_seguras=None):
     problema, x, y = construir_problema(
         alimentos, requerimientos, perfil, presupuesto,
         alergias, grupos_proteina, grupos_verdura, escala_hogar,
         objetivo, metas, pisos_minimos, techos, ranuras,
+        bandas_seguras=bandas_seguras,
     )
     problema.solve(pulp.HiGHS(msg=False))
     estado = pulp.LpStatus[problema.status]
@@ -282,13 +305,14 @@ def gramos_previos(solucion: dict) -> dict:
 def resolver_mga(alimentos, requerimientos, perfil, presupuesto, alergias,
                  margen_abarrote, grupos_proteina, grupos_verdura,
                  escala_hogar, metas, pisos_minimos, techos, ranuras,
-                 base, paso, previas, delta, objetivo="min_costo"):
+                 base, paso, previas, delta, objetivo="min_costo",
+                 bandas_seguras=None):
     tope = base["costo_alimentos"] * (1.0 + delta)
     problema, x, y, costo = construir_base(
         alimentos, requerimientos, perfil, presupuesto,
         alergias, grupos_proteina, grupos_verdura,
         escala_hogar, metas, pisos_minimos, techos, tope_costo=tope,
-        ranuras=ranuras,
+        ranuras=ranuras, bandas_seguras=bandas_seguras,
     )
     previos = [gramos_previos(solucion) for solucion in previas]
     usados = {a_id for previo in previos for a_id in previo}
@@ -313,11 +337,12 @@ def resolver_alternativas(alimentos, requerimientos, perfil, presupuesto=None,
                           grupos_verdura=GRUPOS_VERDURA_DEFAULT,
                           escala_hogar=1.0, objetivo="min_costo", metas=None,
                           pisos_minimos=None, techos=None, ranuras=None,
-                          K=MGA_K_DEFAULT, delta=MGA_DELTA_DEFAULT):
+                          K=MGA_K_DEFAULT, delta=MGA_DELTA_DEFAULT,
+                          bandas_seguras=None):
     base = resolver(alimentos, requerimientos, perfil, presupuesto, alergias,
                     margen_abarrote, grupos_proteina, grupos_verdura,
                     escala_hogar, objetivo, metas, pisos_minimos, techos,
-                    ranuras)
+                    ranuras, bandas_seguras=bandas_seguras)
     if not str(base["estado"]).startswith("optimo") or K <= 1:
         return [base]
     previas = [base]
@@ -328,6 +353,7 @@ def resolver_alternativas(alimentos, requerimientos, perfil, presupuesto=None,
             margen_abarrote, grupos_proteina, grupos_verdura,
             escala_hogar, metas, pisos_minimos, techos, ranuras,
             base, paso, previas, delta, objetivo,
+            bandas_seguras=bandas_seguras,
         )
         if alternativa is None:
             break

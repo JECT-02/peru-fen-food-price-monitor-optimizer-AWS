@@ -1,8 +1,10 @@
 import json
-from datetime import datetime, timezone
+import time
 from pathlib import Path
 
 import boto3
+
+TTL_NUTRI_SEGUNDOS = 7 * 24 * 3600
 
 
 def cargar_catalogo(evento: dict) -> dict:
@@ -19,12 +21,13 @@ def cargar_catalogo(evento: dict) -> dict:
 def handler(evento, contexto) -> dict:
     catalogo = cargar_catalogo(evento)
     tabla = boto3.resource("dynamodb").Table(evento["tabla"])
-    fecha = datetime.now(timezone.utc).date().isoformat()
+    expires_at = int(time.time()) + TTL_NUTRI_SEGUNDOS
     escritos = 0
     for entrada in catalogo["alimentos"]:
         tabla.put_item(Item={
             "pk": f"NUTRI#{entrada['nombre']}",
-            "fecha": fecha,
+            "fecha": "actual",
+            "expires_at": expires_at,
             "composicion": entrada["nutrientes"],
             "grupo": entrada["grupo"],
             "desperdicio": entrada.get("desperdicio", 0.0),

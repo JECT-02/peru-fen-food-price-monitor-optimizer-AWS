@@ -53,23 +53,71 @@ def en_clase(producto: dict, canonico: str) -> bool:
     return True
 
 
+def _registro_vtex_invalido(titulo: str, tienda: str,
+                            ahora: str, item: dict | None = None) -> dict:
+    item = item if isinstance(item, dict) else {}
+    return {
+        "canonical_food_id": None,
+        "producto_encontrado": str(titulo or "registro VTEX invalido"),
+        "fuente": "VTEX",
+        "tienda": tienda,
+        "fecha_ingesta": ahora,
+        "precio_actual": None,
+        "precio_normal": None,
+        "precio_por_kg": None,
+        "precio_por_l": None,
+        "tipo_presentacion": None,
+        "moneda": "PEN",
+        "presentacion": item.get("name"),
+        "sku": item.get("referenceCode"),
+        "ean": item.get("ean"),
+        "disponible": False,
+    }
+
+
 def normalizar_vtex(entrada: dict, tienda: str,
                     fecha_ingesta: str | None = None) -> list:
     registros = []
     ahora = fecha_ingesta or datetime.now(timezone.utc).isoformat()
+    if not isinstance(entrada, list):
+        return [_registro_vtex_invalido("", tienda, ahora)]
     for producto in entrada:
-        titulo = producto.get("productName", "")
-        canonico = resolver_entidad(titulo)
-        if canonico and not en_clase(producto, canonico):
+        if not isinstance(producto, dict):
+            registros.append(_registro_vtex_invalido("", tienda, ahora))
             continue
-        for item in producto.get("items", []):
-            vendedor = (item.get("sellers") or [{}])[0]
-            oferta = vendedor.get("commertialOffer") or {}
-            if oferta.get("Price") is None:
+        titulo = producto.get("productName", "")
+        try:
+            canonico = resolver_entidad(titulo)
+            if canonico and not en_clase(producto, canonico):
                 continue
-            presentacion = clasificar(titulo, item.get("name") or "")
-            precio = float(oferta["Price"])
-            precio_kg, precio_l = precio_por_medida(presentacion, precio)
+            items = producto.get("items", [])
+            if not isinstance(items, list):
+                raise TypeError("items no es una lista")
+        except (TypeError, ValueError, AttributeError, KeyError):
+            registros.append(_registro_vtex_invalido(titulo, tienda, ahora))
+            continue
+        for item in items:
+            try:
+                if not isinstance(item, dict):
+                    raise TypeError("item no es un objeto")
+                vendedor = (item.get("sellers") or [{}])[0]
+                if not isinstance(vendedor, dict):
+                    raise TypeError("vendedor invalido")
+                oferta = vendedor.get("commertialOffer") or {}
+                if not isinstance(oferta, dict):
+                    raise TypeError("oferta invalida")
+                if oferta.get("Price") is None:
+                    continue
+                presentacion = clasificar(titulo, item.get("name") or "")
+                precio = float(oferta["Price"])
+                precio_kg, precio_l = precio_por_medida(presentacion, precio)
+            except (TypeError, ValueError, IndexError, AttributeError,
+                    KeyError, OverflowError):
+                registros.append(
+                    _registro_vtex_invalido(titulo, tienda, ahora,
+                                            item if isinstance(item, dict)
+                                            else None))
+                continue
             registros.append({
                 "canonical_food_id": canonico,
                 "producto_encontrado": titulo,

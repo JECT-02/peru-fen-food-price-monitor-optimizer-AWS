@@ -79,7 +79,7 @@ data "aws_iam_policy_document" "silver" {
   }
 
   statement {
-    actions   = ["dynamodb:GetItem", "dynamodb:PutItem"]
+    actions   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query"]
     resources = [aws_dynamodb_table.precios.arn]
   }
 

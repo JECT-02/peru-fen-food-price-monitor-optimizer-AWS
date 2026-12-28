@@ -88,6 +88,9 @@ def clamps_de_meta(nutriente: str, operador: str, valor_dia: float,
             elif valor_dia > maximo:
                 valor_dia, clamps = maximo, [
                     "proteina limitada al techo 2.2 g/kg"]
+        elif valor_dia < minimo:
+            valor_dia, clamps = minimo, [
+                "proteina elevada al basal 0.8 g/kg"]
         elif valor_dia > maximo:
             valor_dia, clamps = maximo, [
                 "proteina limitada al techo 2.2 g/kg"]

@@ -158,12 +158,13 @@ class PruebasValidadorTrigger(unittest.TestCase):
         resultado = validar(base_con(exclusiones="cerdo"))
         self.assertEqual(resultado["estado"], "invalido")
 
-    def test_proteina_con_techo_bajo_no_se_eleva(self):
+    def test_proteina_con_techo_bajo_se_eleva_al_basal(self):
         datos = base_con(metas=[{"nutriente": "proteina", "operador": "<=",
                                  "valor": 0.5, "base": "g_por_kg_peso"}])
         resultado = validar(datos)
         self.assertAlmostEqual(resultado["metas"]["proteina"]["valor_dia"],
-                               35.0, places=1)
+                               56.0, places=1)
+        self.assertTrue(resultado["clamps"])
 
     def test_deficit_kcal_se_limita(self):
         datos = base_con(metas=[{"nutriente": "kcal", "operador": "<=",
@@ -271,7 +272,7 @@ class PruebasValidadorTrigger(unittest.TestCase):
                 self.assertEqual(resultado["estado"], "invalido")
                 self.assertIn("lista", resultado["motivo"])
 
-    def test_proteina_con_techo_bajo_se_limita_hacia_abajo(self):
+    def test_proteina_techo_bajo_se_eleva_al_basal_directo(self):
         from src.requerimientos import cargar_configuracion
         from src.validador_trigger import clamps_de_meta
 
@@ -280,8 +281,8 @@ class PruebasValidadorTrigger(unittest.TestCase):
         meta, clamps = clamps_de_meta(
             "proteina", "<=", 30.0, persona, requerimientos,
             cargar_configuracion())
-        self.assertLessEqual(meta["valor_dia"], 30.0)
-        self.assertEqual(clamps, [])
+        self.assertAlmostEqual(meta["valor_dia"], 56.0)
+        self.assertTrue(clamps)
         meta_alta, clamps_alta = clamps_de_meta(
             "proteina", "<=", 300.0, persona, requerimientos,
             cargar_configuracion())

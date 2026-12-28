@@ -1,4 +1,5 @@
 import math
+import re
 import unicodedata
 
 MARGEN_TOLERANCIA = 0.02
@@ -12,7 +13,14 @@ ABARROTES = (
 
 
 def es_abarrote(nombre: str) -> bool:
-    return any(termino in nombre.lower() for termino in ABARROTES)
+    bajo = normalizar_nombre(nombre)
+    return any(
+        re.search(
+            r"(?<![a-z0-9])" + re.escape(normalizar_nombre(termino))
+            + r"(?![a-z0-9])",
+            bajo)
+        for termino in ABARROTES
+    )
 
 
 def normalizar_nombre(texto) -> str:
@@ -35,11 +43,20 @@ def receta_usada(receta: dict, nombres_comidas: list) -> bool:
     return False
 
 
+CLAVES_INVENTADAS = (
+    "costo", "costo_total", "costo_menu", "nutrientes", "nutrientes_menu",
+    "kcal", "nutricion",
+)
+
+
 def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
                  dias: int | None = None) -> dict:
     problemas = []
     if not isinstance(menu, dict) or not isinstance(menu.get("dias"), list):
         return {"valido": False, "problemas": ["menu sin dias"]}
+    for inventado in CLAVES_INVENTADAS:
+        if inventado in menu:
+            problemas.append(f"menu: el modelo invento {inventado}")
     horizonte = dias if dias is not None else canasta.get("dias")
     if horizonte is not None and len(menu.get("dias", [])) != int(horizonte):
         problemas.append(
@@ -56,6 +73,10 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
                 dia.get("comidas"), list) or not dia.get("comidas"):
             problemas.append(f"dia {numero_dia} sin comidas")
             continue
+        for inventado in CLAVES_INVENTADAS:
+            if inventado in dia:
+                problemas.append(
+                    f"dia {numero_dia}: el modelo invento {inventado}")
         for comida in dia.get("comidas", []):
             if not isinstance(comida, dict) or not isinstance(
                     comida.get("ingredientes"), dict):
@@ -63,7 +84,7 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
                 continue
             if isinstance(comida.get("nombre"), str):
                 nombres_comidas.append(normalizar_nombre(comida["nombre"]))
-            for inventado in ("costo", "nutrientes", "kcal", "nutricion"):
+            for inventado in CLAVES_INVENTADAS:
                 if inventado in comida:
                     problemas.append(
                         f"dia {numero_dia}: el modelo invento {inventado}")

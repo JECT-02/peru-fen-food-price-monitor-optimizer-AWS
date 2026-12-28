@@ -27,6 +27,7 @@ type Pestana = (typeof PESTANAS)[number]["id"];
 
 type RespuestaChat = {
   respuesta?: string;
+  rechazado?: boolean;
   trigger?: Trigger | null;
   revision?: Revision | null;
   turnos?: number;
@@ -137,6 +138,7 @@ function esInfactible(plan: PlanCanasta): boolean {
 
 export default function Planificador() {
   const [mensajes, setMensajes] = useState<MensajeChat[]>([]);
+  const [mensajesLocales, setMensajesLocales] = useState<MensajeChat[]>([]);
   const [turnos, setTurnos] = useState(0);
   const [enviandoChat, setEnviandoChat] = useState(false);
   const [errorChat, setErrorChat] = useState<string | null>(null);
@@ -282,6 +284,7 @@ export default function Planificador() {
     async (texto: string): Promise<boolean> => {
       setErrorChat(null);
       setAvisoChat(null);
+      setMensajesLocales([]);
       setEnviandoChat(true);
       try {
         const contexto = plan ? contextoDelPlan(plan) : null;
@@ -319,7 +322,15 @@ export default function Planificador() {
         const mensajesServidor = Array.isArray(datos.estado?.mensajes)
           ? datos.estado.mensajes
           : null;
-        if (mensajesServidor && mensajesServidor.length > 0) {
+        if (datos.rechazado) {
+          if (mensajesServidor) {
+            setMensajes(mensajesServidor);
+          }
+          setMensajesLocales([
+            { role: "user", content: texto },
+            { role: "assistant", content: datos.respuesta ?? "" },
+          ]);
+        } else if (mensajesServidor && mensajesServidor.length > 0) {
           setMensajes(mensajesServidor);
         } else if (mensajesServidor) {
           setMensajes([]);
@@ -485,7 +496,7 @@ export default function Planificador() {
     }
   }
 
-  const mensajesVisibles = mensajes.map((mensaje) =>
+  const mensajesVisibles = [...mensajes, ...mensajesLocales].map((mensaje) =>
     mensaje.role === "user"
       ? { ...mensaje, content: quitarDelimitador(mensaje.content) }
       : mensaje
@@ -637,7 +648,7 @@ export default function Planificador() {
 
             {(plan.aviso_datos ||
               (typeof plan.edad_datos === "number" &&
-                plan.edad_datos > 1)) && (
+                plan.edad_datos >= 1)) && (
               <AvisoDatos
                 edadDias={plan.edad_datos}
                 texto={plan.aviso_datos ?? undefined}

@@ -102,6 +102,10 @@ class PruebasContratosInfra(unittest.TestCase):
                     'resource "aws_iam_role" "dataloader"',
                     'resource "aws_iam_role" "catalogo_loader"'):
             self.assertIn(rol, iam)
+        politica_silver = iam.split('data "aws_iam_policy_document" "silver"')[1]
+        politica_silver = politica_silver.split(
+            'resource "aws_iam_role_policy" "silver"')[0]
+        self.assertIn("dynamodb:Query", politica_silver)
         producto = leer("infra/producto.tf")
         self.assertNotIn('Resource = ["*"]', producto)
         self.assertIn("foundation-model/deepseek.v3.2", producto)
@@ -118,6 +122,11 @@ class PruebasContratosInfra(unittest.TestCase):
             "const solicitarPlan")[0]
         self.assertIn("respuesta.status === 403", bloque_revision)
         self.assertIn("detalle?.error", bloque_revision)
+        self.assertIn("datos.rechazado", pagina)
+        self.assertIn("mensajesLocales", pagina)
+        aviso = leer("frontend/components/AvisoDatos.tsx")
+        self.assertIn("if (edad <= 0)", aviso)
+        self.assertIn("Precios de ayer", aviso)
         lakehouse = leer("infra/lakehouse.tf")
         self.assertNotIn('Resource = ["*"]', lakehouse)
         self.assertIn("Resource = [aws_athena_workgroup.principal.arn]",

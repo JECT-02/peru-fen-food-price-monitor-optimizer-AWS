@@ -10,8 +10,11 @@ type Props = {
 };
 
 function textoDeEdad(edad: number): string {
-  if (edad <= 1) {
+  if (edad <= 0) {
     return "Precios actualizados el dia de hoy.";
+  }
+  if (edad === 1) {
+    return "Precios de ayer. La ingesta se ejecuta a las 05:00 y 21:00 (hora de Lima).";
   }
   return `Precios de hace ${edad} dias. La ingesta se ejecuta a las 05:00 y 21:00 (hora de Lima).`;
 }
@@ -24,7 +27,7 @@ export default function AvisoDatos({ edadDias, frescura, texto }: Props) {
     typeof edadDias === "number" ? textoDeEdad(edadDias) : null
   );
   const esAdvertencia = Boolean(
-    texto || (typeof edadDias === "number" && edadDias > 1)
+    texto || (typeof edadDias === "number" && edadDias >= 1)
   );
 
   if (!mensaje && entradas.length === 0) {
@@ -42,9 +45,11 @@ export default function AvisoDatos({ edadDias, frescura, texto }: Props) {
           {entradas.map(([fuente, dato]) => (
             <li key={fuente}>
               <strong>{fuente}</strong>{" "}
-              {dato.edad_dias <= 1
+              {dato.edad_dias <= 0
                 ? `actualizada hoy (${dato.fecha})`
-                : `hace ${dato.edad_dias} dias (${dato.fecha})`}
+                : dato.edad_dias === 1
+                  ? `actualizada ayer (${dato.fecha})`
+                  : `hace ${dato.edad_dias} dias (${dato.fecha})`}
             </li>
           ))}
         </ul>
