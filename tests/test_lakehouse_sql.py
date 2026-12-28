@@ -12,24 +12,37 @@ def leer(nombre: str) -> str:
 
 class PruebasSqlLakehouse(unittest.TestCase):
     def test_archivos_de_enunciados_existen(self):
-        esperados = ("silver_ddl.sql", "silver_merge.sql", "gold_ddl.sql",
-                     "gold_limpieza.sql", "gold.sql", "carga_dynamodb.sql",
-                     "staging_ddl.sql", "silver_merge_mayorista.sql",
+        esperados = ("silver_precios_ddl.sql", "silver_mayorista_ddl.sql",
+                     "silver_merge.sql", "gold_ddl.sql", "gold.sql",
+                     "carga_dynamodb.sql", "staging_precios_ddl.sql",
+                     "staging_mayorista_ddl.sql", "silver_merge_mayorista.sql",
                      "mapeo_mayorista_ddl.sql", "mapeo_mayorista.sql")
         for nombre in esperados:
             self.assertTrue((SQL / nombre).is_file(), nombre)
             self.assertTrue(leer(nombre).strip(), f"{nombre} vacio")
+        self.assertFalse((SQL / "gold_limpieza.sql").exists())
 
-    def test_gold_limpieza_vacia_la_tabla(self):
-        self.assertIn("DELETE FROM gold_metricas_diarias", leer("gold_limpieza.sql"))
+    def test_ddl_iceberg_usa_location_del_warehouse(self):
+        for nombre in ("silver_precios_ddl.sql", "silver_mayorista_ddl.sql",
+                       "gold_ddl.sql", "mapeo_mayorista_ddl.sql"):
+            sql = leer(nombre)
+            self.assertIn("s3://${lakehouse_bucket}/warehouse/", sql, nombre)
 
-    def test_gold_calcula_cambios_con_lag(self):
+    def test_gold_es_merge_idempotente(self):
         sql = leer("gold.sql")
-        self.assertIn("lag(g.precio_min, 7)", sql)
-        self.assertIn("lag(g.precio_min, 30)", sql)
-        self.assertIn("var_samp(g.precio_min)", sql)
+        self.assertIn("MERGE INTO gold_metricas_diarias", sql)
+        self.assertIn("WHEN MATCHED THEN UPDATE", sql)
+        self.assertIn("WHEN NOT MATCHED THEN INSERT", sql)
+
+    def test_gold_calcula_cambios_por_fecha_calendario(self):
+        sql = leer("gold.sql")
+        self.assertIn("date_add('day', -7, g.fecha)", sql)
+        self.assertIn("date_add('day', -30, g.fecha)", sql)
+        self.assertIn("var_samp", sql)
+        self.assertIn("promedio_previo", sql)
         self.assertIn("indice_semanal", sql)
-        self.assertNotIn("null AS cambio_7d", sql)
+        self.assertNotIn("lag(g.precio_min, 7)", sql)
+        self.assertNotIn("lag(g.precio_min, 30)", sql)
 
     def test_carga_dynamodb_filtros(self):
         sql = leer("carga_dynamodb.sql")
@@ -48,8 +61,8 @@ class PruebasSqlLakehouse(unittest.TestCase):
         self.assertIn("MERGE INTO silver_mayorista", sql)
         brecha = leer("gold.sql")
         self.assertIn("JOIN gold_mapeo_mayorista", brecha)
-        self.assertIn("factor_margen", brecha)
-        self.assertIn("factor_presentacion", brecha)
+        self.assertIn("${factor_margen}", brecha)
+        self.assertIn("${factor_presentacion}", brecha)
         self.assertNotIn("NULL AS brecha_mayorista_min", brecha)
 
     def test_mapeo_mayorista_sin_presentaciones_no_kg(self):

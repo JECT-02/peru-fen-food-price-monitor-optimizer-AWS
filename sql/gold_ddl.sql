@@ -1,4 +1,3 @@
--- Gold: metricas diarias por alimento canonico (se crea via Athena SQL)
 CREATE TABLE IF NOT EXISTS gold_metricas_diarias (
     canonical_food_id string,
     fecha date,
@@ -12,4 +11,5 @@ CREATE TABLE IF NOT EXISTS gold_metricas_diarias (
     indice_semanal decimal(10,4),
     brecha_mayorista_min decimal(8,4)
 )
+LOCATION 's3://${lakehouse_bucket}/warehouse/gold_metricas_diarias'
 TBLPROPERTIES ('table_type' = 'ICEBERG');

@@ -9,10 +9,12 @@ from src.silver_lambda import (es_disponible, handler, llaves_del_dia,
 
 
 class S3Falso:
-    def __init__(self, llaves, cuerpos=None, cuerpo_por_defecto=None):
+    def __init__(self, llaves, cuerpos=None, cuerpo_por_defecto=None,
+                 estados=None):
         self.llaves = llaves
         self.cuerpos = cuerpos or {}
         self.cuerpo_por_defecto = cuerpo_por_defecto
+        self.estados = estados or {}
         self.get_calls = []
         self.put_calls = []
 
@@ -21,6 +23,13 @@ class S3Falso:
         paginador.paginate.return_value = [
             {"Contents": [{"Key": k} for k in self.llaves]}]
         return paginador
+
+    def head_object(self, Bucket, Key):
+        estado = "200"
+        for prefijo, valor in self.estados.items():
+            if prefijo in Key:
+                estado = valor
+        return {"Metadata": {"status": estado}}
 
     def get_object(self, Bucket, Key):
         self.get_calls.append(Key)
@@ -211,6 +220,45 @@ class PruebasSilverLambda(unittest.TestCase):
         self.assertFalse(es_disponible({"Available": False}))
         self.assertTrue(es_disponible({"Availablity": "available"}))
         self.assertFalse(es_disponible({}))
+
+    def test_handler_omite_respuestas_http_no_exitosas_y_cuerpos_invalidos(self):
+        _, particion = dia_actual()
+        llave = f"bronze/vtex-plazavea/{particion}/1.json"
+        s3 = S3Falso([llave], cuerpo_por_defecto=b"not json",
+                     estados={"vtex": "500"})
+        with patch("src.silver_lambda.boto3.client", return_value=s3), \
+             patch.dict("os.environ", {"BRONZE_BUCKET": "b",
+                                       "STAGING_BUCKET": "s"}):
+            resultado = handler({"llaves": [llave]}, None)
+        self.assertEqual(resultado["validos"], 0)
+        self.assertEqual(s3.get_calls, [])
+
+    def test_handler_registra_freshness_con_fecha_de_particion(self):
+        llave = "bronze/vtex-plazavea/year=2026/month=12/day=25/hour=10/1.json"
+        s3 = S3Falso([llave], cuerpo_por_defecto=CUERPO_VTEX)
+        puestos = []
+
+        class TablaFalsa:
+            def get_item(self, Key):
+                return {}
+
+            def put_item(self, Item):
+                puestos.append(Item)
+
+        class DynFalso:
+            def Table(self, nombre):
+                return TablaFalsa()
+
+        with patch("src.silver_lambda.boto3.client", return_value=s3), \
+             patch("src.silver_lambda.boto3.resource",
+                   return_value=DynFalso()), \
+             patch.dict("os.environ", {"BRONZE_BUCKET": "b",
+                                       "STAGING_BUCKET": "s",
+                                       "DYNAMODB_TABLE": "t"}):
+            handler({"llaves": [llave]}, None)
+        frescura = [i for i in puestos
+                    if i["pk"].startswith("META#freshness#")]
+        self.assertEqual(frescura[0]["fecha"], "2026-12-25")
 
 
 if __name__ == "__main__":

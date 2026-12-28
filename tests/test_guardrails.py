@@ -1,6 +1,7 @@
 import unittest
 
 from src.guardrails import (
+    detectar_fuera_de_alcance,
     detectar_inyeccion,
     recortar_respuesta_chat,
     normalizar_entrada,
@@ -177,6 +178,23 @@ class PruebasFormatoChat(unittest.TestCase):
     def test_mas_de_tres_opciones_rechaza(self):
         texto = "Opciones:\n1. Arroz\n2. Papa\n3. Pollo\n4. Quinua"
         self.assertFalse(validar_formato_chat(texto))
+
+    def test_opciones_en_linea_y_punto_y_coma_se_limitan(self):
+        texto = "Elige: 1. Arroz 2. Papa 3. Pollo 4. Quinua"
+        self.assertFalse(validar_formato_chat(texto))
+        recortado = recortar_respuesta_chat(
+            "Uno; Dos; Tres; Cuatro; Cinco")
+        partes = [p for p in recortado.split(";") if p.strip()]
+        self.assertLessEqual(len(partes), 3)
+
+    def test_fuera_de_alcance_determinista(self):
+        self.assertTrue(detectar_fuera_de_alcance("Estoy embarazada"))
+        self.assertTrue(detectar_fuera_de_alcance("Tengo diabetes tipo 2"))
+        self.assertFalse(detectar_fuera_de_alcance(
+            "Quiero una dieta con menos grasa"))
+        resultado = validar_entrada_chat(
+            "estoy embarazada y quiero una dieta", {"mensajes": []})
+        self.assertEqual(resultado["motivo"], "fuera_de_alcance")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,151 @@
 {
-  "Comment": "Pipeline F2: ingesta por fuente, Silver, Athena, Gold con cambios y carga a DynamoDB",
-  "StartAt": "Fuentes",
+  "Comment": "Pipeline F2: lakehouse, ingesta por fuente, Silver, Athena, Gold y carga a DynamoDB",
+  "StartAt": "CrearSilverPreciosDDL",
   "States": {
+    "CrearSilverPreciosDDL": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": ${silver_precios_ddl_sql},
+        "WorkGroup.$": "$.athena.workgroup"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "IntervalSeconds": 30,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "FalloPipeline"
+        }
+      ],
+      "Next": "CrearSilverMayoristaDDL"
+    },
+    "CrearSilverMayoristaDDL": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": ${silver_mayorista_ddl_sql},
+        "WorkGroup.$": "$.athena.workgroup"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "IntervalSeconds": 30,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "FalloPipeline"
+        }
+      ],
+      "Next": "CrearGoldDDL"
+    },
+    "CrearGoldDDL": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": ${gold_ddl_sql},
+        "WorkGroup.$": "$.athena.workgroup"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "IntervalSeconds": 30,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "FalloPipeline"
+        }
+      ],
+      "Next": "CrearMapeoDDL"
+    },
+    "CrearMapeoDDL": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": ${mapeo_ddl_sql},
+        "WorkGroup.$": "$.athena.workgroup"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "IntervalSeconds": 30,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "FalloPipeline"
+        }
+      ],
+      "Next": "CrearStagingPreciosDDL"
+    },
+    "CrearStagingPreciosDDL": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": ${staging_precios_ddl_sql},
+        "WorkGroup.$": "$.athena.workgroup"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "IntervalSeconds": 30,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "FalloPipeline"
+        }
+      ],
+      "Next": "CrearStagingMayoristaDDL"
+    },
+    "CrearStagingMayoristaDDL": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": ${staging_mayorista_ddl_sql},
+        "WorkGroup.$": "$.athena.workgroup"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "IntervalSeconds": 30,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "FalloPipeline"
+        }
+      ],
+      "Next": "Fuentes"
+    },
     "Fuentes": {
       "Type": "Map",
       "ItemsPath": "$.fuentes",
@@ -18,7 +162,7 @@
             },
             "Retry": [
               {
-                "ErrorEquals": ["Lambda.TemporaryFailure", "States.Timeout"],
+                "ErrorEquals": ["Lambda.TemporaryFailure", "Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "States.Timeout"],
                 "IntervalSeconds": 60,
                 "MaxAttempts": 3,
                 "BackoffRate": 2.0
@@ -38,12 +182,38 @@
             "Resource": "arn:aws:states:::sns:publish",
             "Parameters": {
               "TopicArn.$": "$.topicos.alertas",
-              "Message.$": "$.error"
+              "Message.$": "States.JsonToString($.error)"
             },
             "End": true
           }
         }
       },
+      "Next": "CargarCatalogo"
+    },
+    "CargarCatalogo": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName.$": "$.funciones.catalogo",
+        "Payload": {
+          "tabla.$": "$.dynamodb.tabla"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.TemporaryFailure", "Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "States.Timeout"],
+          "IntervalSeconds": 30,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "FalloPipeline"
+        }
+      ],
       "Next": "ProcesarSilver"
     },
     "ProcesarSilver": {
@@ -55,7 +225,7 @@
       },
       "Retry": [
         {
-          "ErrorEquals": ["Lambda.TemporaryFailure", "States.Timeout"],
+          "ErrorEquals": ["Lambda.TemporaryFailure", "Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "States.Timeout"],
           "IntervalSeconds": 60,
           "MaxAttempts": 3,
           "BackoffRate": 2.0
@@ -77,6 +247,14 @@
         "QueryString": "MSCK REPAIR TABLE staging_precios",
         "WorkGroup.$": "$.athena.workgroup"
       },
+      "Retry": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "IntervalSeconds": 30,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
       "Catch": [
         {
           "ErrorEquals": ["States.ALL"],
@@ -93,6 +271,14 @@
         "QueryString": "MSCK REPAIR TABLE staging_mayorista",
         "WorkGroup.$": "$.athena.workgroup"
       },
+      "Retry": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "IntervalSeconds": 30,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
       "Catch": [
         {
           "ErrorEquals": ["States.ALL"],
@@ -106,9 +292,17 @@
       "Type": "Task",
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
-        "QueryString": "${silver_merge_sql}",
+        "QueryString": ${silver_merge_sql},
         "WorkGroup.$": "$.athena.workgroup"
       },
+      "Retry": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "IntervalSeconds": 30,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
       "Catch": [
         {
           "ErrorEquals": ["States.ALL"],
@@ -122,9 +316,17 @@
       "Type": "Task",
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
-        "QueryString": "${silver_merge_mayorista_sql}",
+        "QueryString": ${silver_merge_mayorista_sql},
         "WorkGroup.$": "$.athena.workgroup"
       },
+      "Retry": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "IntervalSeconds": 30,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
       "Catch": [
         {
           "ErrorEquals": ["States.ALL"],
@@ -132,15 +334,23 @@
           "Next": "FalloPipeline"
         }
       ],
-      "Next": "LimpiarGold"
+      "Next": "CargarMapeoMayorista"
     },
-    "LimpiarGold": {
+    "CargarMapeoMayorista": {
       "Type": "Task",
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
-        "QueryString": "${gold_limpieza_sql}",
+        "QueryString": ${mapeo_sql},
         "WorkGroup.$": "$.athena.workgroup"
       },
+      "Retry": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "IntervalSeconds": 30,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
       "Catch": [
         {
           "ErrorEquals": ["States.ALL"],
@@ -154,9 +364,17 @@
       "Type": "Task",
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
-        "QueryString": "${gold_sql}",
+        "QueryString": ${gold_sql},
         "WorkGroup.$": "$.athena.workgroup"
       },
+      "Retry": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "IntervalSeconds": 30,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
       "Catch": [
         {
           "ErrorEquals": ["States.ALL"],
@@ -170,13 +388,21 @@
       "Type": "Task",
       "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
       "Parameters": {
-        "QueryString": "${carga_sql}",
+        "QueryString": ${carga_sql},
         "WorkGroup.$": "$.athena.workgroup"
       },
       "ResultSelector": {
         "queryExecutionId.$": "$.QueryExecutionId"
       },
       "ResultPath": "$.consulta",
+      "Retry": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "IntervalSeconds": 30,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
       "Catch": [
         {
           "ErrorEquals": ["States.ALL"],
@@ -196,6 +422,14 @@
           "query_execution_id.$": "$.consulta.queryExecutionId"
         }
       },
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.TemporaryFailure", "Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "States.Timeout"],
+          "IntervalSeconds": 30,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
       "Catch": [
         {
           "ErrorEquals": ["States.ALL"],
@@ -210,7 +444,7 @@
       "Resource": "arn:aws:states:::sns:publish",
       "Parameters": {
         "TopicArn.$": "$.topicos.alertas",
-        "Message.$": "$.error"
+        "Message.$": "States.JsonToString($.error)"
       },
       "End": true
     }

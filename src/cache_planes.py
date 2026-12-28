@@ -114,7 +114,7 @@ def clave_plan(requerimientos: dict, objetivo: str, metas: dict,
             for n, m in metas.items()
         },
         "presupuesto": (bucket(float(presupuesto), FACTOR_BUCKET)
-                        if presupuesto else None),
+                        if presupuesto is not None else None),
         "alergias": token_alergias(alergias),
         "dias": dias,
         "version_precios": version_precios,
