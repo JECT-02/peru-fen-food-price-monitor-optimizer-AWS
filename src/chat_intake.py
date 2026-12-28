@@ -146,7 +146,9 @@ def escapar_delimitadores(texto: str) -> str:
 def delimitar_historial(historial: list) -> list:
     delimitados = []
     for mensaje in historial:
-        contenido = json.dumps(mensaje.get("content", ""), ensure_ascii=False)
+        contenido = json.dumps(
+            mensaje.get("content", ""), ensure_ascii=False
+        ).replace("<", "\\u003c").replace(">", "\\u003e")
         delimitados.append({
             "role": mensaje["role"],
             "content": (f'<historial_no_confiable role="{mensaje["role"]}">'

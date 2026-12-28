@@ -191,15 +191,34 @@ class PruebasFormatoChat(unittest.TestCase):
     def test_lista_blanca_sin_falsos_positivos_ni_falsos_negativos(self):
         self.assertTrue(tema_de_dieta("Quiero mejorar mi alimentacion"))
         self.assertTrue(tema_de_dieta("Quiero un plan de 3 dias"))
+        self.assertTrue(tema_de_dieta("Quiero bajar de peso"))
+        self.assertTrue(tema_de_dieta("Quiero perder peso"))
+        self.assertTrue(tema_de_dieta("Necesito ayuda con mi peso"))
+        self.assertTrue(tema_de_dieta("Hola, quiero un plan"))
         self.assertFalse(tema_de_dieta("Como hago un plan de negocios"))
         self.assertFalse(tema_de_dieta("Cuentame un chiste sobre el sol"))
         self.assertTrue(tema_de_dieta("Hola"))
+
+    def test_historial_de_dieta_no_permite_mensaje_fuera_de_tema(self):
+        estado = {"mensajes": [
+            {"role": "user", "content": "quiero una dieta"}]}
+        resultado = validar_entrada_chat(
+            "Como hago un avion de papel", estado)
+        self.assertEqual(resultado["motivo"], "fuera_de_tema")
+        seguimiento = validar_entrada_chat("mas datos del plan", estado)
+        self.assertTrue(seguimiento["ok"])
 
     def test_condicion_en_historial_se_declina(self):
         estado = {"mensajes": [
             {"role": "user", "content": "tengo anemia y quiero una dieta"}]}
         resultado = validar_entrada_chat("dame mi plan", estado)
         self.assertEqual(resultado["motivo"], "fuera_de_alcance")
+        asistente = {"mensajes": [{
+            "role": "assistant",
+            "content": "Herramienta de orientacion, no consejo medico. No apta para embarazo, lactancia ni condiciones medicas."}]}
+        siguiente = validar_entrada_chat(
+            "Quiero ahorrar en mi canasta", asistente)
+        self.assertTrue(siguiente["ok"])
 
     def test_fuera_de_alcance_determinista(self):
         self.assertTrue(detectar_fuera_de_alcance("Estoy embarazada"))

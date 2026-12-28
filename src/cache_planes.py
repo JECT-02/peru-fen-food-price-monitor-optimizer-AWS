@@ -120,9 +120,36 @@ def expandir_alergia(texto: str) -> tuple:
 
 
 GRUPOS_ALERGIA_GRUPO = ("lacteos",)
+ALIAS_GRUPO_ALERGIA = {
+    "carne": "carnes",
+    "carnes": "carnes",
+    "cereal": "cereales",
+    "cereales": "cereales",
+    "verdura": "hortalizas",
+    "verduras": "hortalizas",
+    "hortaliza": "hortalizas",
+    "hortalizas": "hortalizas",
+    "fruta": "frutas",
+    "frutas": "frutas",
+    "legumbre": "legumbres",
+    "legumbres": "legumbres",
+    "tuberculo": "tuberculos",
+    "tuberculos": "tuberculos",
+    "raiz": "tuberculos",
+    "raices": "tuberculos",
+    "lacteo": "lacteos",
+    "lacteos": "lacteos",
+    "aceite": "aceites",
+    "aceites": "aceites",
+    "azucar": "azucares",
+    "azucares": "azucares",
+}
 
 
 def grupos_alergia(texto: str) -> tuple:
+    normalizado = normalizar_alergia(texto)
+    if normalizado in ALIAS_GRUPO_ALERGIA:
+        return (ALIAS_GRUPO_ALERGIA[normalizado],)
     canonico = bucket_alergia(texto)
     if canonico in GRUPOS_ALERGIA_GRUPO:
         return (canonico,)

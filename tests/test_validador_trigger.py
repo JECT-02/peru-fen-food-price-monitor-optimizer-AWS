@@ -221,6 +221,23 @@ class PruebasValidadorTrigger(unittest.TestCase):
             "embarazo": "si"})
         self.assertEqual(validar(embarazo_texto)["estado"], "invalido")
 
+    def test_rechaza_no_finitos_y_objetivo_no_hashable(self):
+        from math import inf, nan
+        meta_nan = base_con(metas=[{
+            "nutriente": "proteina", "operador": ">=", "valor": nan}])
+        self.assertEqual(validar(meta_nan)["estado"], "invalido")
+        meta_inf = base_con(metas=[{
+            "nutriente": "proteina", "operador": ">=", "valor": inf}])
+        self.assertEqual(validar(meta_inf)["estado"], "invalido")
+        presupuesto_inf = base_con(
+            objetivo={"tipo": "max_proteina"}, presupuesto_semanal=inf)
+        self.assertEqual(validar(presupuesto_inf)["estado"], "invalido")
+        presupuesto_nan = base_con(
+            objetivo={"tipo": "max_proteina"}, presupuesto_semanal=nan)
+        self.assertEqual(validar(presupuesto_nan)["estado"], "invalido")
+        objetivo_lista = base_con(objetivo={"tipo": ["min_costo"]})
+        self.assertEqual(validar(objetivo_lista)["estado"], "invalido")
+
     def test_booleanos_en_metas_presupuesto_y_dias_rechazan(self):
         meta_bool = base_con(metas=[{
             "nutriente": "proteina", "operador": ">=", "valor": True}])

@@ -239,8 +239,12 @@ class PruebasSilverLambda(unittest.TestCase):
             }],
         }
         self.assertEqual(len(normalizar_vtex([producto], "plazavea")), 1)
-        producto["categories"] = ["/Ferreteria/Herramientas"]
+        producto["categories"] = ["/Frescos/Frutas"]
         self.assertEqual(normalizar_vtex([producto], "plazavea"), [])
+        producto["categories"] = ["/Ferreteria/Herramientas"]
+        self.assertEqual(len(normalizar_vtex([producto], "plazavea")), 1)
+        producto.pop("categories")
+        self.assertEqual(len(normalizar_vtex([producto], "plazavea")), 1)
 
     def test_registrar_presentacion_consulta_la_clave_compuesta(self):
         class Tabla:
