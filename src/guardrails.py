@@ -60,17 +60,34 @@ FRASES_DIETA = (
 )
 
 TEMAS_SEGUIMIENTO = (
-    "anos", "anios", "edad", "peso", "kg", "gramos", "cm", "centimetros",
-    "estatura", "mido", "actividad", "sedentario", "ligero", "moderado",
-    "alto", "alergia", "alergias", "alergico", "exclusion", "exclusiones",
-    "presupuesto", "soles", "semana", "semanal", "dias", "objetivo",
-    "ahorrar", "musculo", "masa", "varon", "mujer", "ninguna", "ninguno",
-    "continuar", "siguiente", "confirmo", "acepto",
+    "anos", "anios", "edad", "peso", "kg", "kilos", "gramos", "cm",
+    "centimetros", "metros", "estatura", "mido", "mides", "actividad",
+    "sedentario", "ligero", "moderado", "alto", "alergia", "alergias",
+    "alergico", "exclusion", "exclusiones", "presupuesto", "soles", "semana",
+    "semanal", "dias", "objetivo", "ahorrar", "musculo", "masa", "varon",
+    "mujer", "ninguna", "ninguno", "continuar", "siguiente", "confirmo",
+    "acepto",
+)
+
+TEMAS_DATOS_ASISTENTE = (
+    "edad", "anos", "anios", "peso", "kg", "kilos", "estatura", "cm",
+    "centimetros", "metros", "mides", "actividad", "presupuesto", "soles",
+    "semana", "dias", "objetivo", "alergia", "alergias", "sexo", "varon",
+    "mujer", "exclusiones",
+)
+
+FRASES_SEGUIMIENTO = (
+    r"^(dame|necesito|quiero)\s+mas\s+(datos|informacion|detalles)"
+    r"(\s+(del|de\s+mi)\s+(plan|dieta|canasta))?[\s!?.,]*$",
+    r"^que\s+me\s+(recomiendas|sugieres|aconsejas)"
+    r"(\s+para\s+(comer|mi\s+dieta|mi\s+plan))?[\s!?.,]*$",
 )
 
 AFIRMACION_CORTA = re.compile(
     r"^(si|no|ok|listo|claro|entendido|continuar|siguiente|confirmo|acepto|"
     r"ninguna|ninguno|de\s+acuerdo)[\s!.,]*$", re.IGNORECASE)
+
+RESPUESTA_NUMERICA = re.compile(r"^(?=.*\d)[\d\s.,/;]+$")
 
 SALUDO_INICIAL = re.compile(
     r"^(?:(?:hola|buenas(?:\s+(?:tardes|noches))?|buenos\s+dias|gracias|"
@@ -145,8 +162,26 @@ def es_seguimiento_dieta(texto: str) -> bool:
         return False
     if AFIRMACION_CORTA.match(bajo):
         return True
+    if any(re.search(frase, bajo) for frase in FRASES_SEGUIMIENTO):
+        return True
     return any(_contiene_termino(bajo, termino)
                for termino in TEMAS_SEGUIMIENTO)
+
+
+def _ultimo_asistente_pide_datos(mensajes: list) -> bool:
+    for item in reversed(mensajes):
+        if item.get("role") != "assistant":
+            continue
+        texto = _sin_tildes(normalizar_entrada(
+            str(item.get("content", ""))))
+        if not texto:
+            return False
+        pregunta = "?" in texto or bool(re.search(
+            r"\b(dime|indica|cuentame|senala|necesito)\b", texto))
+        dato = any(_contiene_termino(texto, termino)
+                   for termino in TEMAS_DATOS_ASISTENTE)
+        return pregunta and dato
+    return False
 
 
 PATRON_OPCION = re.compile(r"^\s*(?:[-*\u2022]|\d+[.)])\s+\S")
@@ -274,8 +309,13 @@ def validar_entrada_chat(mensaje, estado) -> dict:
     historial = " ".join(
         str(item.get("content", "")) for item in mensajes)
     if not tema_de_dieta(mensaje_normalizado):
+        bajo_mensaje = _sin_tildes(mensaje_normalizado)
+        respuesta_datos = (
+            RESPUESTA_NUMERICA.match(bajo_mensaje)
+            and _ultimo_asistente_pide_datos(mensajes))
         if not (tema_de_dieta(historial)
-                and es_seguimiento_dieta(mensaje_normalizado)):
+                and (es_seguimiento_dieta(mensaje_normalizado)
+                     or respuesta_datos)):
             return {"ok": False, "motivo": "fuera_de_tema",
                     "mensaje": mensaje_normalizado}
     return {"ok": True, "motivo": None, "mensaje": mensaje_normalizado}

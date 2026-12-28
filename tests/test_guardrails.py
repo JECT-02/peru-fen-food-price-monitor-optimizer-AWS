@@ -117,6 +117,29 @@ class PruebasEntradaChat(unittest.TestCase):
         resultado = validar_entrada_chat("35 anos 70 kg", estado)
         self.assertTrue(resultado["ok"])
 
+    def test_respuesta_numerica_pasa_si_asistente_pide_datos(self):
+        estado = {"mensajes": [
+            {"role": "user", "content": "quiero una dieta"},
+            {"role": "assistant", "content": "Cuantos anos tienes?"},
+        ]}
+        for mensaje in ("30", "35", "70", "170", "1.70",
+                        "dame mas datos", "que me recomiendas"):
+            with self.subTest(mensaje=mensaje):
+                resultado = validar_entrada_chat(mensaje, estado)
+                self.assertTrue(resultado["ok"], resultado)
+        sin_pregunta = {"mensajes": [
+            {"role": "user", "content": "quiero una dieta"},
+        ]}
+        self.assertEqual(
+            validar_entrada_chat("30", sin_pregunta)["motivo"],
+            "fuera_de_tema")
+        for fuera in ("Dame 3 ideas de negocio", "Cuentame un chiste de 5",
+                      "No quiero hablar de esto",
+                      "Quiero un plan de negocios 2026"):
+            with self.subTest(mensaje=fuera):
+                rechazado = validar_entrada_chat(fuera, estado)
+                self.assertEqual(rechazado["motivo"], "fuera_de_tema")
+
 
 class PruebasNota(unittest.TestCase):
     def test_nota_normaliza_y_trunca(self):

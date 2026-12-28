@@ -28,4 +28,5 @@ config = {
   ALPHA_MAX_MENSAJES         = "5"
   ALPHA_MAX_TOKENS           = "20000"
   QUOTA_TOKENS_DIARIA        = "200000"
+  ALPHA_CODIGOS_HASH         = "b56c691ca9a9c47f79de1d0d9cf47c5db2be2df0d3d84de5182f60fad31bc34d"
 }

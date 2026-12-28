@@ -68,8 +68,14 @@ class PruebasContratosInfra(unittest.TestCase):
                           "MGA_DELTA", "BRECHA_FACTOR_PRESENTACION",
                           "BRECHA_FACTOR_MARGEN", "UMBRAL_ALERTA_SALTO",
                           "ALPHA_MAX_MENSAJES", "ALPHA_MAX_TOKENS",
-                          "QUOTA_TOKENS_DIARIA"):
+                          "QUOTA_TOKENS_DIARIA", "ALPHA_CODIGOS_HASH"):
                 self.assertIn(clave, contenido, f"{archivo}: {clave}")
+        for archivo in ("infra/terraform.dev.tfvars",
+                        "infra/terraform.prod.tfvars"):
+            contenido = leer(archivo)
+            valor = contenido.split("ALPHA_CODIGOS_HASH")[1].split("\n")[0]
+            huella = valor.split("=")[1].strip().strip('"')
+            self.assertRegex(huella, r"^[0-9a-f]{64}$", archivo)
 
     def test_pipeline_automatiza_lakehouse_y_catalogo(self):
         asl = leer("infra/stepfunctions.asl.json")
@@ -100,6 +106,18 @@ class PruebasContratosInfra(unittest.TestCase):
         self.assertNotIn('Resource = ["*"]', producto)
         self.assertIn("foundation-model/deepseek.v3.2", producto)
         self.assertNotIn('"dynamodb:Scan"', producto)
+        politica_chat = producto.split('resource "aws_iam_role_policy" "chat"')[1]
+        politica_chat = politica_chat.split('resource "aws_iam_role" "planes"')[0]
+        self.assertIn("dynamodb:GetItem", politica_chat)
+        self.assertIn("dynamodb:UpdateItem", politica_chat)
+        runbook = leer("docs/despliegue_f0.md")
+        self.assertIn("ALPHA_CODIGOS_HASH", runbook)
+        self.assertIn("sha256", runbook)
+        pagina = leer("frontend/app/planificador/page.tsx")
+        bloque_revision = pagina.split("const revisarTrigger")[1].split(
+            "const solicitarPlan")[0]
+        self.assertIn("respuesta.status === 403", bloque_revision)
+        self.assertIn("detalle?.error", bloque_revision)
         lakehouse = leer("infra/lakehouse.tf")
         self.assertNotIn('Resource = ["*"]', lakehouse)
         self.assertIn("Resource = [aws_athena_workgroup.principal.arn]",

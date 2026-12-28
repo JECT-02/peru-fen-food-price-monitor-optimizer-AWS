@@ -17,6 +17,7 @@ from src.quota import (
     cargar_configuracion,
     consumir_mensaje_alpha,
     contador_quota,
+    devolver_mensaje_alpha,
     extraer_uso_tokens,
     registrar_uso_tokens,
     tokens_alpha_disponibles,
@@ -255,15 +256,15 @@ def handler(evento, contexto) -> dict:
             dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
         return {"statusCode": 429, "body": json.dumps(
             {"error": ALPHA_LIMITE_MENSAJE})}
-    if (huella_alpha and not consumir_mensaje_alpha(
-            dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
-        return {"statusCode": 429, "body": json.dumps(
-            {"error": ALPHA_LIMITE_MENSAJE})}
     if not contador_quota(
             dynamodb, config["DYNAMODB_TABLE"], fecha_hoy,
             int(config.get("QUOTA_DIARIA", 200))):
         return {"statusCode": 429, "body": json.dumps(
             {"error": "cupo diario agotado"})}
+    if (huella_alpha and not consumir_mensaje_alpha(
+            dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
+        return {"statusCode": 429, "body": json.dumps(
+            {"error": ALPHA_LIMITE_MENSAJE})}
     bloque_usuario = ("<mensaje_usuario>"
                       f"{escapar_delimitadores(revision_entrada['mensaje'])}"
                       "</mensaje_usuario>")
@@ -280,11 +281,18 @@ def handler(evento, contexto) -> dict:
     conversacion_modelo = delimitar_historial(historial) + [{
         "role": "user",
         "content": bloque_usuario + bloque_nombre + contexto}]
-    resultado_modelo = invocar_modelo(
-        config,
-        [{"role": "system", "content": INSTRUCCIONES}] + conversacion_modelo,
-        devolver_uso=True,
-    )
+    try:
+        resultado_modelo = invocar_modelo(
+            config,
+            [{"role": "system", "content": INSTRUCCIONES}]
+            + conversacion_modelo,
+            devolver_uso=True,
+        )
+    except Exception:
+        if huella_alpha:
+            devolver_mensaje_alpha(
+                dynamodb, config["DYNAMODB_TABLE"], huella_alpha)
+        raise
     if isinstance(resultado_modelo, tuple):
         texto, uso = resultado_modelo
     else:
