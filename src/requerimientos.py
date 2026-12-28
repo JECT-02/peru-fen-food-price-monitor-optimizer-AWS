@@ -12,9 +12,9 @@ FACTORES_ACTIVIDAD = {
     "alto": 1.725,
 }
 GRASA_PCT_ENERGIA = 0.25
-CARBOHIDRATO_PCT_ENERGIA = 0.55
 KCAL_POR_GRASA = 9.0
 KCAL_POR_CARBOHIDRATO = 4.0
+KCAL_POR_PROTEINA = 4.0
 GRUPOS_MICRONUTRIENTES = (
     (1, 3, None, "nino_1_3"),
     (4, 6, None, "nino_4_6"),
@@ -111,8 +111,9 @@ def requerimientos_persona(persona: dict) -> dict:
     kcal = basal * factor * factor_crecimiento
     proteina = config["proteina_basal_g_por_kg"] * peso
     grasa = GRASA_PCT_ENERGIA * kcal / KCAL_POR_GRASA
+    kcal_restante = kcal - proteina * KCAL_POR_PROTEINA - grasa * KCAL_POR_GRASA
     carbohidrato = max(
-        CARBOHIDRATO_PCT_ENERGIA * kcal / KCAL_POR_CARBOHIDRATO,
+        kcal_restante / KCAL_POR_CARBOHIDRATO,
         config["carbohidrato_piso_g_dia"],
     )
     tabla = cargar_requerimientos_grupos()

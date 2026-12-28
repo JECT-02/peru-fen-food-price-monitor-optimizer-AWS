@@ -95,6 +95,19 @@ class PruebasRanuras(unittest.TestCase):
             if a["id"] in ranura["ids"]:
                 self.assertLessEqual(a["gramos"], 800 + 1)
 
+    def test_ranura_infactible_no_se_elimina_silenciosamente(self):
+        ranura = dict(RANURA_TUBERCULOS)
+        ranura["ids"] = [999]
+        ranura["min_g_semana"] = 100
+        ranura["max_g_semana"] = 200
+        ranura["max_individual_g"] = 200
+        solucion = resolver_alternativas(
+            alimentos_con_tuberculo_extra(), REQUERIMIENTO, "balanceado",
+            margen_abarrote=5.0, grupos_proteina=GRUPOS_PROTEINA,
+            grupos_verdura=GRUPOS_VERDURA, K=1, delta=0.10,
+            ranuras=[ranura])
+        self.assertEqual(solucion[0]["estado"], "infactible")
+
     def test_ranura_sin_candidatos_disponibles(self):
         datos = [{
             "ranura": "frutos_del_mar",

@@ -31,7 +31,7 @@ class PruebasRequerimientos(unittest.TestCase):
         self.assertAlmostEqual(req["kcal"], 2507.1, places=1)
         self.assertAlmostEqual(req["proteina"], 56.0, places=1)
         self.assertAlmostEqual(req["grasa"], 69.6, places=1)
-        self.assertAlmostEqual(req["carbohidrato"], 344.7, places=1)
+        self.assertAlmostEqual(req["carbohidrato"], 414.1, places=1)
 
     def test_adulta_ligero(self):
         persona = {"edad": 30, "sexo": "mujer", "peso_kg": 60.0,
@@ -61,6 +61,17 @@ class PruebasRequerimientos(unittest.TestCase):
                    "estatura_cm": 122.0, "actividad": "ligero"}
         req = requerimientos_persona(persona)
         self.assertAlmostEqual(req["kcal"], 1355.0, places=1)
+
+    def test_macros_suman_la_energia_calculada(self):
+        for persona in (
+                {"edad": 30, "sexo": "varon", "peso_kg": 70.0,
+                 "estatura_cm": 170.0, "actividad": "moderado"},
+                {"edad": 4, "sexo": "varon", "peso_kg": 16.0,
+                 "estatura_cm": 103.0, "actividad": "ligero"}):
+            req = requerimientos_persona(persona)
+            energia = (req["proteina"] * 4.0 + req["grasa"] * 9.0
+                       + req["carbohidrato"] * 4.0)
+            self.assertAlmostEqual(energia, req["kcal"], delta=1.0)
 
     def test_carbohidrato_piso_en_energia_baja(self):
         persona = {"edad": 1, "sexo": "varon", "peso_kg": 5.0,

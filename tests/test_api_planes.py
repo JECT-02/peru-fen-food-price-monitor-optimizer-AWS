@@ -914,7 +914,19 @@ class PruebasPlanCompleto(unittest.TestCase):
             api.plan(evento, None)
         techos = resolver.call_args.kwargs["techos"]
         self.assertIn("proteina", techos)
-        self.assertAlmostEqual(techos["proteina"], 70.0 * 2.2 * 7)
+        self.assertLessEqual(techos["proteina"], 70.0 * 2.2 * 7)
+        self.assertAlmostEqual(techos["proteina"],
+                               (56.0 - 0.5) / 0.8 * 2.2 * 7)
+
+    def test_techo_proteina_no_supera_peso_real(self):
+        config = {**CONFIG, "proteina_basal_g_por_kg": 0.8,
+                  "proteina_meta_g_por_kg_max": 2.2}
+        _, techos = derivar_pisos_y_techos(
+            {"kcal": 2500.0, "proteina": 61.0}, config, 7,
+            holgura_proteina_g_dia=0.5)
+        self.assertAlmostEqual(techos["proteina"],
+                               (61.0 - 0.5) / 0.8 * 2.2 * 7)
+        self.assertLessEqual(techos["proteina"], 76.0 * 2.2 * 7)
 
     def test_item_cache_usa_fecha_actual_fija(self):
         from src.cache_planes import item_cache
@@ -1171,13 +1183,6 @@ class PruebasConsistenciaCacheYSeguridad(unittest.TestCase):
         from src.api_planes import listar_precios
 
         base = api.cargar_catalogo_alimentos()
-        nombre = base[0]["nombre"]
-        item_precio = {
-            "pk": f"PRICE#{nombre}", "fecha": "actual",
-            "fecha_precio": "2026-12-25", "precio_min": "4.20",
-            "precio_max": "4.90", "precio_mediana": "4.50",
-            "fuente": "plazavea", "unidad": "kg",
-        }
 
         class Cliente:
             def __init__(self):
@@ -1187,9 +1192,17 @@ class PruebasConsistenciaCacheYSeguridad(unittest.TestCase):
                 nombre_tabla = next(iter(RequestItems))
                 claves = RequestItems[nombre_tabla]["Keys"]
                 self.lotes.append(list(claves))
-                return {"Responses": {nombre_tabla: [
-                    item_precio for clave in claves
-                    if clave["pk"].get("S") == item_precio["pk"]]}}
+                respuesta = []
+                for clave in claves:
+                    pk = clave["pk"].get("S")
+                    if pk and pk.startswith("PRICE#"):
+                        respuesta.append({
+                            "pk": pk, "fecha": "actual",
+                            "fecha_precio": "2026-12-25",
+                            "precio_min": "4.20", "precio_max": "4.90",
+                            "precio_mediana": "4.50", "fuente": "plazavea",
+                            "unidad": "kg"})
+                return {"Responses": {nombre_tabla: respuesta}}
 
         class Tabla:
             name = "tabla"
@@ -1213,7 +1226,7 @@ class PruebasConsistenciaCacheYSeguridad(unittest.TestCase):
         tabla = Tabla()
         datos = listar_precios(Dynamo(tabla), "tabla")
         self.assertEqual(datos["version_datos"], "2026-12-25")
-        self.assertTrue(any(p["alimento"] == nombre for p in datos["precios"]))
+        self.assertEqual(len(datos["precios"]), len(base))
         lotes_precio = [lote for lote in tabla.meta.client.lotes
                         if lote and lote[0]["pk"].get("S", "").startswith(
                             "PRICE#")]
@@ -1224,11 +1237,46 @@ class PruebasConsistenciaCacheYSeguridad(unittest.TestCase):
         tabla2 = Tabla()
         alimentos, _, _ = construir_alimentos(
             None, None, base, tabla=tabla2)
-        self.assertEqual(len(alimentos), 1)
+        completos = sum(
+            1 for e in base
+            if all(v is not None for v in e["nutrientes"].values()))
+        self.assertEqual(len(alimentos), completos)
         self.assertTrue(all(not (
             lote and lote[0]["pk"].get("S", "").startswith("PRICE#")
             and len(lote) > 100) for lote in tabla2.meta.client.lotes))
 
+    def test_precios_completa_faltantes_con_items_heredados(self):
+        from src.api_planes import _leer_precios_lote
+
+        class Cliente:
+            def batch_get_item(self, RequestItems):
+                nombre_tabla = next(iter(RequestItems))
+                return {"Responses": {nombre_tabla: [{
+                    "pk": "PRICE#Arroz grano blanco", "fecha": "actual",
+                    "fecha_precio": "2026-12-25", "precio_min": "4.50",
+                    "unidad": "kg"}]}}
+
+        class Tabla:
+            name = "tabla"
+
+            def __init__(self):
+                self.meta = type("Meta", (), {"client": Cliente()})()
+                self.consultas = []
+
+            def query(self, **kwargs):
+                pk = kwargs["ExpressionAttributeValues"][":pk"]
+                self.consultas.append(pk)
+                return {"Items": [{
+                    "pk": pk, "fecha": "2026-12-24",
+                    "precio_min": "18.0", "unidad": "kg"}]}
+
+        tabla = Tabla()
+        items = _leer_precios_lote(
+            tabla, ["PRICE#Arroz grano blanco", "PRICE#Queso fresco"])
+        self.assertEqual(len(items), 2)
+        self.assertEqual(items[0]["fecha"], "actual")
+        self.assertEqual(items[1]["precio_min"], "18.0")
+        self.assertEqual(tabla.consultas, ["PRICE#Queso fresco"])
 
 if __name__ == "__main__":
     unittest.main()

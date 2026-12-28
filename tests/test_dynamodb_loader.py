@@ -19,11 +19,20 @@ def respuesta(columnas, filas):
 
 
 class TablaFalsa:
-    def __init__(self):
-        self.items = []
+    def __init__(self, previos=None):
+        self.items = list(previos or [])
 
     def put_item(self, Item):
         self.items.append(Item)
+
+    def query(self, **kwargs):
+        pk = kwargs["ExpressionAttributeValues"][":pk"]
+        return {"Items": [i for i in self.items if i["pk"] == pk]}
+
+    def delete_item(self, Key):
+        self.items = [i for i in self.items
+                      if not (i["pk"] == Key["pk"]
+                              and i["fecha"] == Key["fecha"])]
 
 
 class PruebasDynamodbLoader(unittest.TestCase):
@@ -112,6 +121,26 @@ class PruebasDynamodbLoader(unittest.TestCase):
                          ["PRICE#Arroz", "HIST#Arroz",
                           "PRICE#Tomate", "HIST#Tomate"])
 
+
+    def test_elimina_precio_heredado_con_fecha_en_clave(self):
+        tabla = TablaFalsa([{
+            "pk": "PRICE#Arroz grano blanco", "fecha": "2026-12-24",
+            "precio_min": "4.00"}])
+        athena = MagicMock()
+        columnas = ("canonical_food_id", "fecha", "precio_min", "precio_max",
+                    "precio_mediana", "cambio_7d", "cambio_30d")
+        athena.get_query_results.return_value = respuesta(
+            columnas, [("Arroz grano blanco", "2026-12-25", "4.20",
+                        "4.90", "4.50", "", "")])
+        with patch("src.dynamodb_loader.boto3") as boto_falso:
+            dynamo = MagicMock()
+            dynamo.Table.return_value = tabla
+            boto_falso.resource.return_value = dynamo
+            boto_falso.client.return_value = athena
+            handler({"tabla": "t", "query_execution_id": "q-1"}, None)
+        precios = [i for i in tabla.items
+                   if i["pk"] == "PRICE#Arroz grano blanco"]
+        self.assertEqual([i["fecha"] for i in precios], ["actual"])
 
     def test_varias_fechas_escribe_price_solo_para_la_ultima(self):
         columnas = ("canonical_food_id", "fecha", "precio_min", "precio_max",

@@ -10,6 +10,7 @@
   "deficit_maximo_pct": 0.2,
   "superavit_maximo_pct": 0.2,
   "kcal_referencia_ranuras": 2000.0,
+  "fraccion_proteina_ranuras": 0.25,
   "factor_crecimiento_menores": 1.01,
   "pal_menores": {
     "fuente": "FAO/WHO/UNU 2004, Tablas 4.5 y 4.6; menores de 6 anos usan la categoria moderada por ser la unica publicada; sedentario y ligero se asignan a actividad ligera",

@@ -129,7 +129,7 @@ data "aws_iam_policy_document" "dataloader" {
   }
 
   statement {
-    actions   = ["dynamodb:PutItem"]
+    actions   = ["dynamodb:PutItem", "dynamodb:Query", "dynamodb:DeleteItem"]
     resources = [aws_dynamodb_table.precios.arn]
   }
 

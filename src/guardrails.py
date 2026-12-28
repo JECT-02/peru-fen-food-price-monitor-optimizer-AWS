@@ -1,5 +1,7 @@
+import json
 import re
 import unicodedata
+from pathlib import Path
 
 LONGITUD_MENSAJE_MAX = 1000
 LONGITUD_CONTENIDO_MAX = 2000
@@ -386,10 +388,40 @@ CONECTORES_NOTA = (
     "nuestra", "este", "esta", "estos", "estas",
 )
 
+CONDIMENTOS_NOTA = (
+    "pimienta", "comino", "ajo", "limon", "palta", "aji", "cilantro",
+    "oregano", "vinagre", "canela", "mostaza", "caldo", "cubito", "cubitos",
+    "laurel", "clavo", "nuez", "moscada", "jengibre", "kion", "sillao",
+    "soya", "salsa", "mantequilla", "manteca", "miel", "sal", "aceite",
+    "condimento", "condimentos", "hierba", "hierbas", "especia", "especias",
+)
+
+_TEMAS_NOTA_CACHE = None
+
+
+def _temas_nota() -> set:
+    global _TEMAS_NOTA_CACHE
+    if _TEMAS_NOTA_CACHE is not None:
+        return _TEMAS_NOTA_CACHE
+    permitidas = (set(TEMAS_NOTA) | set(CONDIMENTOS_NOTA)
+                  | set(CONECTORES_NOTA))
+    try:
+        ruta = (Path(__file__).resolve().parents[1] / "data"
+                / "catalogo_nutricional.json")
+        datos = json.loads(ruta.read_text(encoding="utf-8"))
+        for entrada in datos.get("alimentos", []):
+            nombre = _sin_tildes(normalizar_entrada(
+                str(entrada.get("nombre") or "")))
+            permitidas.update(re.findall(r"[a-z0-9]+", nombre))
+    except (OSError, ValueError):
+        pass
+    _TEMAS_NOTA_CACHE = permitidas
+    return permitidas
+
 
 def _nota_en_ambito(texto: str) -> bool:
     bajo = _sin_tildes(normalizar_entrada(texto))
-    permitidas = set(TEMAS_NOTA) | set(CONECTORES_NOTA)
+    permitidas = _temas_nota()
     tokens = re.findall(r"[a-z0-9]+", bajo)
     if not tokens:
         return False
