@@ -51,6 +51,10 @@ class PruebasCatalogoLoader(unittest.TestCase):
                                  "catalogo": json.loads(json.dumps(catalogo))},
                                 None)
         self.assertEqual(resultado["escritos"], 1)
+        from decimal import Decimal
+        self.assertEqual(tabla.items[0]["composicion"]["kcal"],
+                         Decimal("358"))
+        self.assertEqual(tabla.items[0]["desperdicio"], Decimal("0.0"))
 
 
 if __name__ == "__main__":
