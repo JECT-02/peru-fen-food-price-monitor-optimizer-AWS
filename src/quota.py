@@ -243,6 +243,7 @@ def _ajustar_tokens_limite(tabla, key: dict, cantidad: int, limite: int,
     if not limite:
         _ajustar_tokens(tabla, key, cantidad, ttl_segundos)
         return
+    forzar_limite = False
     try:
         respuesta = tabla.update_item(
             Key=key,
@@ -261,9 +262,12 @@ def _ajustar_tokens_limite(tabla, key: dict, cantidad: int, limite: int,
         if codigo != "ConditionalCheckFailedException":
             raise
         respuesta = None
+        forzar_limite = True
     atributos = (respuesta or {}).get("Attributes", {})
-    actual = _token_entero(atributos.get("tokens"))
-    if actual is None or actual > limite:
+    if not forzar_limite and "tokens" in atributos:
+        actual = _token_entero(atributos.get("tokens"))
+        forzar_limite = actual is None or actual > limite
+    if forzar_limite:
         tabla.update_item(
             Key=key,
             UpdateExpression="SET tokens = :limite, expires_at = :ttl",
