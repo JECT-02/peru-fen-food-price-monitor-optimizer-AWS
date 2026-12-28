@@ -123,14 +123,43 @@ class PruebasContratosInfra(unittest.TestCase):
         for testo in ("metasExtra", "embarazo", "lactancia",
                       "condicionesMedicas", "condiciones_medicas"):
             self.assertIn(testo, mosaico)
+        inicio = mosaico.index("export function triggerDeMosaico")
+        fin = mosaico.index("type ObjetivoFormulario")
+        bloque = mosaico[inicio:fin]
+        for campo in ("embarazo: false", "lactancia: false",
+                      "condiciones_medicas: []"):
+            self.assertIn(campo, bloque)
 
     def test_frontend_muestra_antiguedad_y_alerta_salto(self):
         canasta = leer("frontend/components/CanastaVista.tsx")
         self.assertIn("Antiguedad", canasta)
         self.assertIn("edad_precio", canasta)
         tabla = leer("frontend/components/TablaPrecios.tsx")
-        self.assertIn("alerta_salto", tabla)
-        self.assertIn("Fecha", tabla)
+        self.assertIn("p.alerta_salto", tabla)
+        self.assertIn("{p.fecha", tabla)
+        self.assertIn("Unidad", tabla)
+        self.assertIn('{p.unidad === "L" ? "L" : "kg"}', tabla)
+        dashboard = leer("frontend/app/dashboard/page.tsx")
+        self.assertIn("precio.unidad", dashboard)
+
+    def test_docs_filtros_de_rechazo_en_plural(self):
+        for archivo in ("Architecture.md", "AGENTS.md"):
+            self.assertNotIn("single rejection-rate log metric filter",
+                             leer(archivo))
+        self.assertIn("rejection-rate log metric filters",
+                      leer("Architecture.md"))
+
+    def test_gold_persiste_unidad_y_joins_por_unidad(self):
+        ddl = leer("sql/gold_ddl.sql")
+        self.assertIn("unidad string", ddl)
+        sql = leer("sql/gold.sql")
+        self.assertIn("g.unidad", sql)
+        self.assertIn("AND p7.unidad = g.unidad", sql)
+        self.assertIn("AND p30.unidad = g.unidad", sql)
+        self.assertIn("AND v.unidad = g.unidad", sql)
+        self.assertIn("unidad = s.unidad", sql)
+        carga = leer("sql/carga_dynamodb.sql")
+        self.assertIn("unidad", carga)
 
     def test_catalogo_completo_tiene_clase_de_categoria(self):
         from src.catalogo import PRODUCTO_CLASE

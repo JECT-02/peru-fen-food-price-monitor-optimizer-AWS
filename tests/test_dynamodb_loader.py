@@ -77,6 +77,16 @@ class PruebasDynamodbLoader(unittest.TestCase):
         self.assertNotIn("cambio_30d", item)
         self.assertEqual(item["precio_min"], "3.00")
 
+    def test_carga_persiste_unidad_y_soporta_columna_ausente(self):
+        columnas = ("canonical_food_id", "fecha", "precio_min", "precio_max",
+                    "precio_mediana", "unidad", "cambio_7d", "cambio_30d")
+        filas = [("Leche fresca", "2026-12-25", "4.20", "4.90",
+                  "4.50", "L", "", "")]
+        _, tabla, _ = self.ejecutar(columnas, filas)
+        self.assertEqual(tabla.items[0]["unidad"], "L")
+        self.assertEqual(tabla.items[1]["unidad"], "L")
+        self.assertEqual(tabla.items[0]["pk"], "PRICE#Leche fresca")
+
     def test_carga_pagina_resultados_de_athena(self):
         columnas = ("canonical_food_id", "fecha", "precio_min", "precio_max",
                     "precio_mediana", "cambio_7d", "cambio_30d")

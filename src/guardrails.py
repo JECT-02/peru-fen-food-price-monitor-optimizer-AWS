@@ -37,7 +37,7 @@ TEMAS_DIETA = (
     "caloria", "calorias", "kcal", "proteina", "proteinas", "nutriente",
     "nutrientes", "hierro", "calcio", "vitamina", "vitaminas", "carbohidrato",
     "carbohidratos", "grasa", "grasas", "ingrediente", "ingredientes",
-    "alergia", "alergias", "alergico", "musculo",
+    "alergia", "alergias", "alergico", "musculo", "ahorrar",
 )
 
 TEMAS_CONTEXTO = (
@@ -50,6 +50,21 @@ TEMAS_CONTEXTO = (
 FRASES_DIETA = (
     r"\b(mi|del|el)\s+plan\b",
     r"\bplan\s+(semanal|semana|alimentario|de\s+alimentacion|de\s+comidas|de\s+dieta)\b",
+    r"\b(bajar|perder|controlar|reducir|ganar)\s+(de\s+)?peso\b",
+    r"\bmi\s+peso\b",
+    r"^hola[,!\s]+(quiero|necesito|dame|arma|armar|haz)\s+(mi\s+|un\s+)?plan\b",
+    r"^quiero\s+(mi\s+|un\s+)?plan(?:\s+(semanal|alimentario|de\s+alimentacion|de\s+comidas|de\s+dieta))?$",
+    r"\b(masa\s+muscular|ganar\s+masa|bajar\s+grasa|perder\s+grasa)\b",
+)
+
+TEMAS_SEGUIMIENTO = (
+    "anos", "anios", "edad", "peso", "kg", "gramos", "cm", "centimetros",
+    "estatura", "mido", "actividad", "sedentario", "ligero", "moderado",
+    "alto", "alergia", "alergias", "alergico", "exclusion", "exclusiones",
+    "presupuesto", "soles", "semana", "semanal", "dias", "dia", "objetivo",
+    "ahorrar", "musculo", "masa", "varon", "mujer", "plan", "datos", "si",
+    "no", "ninguna", "ninguno", "listo", "ok", "continuar", "siguiente",
+    "confirmo", "acepto",
 )
 
 SALUDO_INICIAL = re.compile(
@@ -117,6 +132,16 @@ def tema_de_dieta(texto: str) -> bool:
     contexto = {tema for tema in TEMAS_CONTEXTO
                 if _contiene_termino(bajo, tema)}
     return len(contexto) >= 2
+
+
+def es_seguimiento_dieta(texto: str) -> bool:
+    bajo = _sin_tildes(normalizar_entrada(texto))
+    if not bajo:
+        return False
+    if re.search(r"\d", bajo):
+        return True
+    return any(_contiene_termino(bajo, termino)
+               for termino in TEMAS_SEGUIMIENTO)
 
 
 PATRON_OPCION = re.compile(r"^\s*(?:[-*\u2022]|\d+[.)])\s+\S")
@@ -236,15 +261,18 @@ def validar_entrada_chat(mensaje, estado) -> dict:
         if detectar_inyeccion(item.get("content", "")):
             return {"ok": False, "motivo": "inyeccion_en_estado",
                     "mensaje": mensaje_normalizado}
-        if detectar_fuera_de_alcance(item.get("content", "")):
+        if (item.get("role") == "user"
+                and detectar_fuera_de_alcance(item.get("content", ""))):
             return {"ok": False, "motivo": "fuera_de_alcance",
                     "mensaje": mensaje_normalizado}
 
     historial = " ".join(
         str(item.get("content", "")) for item in mensajes)
-    if not tema_de_dieta(mensaje_normalizado + " " + historial):
-        return {"ok": False, "motivo": "fuera_de_tema",
-                "mensaje": mensaje_normalizado}
+    if not tema_de_dieta(mensaje_normalizado):
+        if not (tema_de_dieta(historial)
+                and es_seguimiento_dieta(mensaje_normalizado)):
+            return {"ok": False, "motivo": "fuera_de_tema",
+                    "mensaje": mensaje_normalizado}
     return {"ok": True, "motivo": None, "mensaje": mensaje_normalizado}
 
 

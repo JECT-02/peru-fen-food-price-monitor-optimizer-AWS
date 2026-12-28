@@ -1,5 +1,6 @@
 import hashlib
 import json
+import math
 import time
 import unicodedata
 from datetime import date, datetime, timedelta, timezone
@@ -99,25 +100,37 @@ def construir_alimentos(dynamodb, tabla_nombre, catalogo: list, tabla=None) -> t
         if not items:
             excluidos.append((entrada["nombre"], "sin precio en DynamoDB"))
             continue
-        precio_min = items[0].get("precio_min")
-        if precio_min is None or float(precio_min) <= 0:
+        precio_min = _decimal(items[0].get("precio_min"))
+        if precio_min is None or precio_min <= 0:
             excluidos.append((entrada["nombre"], "precio ausente o invalido"))
+            continue
+        unidad = str(items[0].get("unidad") or "kg")
+        if unidad == "L":
+            excluidos.append((entrada["nombre"],
+                              "precio por litro no convertible a gramos"))
+            continue
+        if unidad != "kg":
+            excluidos.append((entrada["nombre"], "unidad de precio invalida"))
             continue
         if any(entrada["nutrientes"].get(n) is None
                for n in ("kcal", "proteina", "grasa", "carbohidrato",
                          "hierro", "calcio", "vitamina_a", "vitamina_c")):
             excluidos.append((entrada["nombre"], "composicion incompleta"))
             continue
-        fecha_item = (items[0].get("fecha") or "")[:10]
+        fecha_item = str(items[0].get("fecha") or "")[:10]
+        fecha_dato = _fecha_valida(fecha_item)
         edad_precio = None
-        if fecha_item:
-            edad_precio = (hoy - date.fromisoformat(fecha_item)).days
+        if fecha_dato:
+            edad_precio = (hoy - fecha_dato).days
             edades.append(edad_precio)
+        else:
+            fecha_item = ""
         alimentos.append({
             "id": entrada["id"],
             "nombre": entrada["nombre"],
             "grupo": entrada["grupo"],
-            "precio_por_gramo": round(float(precio_min) / 1000.0, 5),
+            "precio_por_gramo": round(precio_min / 1000.0, 5),
+            "unidad_precio": "kg",
             "desperdicio": float(entrada.get("desperdicio") or 0.0),
             "m_gramos": float(entrada.get("porcion_minima_g") or 50.0),
             "M_gramos": float(entrada.get("porcion_maxima_g") or 3500.0),
@@ -292,6 +305,7 @@ def leer_historia(dynamodb, tabla_nombre: str, alimento: str, dias: int,
                 "precio_min": _decimal(item.get("precio_min")),
                 "precio_max": _decimal(item.get("precio_max")),
                 "precio_mediana": _decimal(item.get("precio_mediana")),
+                "unidad": item.get("unidad") or "kg",
                 "fuente": item.get("fuente", ""),
             })
         clave = respuesta.get("LastEvaluatedKey")
@@ -331,7 +345,8 @@ def listar_precios(dynamodb, tabla_nombre: str) -> dict:
         item = _ultimo_item(tabla, f"PRICE#{alimento}")
         if not item:
             continue
-        fecha = (item.get("fecha") or "")[:10]
+        fecha_cruda = str(item.get("fecha") or "")[:10]
+        fecha = fecha_cruda if _fecha_valida(fecha_cruda) else ""
         cambio_7d = _decimal(item.get("cambio_7d"))
         precios.append({
             "alimento": alimento,
@@ -339,6 +354,7 @@ def listar_precios(dynamodb, tabla_nombre: str) -> dict:
             "precio_min": _decimal(item.get("precio_min")),
             "precio_max": _decimal(item.get("precio_max")),
             "precio_mediana": _decimal(item.get("precio_mediana")),
+            "unidad": item.get("unidad") or "kg",
             "cambio_7d": cambio_7d,
             "alerta_salto": (
                 cambio_7d is not None and abs(cambio_7d) >= umbral_salto),
@@ -358,11 +374,12 @@ def listar_precios(dynamodb, tabla_nombre: str) -> dict:
     for fuente in ([f"vtex-{t}" for t in tiendas]
                    + [f"sisap-{m}" for m in mercados]):
         item = _ultimo_item(tabla, f"META#freshness#{fuente}")
-        fecha = ((item or {}).get("fecha") or "")[:10]
-        if fecha:
+        fecha_cruda = str((item or {}).get("fecha") or "")[:10]
+        fecha_dato = _fecha_valida(fecha_cruda)
+        if fecha_dato:
             por_fuente[fuente] = {
-                "fecha": fecha,
-                "edad_dias": (hoy_utc() - date.fromisoformat(fecha)).days,
+                "fecha": fecha_cruda,
+                "edad_dias": (hoy_utc() - fecha_dato).days,
             }
     return {
         "version_datos": version_datos,
@@ -372,8 +389,21 @@ def listar_precios(dynamodb, tabla_nombre: str) -> dict:
     }
 
 
+def _fecha_valida(valor) -> date | None:
+    try:
+        return date.fromisoformat(str(valor)[:10])
+    except (TypeError, ValueError):
+        return None
+
+
 def _decimal(valor) -> float | None:
-    return float(valor) if valor not in (None, "") else None
+    if valor in (None, "") or isinstance(valor, bool):
+        return None
+    try:
+        numero = float(valor)
+    except (TypeError, ValueError):
+        return None
+    return numero if math.isfinite(numero) else None
 
 
 def canasta_sin_ranuras(sin_candidatos: list, revision: dict,

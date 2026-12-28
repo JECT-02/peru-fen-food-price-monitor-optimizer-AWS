@@ -35,12 +35,25 @@ def en_clase(producto: dict, canonico: str) -> bool:
     clases = PRODUCTO_CLASE.get(canonico)
     if not clases:
         return True
-    categorias = normalizar(" ".join(producto.get("categories") or []))
-    return any(
-        palabra in categorias
+    categorias_raw = producto.get("categories") or []
+    if not categorias_raw:
+        return True
+    categorias = normalizar(" ".join(categorias_raw))
+    esperadas = [
+        palabra
         for clase in clases
         for palabra in CLASE_CATEGORIAS.get(clase, [])
-    )
+    ]
+    if any(palabra in categorias for palabra in esperadas):
+        return True
+    conocidas = {
+        palabra
+        for palabras in CLASE_CATEGORIAS.values()
+        for palabra in palabras
+    }
+    if any(palabra in categorias for palabra in conocidas):
+        return False
+    return True
 
 
 def normalizar_vtex(entrada: dict, tienda: str,
@@ -134,12 +147,78 @@ def marcar_atipicos(df: pl.DataFrame, columna: str, factor_iqr: float,
     ).drop("piso", "techo", "muestras")
 
 
+def _precio_normalizado(df: pl.DataFrame) -> pl.DataFrame:
+    return df.with_columns(
+        pl.coalesce(pl.col("precio_por_kg"), pl.col("precio_por_l"))
+        .alias("precio_normalizado"),
+        pl.when(pl.col("precio_por_kg").is_not_null())
+        .then(pl.lit("kg"))
+        .otherwise(pl.lit("L"))
+        .alias("unidad_precio"),
+    )
+
+
 def validar(registros: list, factor_iqr: float = FACTOR_IQR,
             min_muestras: int = MIN_MUESTRAS_ATIPICO,
             historial: list | None = None) -> tuple:
-    return validar_con_columna(registros, "precio_actual",
-                               "producto_encontrado", factor_iqr,
-                               min_muestras, historial)
+    if not registros:
+        return pl.DataFrame(), pl.DataFrame()
+    df = pl.DataFrame(registros)
+    comparable = pl.any_horizontal(
+        pl.col("precio_por_kg").is_not_null(),
+        pl.col("precio_por_l").is_not_null(),
+    )
+    validos = df.filter(
+        pl.col("precio_actual").is_not_null()
+        & (pl.col("precio_actual") > 0)
+        & pl.col("producto_encontrado").str.strip_chars().str.len_chars().gt(0)
+        & comparable
+    )
+    cuarentena = df.filter(
+        pl.col("precio_actual").is_null()
+        | (pl.col("precio_actual") <= 0)
+        | pl.col("producto_encontrado").str.strip_chars().str.len_chars().eq(0)
+        | ~comparable
+    )
+    if validos.height:
+        grupo_base = ("canonical_food_id"
+                      if "canonical_food_id" in validos.columns
+                      else "producto_encontrado")
+        normalizado = _precio_normalizado(validos).with_columns(
+            (pl.col(grupo_base).cast(pl.String) + pl.lit("|")
+             + pl.col("unidad_precio")).alias("grupo_precio")
+        )
+        contexto = None
+        if historial:
+            hist = pl.DataFrame(historial)
+            if {"canonical_food_id", "precio_por_kg",
+                    "precio_por_l"} <= set(hist.columns):
+                hist_norm = _precio_normalizado(hist).filter(
+                    pl.col("precio_normalizado").is_not_null()
+                ).with_columns(
+                    (pl.col("canonical_food_id").cast(pl.String)
+                     + pl.lit("|") + pl.col("unidad_precio")).alias(
+                         "grupo_precio")
+                )
+                contexto = hist_norm.select(
+                    "grupo_precio", "precio_normalizado")
+        marcado = marcar_atipicos(
+            normalizado, "precio_normalizado", factor_iqr, min_muestras,
+            "grupo_precio", contexto)
+        auxiliares = ("precio_normalizado", "unidad_precio", "grupo_precio")
+        atipicos = marcado.filter(pl.col("atipico")).drop(
+            "atipico", *auxiliares)
+        validos = marcado.filter(~pl.col("atipico")).drop(
+            "atipico", *auxiliares)
+        if atipicos.height:
+            cuarentena = pl.concat([cuarentena, atipicos])
+    return validos, cuarentena
+
+
+def validar_con_columna(registros: list, columna: str, producto: str,
+                        factor_iqr: float, min_muestras: int,
+                        historial: list | None = None) -> tuple:
+    return validar(registros, factor_iqr, min_muestras, historial)
 
 
 def validar_mayorista(registros: list, factor_iqr: float = FACTOR_IQR,

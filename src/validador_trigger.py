@@ -1,3 +1,5 @@
+import math
+
 from src.requerimientos import (
     KCAL_POR_GRASA,
     cargar_configuracion,
@@ -136,11 +138,11 @@ def validar_metas(cuerpo: dict, objetivo: str, persona: dict,
         operador = bruta.get("operador")
         valor = bruta.get("valor")
         base = bruta.get("base", "absoluto")
-        if nutriente not in META_NUTRIENTES:
+        if not isinstance(nutriente, str) or nutriente not in META_NUTRIENTES:
             return f"meta sobre nutriente fuera de lista: {nutriente}"
-        if operador not in OPERADORES:
+        if not isinstance(operador, str) or operador not in OPERADORES:
             return "operador fuera de la lista permitida"
-        if base not in BASES:
+        if not isinstance(base, str) or base not in BASES:
             return "base fuera de la lista permitida"
         if base == "g_por_kg_peso" and nutriente != "proteina":
             return "base g_por_kg_peso solo aplica a proteina"
@@ -150,6 +152,8 @@ def validar_metas(cuerpo: dict, objetivo: str, persona: dict,
             valor = float(valor)
         except (TypeError, ValueError):
             return "valor de meta no numerico"
+        if not math.isfinite(valor):
+            return "valor de meta fuera de rango"
         if valor <= 0:
             return "valor de meta debe ser positivo"
         if nutriente_objetivo and nutriente != nutriente_objetivo:
@@ -190,7 +194,7 @@ def validar(cuerpo: dict) -> dict:
     if objetivo_bruto is not None and not isinstance(objetivo_bruto, dict):
         return rechazo("invalido", "objetivo invalido")
     objetivo = (objetivo_bruto or {}).get("tipo", "min_costo")
-    if objetivo not in OBJETIVOS:
+    if not isinstance(objetivo, str) or objetivo not in OBJETIVOS:
         return rechazo("invalido", "objetivo fuera de la lista blanca")
 
     persona_normalizada = {
@@ -219,6 +223,8 @@ def validar(cuerpo: dict) -> dict:
             presupuesto = float(presupuesto)
         except (TypeError, ValueError):
             return rechazo("invalido", "presupuesto no numerico")
+        if not math.isfinite(presupuesto):
+            return rechazo("invalido", "presupuesto fuera de rango")
         if presupuesto < 0:
             return rechazo("invalido", "presupuesto negativo")
     if objetivo in OBJETIVOS_MAX and (presupuesto is None
@@ -231,7 +237,7 @@ def validar(cuerpo: dict) -> dict:
         return rechazo("invalido", "dias no numericos")
     try:
         dias = int(dias)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return rechazo("invalido", "dias no numericos")
     if dias < DIAS_RANGO[0] or dias > DIAS_RANGO[1]:
         return rechazo("invalido", "dias fuera del rango permitido")

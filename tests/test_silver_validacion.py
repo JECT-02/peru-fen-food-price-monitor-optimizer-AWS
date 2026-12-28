@@ -65,6 +65,18 @@ class PruebasValidacionSilver(unittest.TestCase):
         self.assertEqual(validos.height, 5)
         self.assertEqual(cuarentena.height, 1)
 
+    def test_outlier_usa_precio_normalizado_no_precio_paquete(self):
+        precios_paquete = [4.5, 4.6, 4.7, 4.8, 4.9, 45.0]
+        precios_kg = [4.5, 4.6, 4.7, 4.8, 4.9, 4.5]
+        registros = []
+        for paquete, kg in zip(precios_paquete, precios_kg):
+            registro_actual = registro("Arroz", paquete)
+            registro_actual["precio_por_kg"] = kg
+            registros.append(registro_actual)
+        validos, cuarentena = validar(registros)
+        self.assertEqual(validos.height, 6)
+        self.assertEqual(cuarentena.height, 0)
+
     def test_registros_vacios(self):
         validos, cuarentena = validar([])
         self.assertEqual(validos.height, 0)
