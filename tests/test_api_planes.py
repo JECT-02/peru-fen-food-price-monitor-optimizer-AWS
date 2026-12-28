@@ -312,9 +312,11 @@ class PruebasApiPlanes(unittest.TestCase):
         casos = [
             ({}, "alimento requerido"),
             ({"alimento": "  "}, "alimento requerido"),
-            ({"alimento": "Arroz", "dias": "abc"}, "dias no numerico"),
-            ({"alimento": "Arroz", "dias": "0"}, "dias fuera del rango"),
-            ({"alimento": "Arroz", "dias": "366"},
+            ({"alimento": "Arroz grano blanco", "dias": "abc"},
+             "dias no numerico"),
+            ({"alimento": "Arroz grano blanco", "dias": "0"},
+             "dias fuera del rango"),
+            ({"alimento": "Arroz grano blanco", "dias": "366"},
              "dias fuera del rango"),
         ]
         for parametros, mensaje in casos:
@@ -329,13 +331,14 @@ class PruebasApiPlanes(unittest.TestCase):
                    return_value={"DYNAMODB_TABLE": "tabla"}), \
              patch("src.api_planes.boto3.resource") as recurso, \
              patch("src.api_planes.leer_historia",
-                   return_value={"alimento": "Arroz", "dias": 7,
+                   return_value={"alimento": "Arroz grano blanco", "dias": 7,
                                  "puntos": []}) as leer:
             respuesta = historia(
-                {"queryStringParameters": {"alimento": "Arroz"}}, None)
+                {"queryStringParameters": {
+                    "alimento": "Arroz grano blanco"}}, None)
         self.assertEqual(respuesta["statusCode"], 200)
         leer.assert_called_once_with(
-            recurso.return_value, "tabla", "Arroz", 7)
+            recurso.return_value, "tabla", "Arroz grano blanco", 7)
 
     def test_plan_solo_revision_valida_sin_consumir_cupo_ni_resolver(self):
         cuerpo = {
@@ -374,7 +377,8 @@ class PruebasApiPlanes(unittest.TestCase):
                     json.loads(respuesta["body"])["estado"], "invalido")
 
     def test_historia_rechaza_alimento_invalido_o_largo(self):
-        for alimento in ("producto inexistente", "x" * 300, "A"):
+        for alimento in ("producto inexistente", "x" * 300, "A", "arr",
+                         "Arroz"):
             with self.subTest(alimento=alimento[:20]):
                 respuesta = api.historia(
                     {"queryStringParameters": {"alimento": alimento}}, None)
@@ -520,15 +524,17 @@ class PruebasPlanCompleto(unittest.TestCase):
         from src.requerimientos import cargar_configuracion
         base = {"edad": 30, "sexo": "varon", "estatura_cm": 170.0,
                 "actividad": "moderado"}
+        from src.cache_planes import bucket_requerimiento
         claves = []
         for peso in (70.0, 70.1):
             persona = {**base, "peso_kg": peso}
             revision = validar({"persona": persona,
                                 "objetivo": {"tipo": "min_costo"}})
             req = requerimientos_semanales(revision["requerimientos"], 7)
+            req_dia = {n: bucket_requerimiento(v / 7)
+                       for n, v in req.items()}
             pisos, techos = derivar_pisos_y_techos(
-                revision["requerimientos"], cargar_configuracion(), 7,
-                peso_kg=peso)
+                req_dia, cargar_configuracion(), 7)
             claves.append(clave_plan(
                 req, "min_costo", {}, None, (), "2026-12-28", 7,
                 pisos_minimos=pisos, techos=techos))
@@ -1075,6 +1081,153 @@ class PruebasCuotaRenarracion(unittest.TestCase):
             respuesta = api.plan(evento, None)
         self.assertEqual(respuesta["statusCode"], 429)
         self.assertTrue(cuota.called)
+
+
+class PruebasConsistenciaCacheYSeguridad(unittest.TestCase):
+    def test_misma_clave_y_mismos_limites_en_bucket(self):
+        from src.validador_trigger import validar
+        from src.requerimientos import cargar_configuracion
+        from src.cache_planes import bucket_requerimiento
+
+        base = {"edad": 30, "sexo": "varon", "estatura_cm": 170.0,
+                "actividad": "moderado"}
+        resultados = []
+        for peso in (70.0, 70.1, 70.6):
+            revision = validar({"persona": {**base, "peso_kg": peso},
+                                "objetivo": {"tipo": "min_costo"}})
+            req_sem = requerimientos_semanales(
+                revision["requerimientos"], 7)
+            req_dia_bucket = {
+                n: bucket_requerimiento(v / 7)
+                for n, v in req_sem.items()}
+            req_bucket = {n: round(req_dia_bucket[n] * 7, 2)
+                          for n in req_sem}
+            pisos, techos = derivar_pisos_y_techos(
+                req_dia_bucket, cargar_configuracion(), 7)
+            clave = clave_plan(
+                req_sem, "min_costo", {}, None, (), "2026-12-28", 7,
+                pisos_minimos=pisos, techos=techos)
+            resultados.append((req_bucket, pisos, techos, clave))
+        for resultado in resultados[1:]:
+            self.assertEqual(resultado, resultados[0])
+        req_base = requerimientos_semanales(
+            validar({"persona": {**base, "peso_kg": 70.0},
+                     "objetivo": {"tipo": "min_costo"}})
+            ["requerimientos"], 7)
+        otra_clave = clave_plan(
+            req_base, "min_costo", {}, None, (), "2026-12-28", 7,
+            pisos_minimos={"kcal": 1.0}, techos={"proteina": 1.0})
+        self.assertNotEqual(otra_clave, resultados[0][3])
+
+    def test_leer_nutri_lote_trocea_y_reintenta_con_espera(self):
+        from src.api_planes import _leer_nutri_lote
+
+        alimentos = [{"nombre": f"Alimento {i}"} for i in range(150)]
+
+        class Cliente:
+            def __init__(self):
+                self.lotes = []
+                self.primero = True
+
+            def batch_get_item(self, RequestItems):
+                nombre = next(iter(RequestItems))
+                claves = RequestItems[nombre]["Keys"]
+                self.lotes.append(list(claves))
+                claves_altas = [
+                    {campo: valor.get("S") for campo, valor in k.items()}
+                    for k in claves]
+                if self.primero:
+                    self.primero = False
+                    return {
+                        "Responses": {nombre: [
+                            {"pk": k["pk"], "fecha": "actual",
+                             "composicion": {"kcal": 1.0}}
+                            for k in claves_altas[1:]]},
+                        "UnprocessedKeys": {nombre: {
+                            "Keys": claves[:1]}},
+                    }
+                return {"Responses": {nombre: [
+                    {"pk": k["pk"], "fecha": "actual",
+                     "composicion": {"kcal": 1.0}}
+                    for k in claves_altas]}}
+
+        class Tabla:
+            name = "tabla"
+
+            def __init__(self):
+                self.meta = type("Meta", (), {"client": Cliente()})()
+
+        tabla = Tabla()
+        with mock.patch("src.api_planes.time.sleep") as dormir:
+            salida = _leer_nutri_lote(tabla, alimentos)
+        self.assertEqual(len(salida), 150)
+        self.assertTrue(dormir.called)
+        self.assertTrue(all(len(lote) <= 100 for lote in tabla.meta.client.lotes))
+        pks = {k["pk"].get("S") if isinstance(k["pk"], dict) else k["pk"]
+               for lote in tabla.meta.client.lotes for k in lote}
+        self.assertEqual(len(pks), 150)
+
+    def test_precios_usan_batch_y_no_consultan_por_alimento(self):
+        from src.api_planes import listar_precios
+
+        base = api.cargar_catalogo_alimentos()
+        nombre = base[0]["nombre"]
+        item_precio = {
+            "pk": f"PRICE#{nombre}", "fecha": "actual",
+            "fecha_precio": "2026-12-25", "precio_min": "4.20",
+            "precio_max": "4.90", "precio_mediana": "4.50",
+            "fuente": "plazavea", "unidad": "kg",
+        }
+
+        class Cliente:
+            def __init__(self):
+                self.lotes = []
+
+            def batch_get_item(self, RequestItems):
+                nombre_tabla = next(iter(RequestItems))
+                claves = RequestItems[nombre_tabla]["Keys"]
+                self.lotes.append(list(claves))
+                return {"Responses": {nombre_tabla: [
+                    item_precio for clave in claves
+                    if clave["pk"].get("S") == item_precio["pk"]]}}
+
+        class Tabla:
+            name = "tabla"
+
+            def __init__(self):
+                self.meta = type("Meta", (), {"client": Cliente()})()
+
+            def query(self, **kwargs):
+                pk = kwargs["ExpressionAttributeValues"][":pk"]
+                if pk.startswith("PRICE#"):
+                    raise AssertionError("no debe consultar PRICE#")
+                return {"Items": []}
+
+        class Dynamo:
+            def __init__(self, tabla):
+                self.tabla = tabla
+
+            def Table(self, nombre_tabla):
+                return self.tabla
+
+        tabla = Tabla()
+        datos = listar_precios(Dynamo(tabla), "tabla")
+        self.assertEqual(datos["version_datos"], "2026-12-25")
+        self.assertTrue(any(p["alimento"] == nombre for p in datos["precios"]))
+        lotes_precio = [lote for lote in tabla.meta.client.lotes
+                        if lote and lote[0]["pk"].get("S", "").startswith(
+                            "PRICE#")]
+        self.assertEqual(len(lotes_precio), 1)
+        self.assertEqual(len(lotes_precio[0]), len(base))
+        self.assertTrue(all(len(lote) <= 100
+                            for lote in tabla.meta.client.lotes))
+        tabla2 = Tabla()
+        alimentos, _, _ = construir_alimentos(
+            None, None, base, tabla=tabla2)
+        self.assertEqual(len(alimentos), 1)
+        self.assertTrue(all(not (
+            lote and lote[0]["pk"].get("S", "").startswith("PRICE#")
+            and len(lote) > 100) for lote in tabla2.meta.client.lotes))
 
 
 if __name__ == "__main__":

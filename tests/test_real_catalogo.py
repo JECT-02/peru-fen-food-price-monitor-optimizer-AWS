@@ -93,7 +93,11 @@ class PruebasCatalogoReal(unittest.TestCase):
 
     def test_bandas_seguras_y_ranuras_son_factibles_para_menores(self):
         from src.api_planes import derivar_pisos_y_techos
-        from src.cache_planes import FACTOR_BUCKET, banda_segura, bucket
+        from src.cache_planes import (
+            banda_segura,
+            bucket_requerimiento,
+            paso_requerimiento,
+        )
         from src.requerimientos import cargar_configuracion
         from src.solver import cargar_ranuras, ranuras_del_catalogo
         from pathlib import Path
@@ -113,14 +117,19 @@ class PruebasCatalogoReal(unittest.TestCase):
                 with self.subTest(edad=persona["edad"], dias=dias):
                     semanales = {n: round(v * dias, 2)
                                  for n, v in diarios.items()}
-                    req_bucket = {
-                        n: round(bucket(v / dias, FACTOR_BUCKET) * dias, 2)
+                    req_dia_bucket = {
+                        n: bucket_requerimiento(v / dias)
                         for n, v in semanales.items()}
-                    bandas = {n: banda_segura(v, FACTOR_BUCKET)
-                              for n, v in req_bucket.items()}
+                    req_bucket = {
+                        n: round(req_dia_bucket[n] * dias, 2)
+                        for n in semanales}
+                    bandas = {
+                        n: banda_segura(
+                            req_bucket[n],
+                            paso=paso_requerimiento(v / dias) * dias)
+                        for n, v in semanales.items()}
                     pisos, techos = derivar_pisos_y_techos(
-                        diarios, cargar_configuracion(), dias,
-                        peso_kg=persona["peso_kg"])
+                        req_dia_bucket, cargar_configuracion(), dias)
                     ranuras, _ = ranuras_del_catalogo(
                         ranuras_base, self.alimentos)
                     solucion = resolver(
@@ -132,6 +141,71 @@ class PruebasCatalogoReal(unittest.TestCase):
                         techos=techos, bandas_seguras=bandas,
                         escala_hogar=dias / 7, ranuras=ranuras)
                     self.assertEqual(solucion["estado"], "optimo")
+                    for nutriente, valor in solucion["nutrientes"].items():
+                        requerido = diarios[nutriente] * dias
+                        self.assertGreaterEqual(
+                            valor, 0.9 * requerido - 0.02, nutriente)
+                        self.assertLessEqual(
+                            valor, 1.1 * requerido + 0.02, nutriente)
+
+    def test_bandas_seguras_no_se_descartan_por_infactibilidad(self):
+        persona = {"edad": 4, "sexo": "varon", "peso_kg": 16.0,
+                   "estatura_cm": 103.0, "actividad": "ligero"}
+        diarios = requerimientos_persona(persona)
+        semanales = {n: round(v * 7, 2) for n, v in diarios.items()}
+        base = resolver(
+            self.alimentos, semanales, "balanceado", margen_abarrote=10.0,
+            grupos_proteina=GRUPOS_PROTEINA, grupos_verdura=GRUPOS_VERDURA)
+        self.assertEqual(base["estado"], "optimo")
+        infactible = resolver(
+            self.alimentos, semanales, "balanceado", margen_abarrote=10.0,
+            grupos_proteina=GRUPOS_PROTEINA, grupos_verdura=GRUPOS_VERDURA,
+            bandas_seguras={"proteina": (100000.0, 100000.0)})
+        self.assertEqual(infactible["estado"], "infactible")
+
+    def test_mujer_baja_en_energia_conserva_ranuras(self):
+        from src.api_planes import derivar_pisos_y_techos
+        from src.cache_planes import (
+            banda_segura,
+            bucket_requerimiento,
+            paso_requerimiento,
+        )
+        from src.requerimientos import cargar_configuracion
+        from src.solver import cargar_ranuras, ranuras_del_catalogo
+
+        persona = {"edad": 30, "sexo": "mujer", "peso_kg": 55.0,
+                   "estatura_cm": 155.0, "actividad": "sedentario"}
+        diarios = requerimientos_persona(persona)
+        semanales = {n: round(v * 7, 2) for n, v in diarios.items()}
+        req_dia_bucket = {
+            n: bucket_requerimiento(v / 7) for n, v in semanales.items()}
+        req_bucket = {n: round(req_dia_bucket[n] * 7, 2)
+                      for n in semanales}
+        bandas = {
+            n: banda_segura(req_bucket[n],
+                            paso=paso_requerimiento(v / 7) * 7)
+            for n, v in semanales.items()}
+        config = cargar_configuracion()
+        pisos, techos = derivar_pisos_y_techos(req_dia_bucket, config, 7)
+        ranuras, _ = ranuras_del_catalogo(
+            cargar_ranuras(RAIZ / "data" / "grupos_intercambio.json"),
+            self.alimentos)
+        solucion = resolver(
+            self.alimentos, req_bucket, "balanceado",
+            margen_abarrote=10.0, grupos_proteina=GRUPOS_PROTEINA,
+            grupos_verdura=GRUPOS_VERDURA, objetivo="min_costo",
+            pisos_minimos=pisos, techos=techos, bandas_seguras=bandas,
+            ranuras=ranuras)
+        self.assertEqual(solucion["estado"], "optimo")
+        referencia = config["kcal_referencia_ranuras"] * 7.0
+        factor = min(1.0, req_bucket["kcal"] / referencia)
+        self.assertLess(factor, 1.0)
+        for ranura in ranuras:
+            suma = sum(a["gramos"] for a in solucion["alimentos"]
+                       if a["id"] in ranura["ids"])
+            self.assertGreaterEqual(
+                suma, ranura["min_g_semana"] * factor - 0.2,
+                ranura["ranura"])
 
     def test_max_proteina_supera_min_costo_con_datos_reales(self):
         minimo = resolver(

@@ -10,6 +10,7 @@ from pathlib import Path
 
 import boto3
 from boto3.dynamodb.conditions import Key
+from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
 
 from src.cache_planes import (
     FACTOR_BUCKET,
@@ -17,6 +18,8 @@ from src.cache_planes import (
     bucket,
     bucket_meta_segura,
     bucket_presupuesto,
+    bucket_requerimiento,
+    paso_requerimiento,
     clave_plan,
     expandir_alergia,
     grupos_alergia,
@@ -59,6 +62,9 @@ from src.validador_trigger import validar
 INTENTOS_BEDROCK = 2
 DIAS_HISTORIA_DEFAULT = 7
 DIAS_HISTORIA_MAX = 365
+TAMANO_LOTE_DYNAMO = 100
+REINTENTOS_LOTE_DYNAMO = 5
+ESPERA_REINTENTO_BASE = 0.05
 INSTRUCCIONES_MENU = (
     "Solo puedes usar los ingredientes y gramos de la canasta. "
     "No inventes cantidades, costos ni valores nutricionales. "
@@ -115,6 +121,49 @@ def derivar_pisos_y_techos(requerimientos_dia: dict, config: dict,
     return pisos, techos
 
 
+def _deserializar_item(item: dict) -> dict:
+    if not isinstance(item, dict):
+        return {}
+    if not isinstance(item.get("pk"), dict):
+        return item
+    deserializador = TypeDeserializer()
+    return {k: deserializador.deserialize(v) for k, v in item.items()}
+
+
+def _serializar_clave(clave: dict) -> dict:
+    serializador = TypeSerializer()
+    return {k: serializador.serialize(v) for k, v in clave.items()}
+
+
+def _batch_get_items(tabla, claves: list):
+    cliente = getattr(getattr(tabla, "meta", None), "client", None)
+    nombre = getattr(tabla, "name", None)
+    if cliente is None or not nombre:
+        return None
+    salida = {}
+    for inicio in range(0, len(claves), TAMANO_LOTE_DYNAMO):
+        pendientes = claves[inicio:inicio + TAMANO_LOTE_DYNAMO]
+        intento = 0
+        while pendientes and intento < REINTENTOS_LOTE_DYNAMO:
+            respuesta = cliente.batch_get_item(RequestItems={
+                nombre: {"Keys": [_serializar_clave(c) for c in pendientes]}})
+            for item in respuesta.get("Responses", {}).get(nombre, []):
+                alto = _deserializar_item(item)
+                if alto.get("pk"):
+                    salida[alto["pk"]] = alto
+            pendientes = [
+                _deserializar_item(clave)
+                for clave in (respuesta.get("UnprocessedKeys", {})
+                              .get(nombre, {}).get("Keys", []))
+            ]
+            if pendientes and intento + 1 < REINTENTOS_LOTE_DYNAMO:
+                time.sleep(ESPERA_REINTENTO_BASE * (2 ** intento))
+            intento += 1
+        if pendientes:
+            raise RuntimeError("lote_dynamodb_incompleto")
+    return salida
+
+
 def _ultimos_items(tabla, claves: list) -> list:
     if not claves:
         return []
@@ -125,6 +174,33 @@ def _ultimos_items(tabla, claves: list) -> list:
             lambda clave: _ultimo_item(tabla, clave), claves))
 
 
+def _leer_precios_lote(tabla, claves: list) -> list:
+    if not claves:
+        return []
+    try:
+        resultado = _batch_get_items(
+            tabla, [{"pk": clave, "fecha": "actual"} for clave in claves])
+    except Exception:
+        print(json.dumps({"evento": "precios_lote_incompleto",
+                          "claves": len(claves)}))
+        resultado = None
+    if resultado is None or not any(
+            resultado.get(clave) for clave in claves):
+        return _ultimos_items(tabla, claves)
+    return [resultado.get(clave) for clave in claves]
+
+
+def _fecha_precio_item(item) -> str:
+    if not isinstance(item, dict):
+        return ""
+    if item.get("fecha_precio"):
+        return str(item["fecha_precio"])[:10]
+    fecha = item.get("fecha")
+    if fecha and fecha != "actual":
+        return str(fecha)[:10]
+    return ""
+
+
 def construir_alimentos(dynamodb, tabla_nombre, catalogo: list, tabla=None) -> tuple:
     if tabla is None:
         tabla = dynamodb.Table(tabla_nombre)
@@ -133,7 +209,7 @@ def construir_alimentos(dynamodb, tabla_nombre, catalogo: list, tabla=None) -> t
     edades = []
     hoy = hoy_utc()
     claves = [f"PRICE#{entrada['nombre']}" for entrada in catalogo]
-    items_por_clave = dict(zip(claves, _ultimos_items(tabla, claves)))
+    items_por_clave = dict(zip(claves, _leer_precios_lote(tabla, claves)))
     for entrada in catalogo:
         item = items_por_clave.get(f"PRICE#{entrada['nombre']}")
         if not item:
@@ -156,7 +232,7 @@ def construir_alimentos(dynamodb, tabla_nombre, catalogo: list, tabla=None) -> t
                          "hierro", "calcio", "vitamina_a", "vitamina_c")):
             excluidos.append((entrada["nombre"], "composicion incompleta"))
             continue
-        fecha_item = str(item.get("fecha") or "")[:10]
+        fecha_item = _fecha_precio_item(item)
         fecha_dato = _fecha_valida(fecha_item)
         edad_precio = None
         if fecha_dato:
@@ -358,9 +434,7 @@ def historia(evento, contexto) -> dict:
             {"error": "alimento requerido"})}
     nombres = {a["nombre"] for a in cargar_catalogo_alimentos()}
     if (len(alimento.encode("utf-8")) > 200
-            or (alimento not in nombres
-                and not any(n.startswith(alimento) for n in nombres
-                            if len(alimento) >= 3))):
+            or alimento not in nombres):
         return {"statusCode": 400, "body": json.dumps(
             {"error": "alimento invalido"})}
     try:
@@ -423,28 +497,11 @@ def _leer_nutri_lote(tabla, alimentos: list) -> dict:
         for entrada in alimentos
     ]
     try:
-        cliente = getattr(getattr(tabla, "meta", None), "client", None)
-        nombre = getattr(tabla, "name", None)
-        if cliente is None or not nombre:
-            return {}
-        salida = {}
-        pendientes = claves
-        for _ in range(5):
-            if not pendientes:
-                break
-            respuesta = cliente.batch_get_item(
-                RequestItems={nombre: {"Keys": pendientes}})
-            for item in respuesta.get("Responses", {}).get(nombre, []):
-                if isinstance(item, dict):
-                    salida[item.get("pk")] = item
-            pendientes = (respuesta.get("UnprocessedKeys", {})
-                          .get(nombre, {}).get("Keys", []))
-        if pendientes:
-            print(json.dumps({"evento": "nutri_lote_incompleto",
-                              "pendientes": len(pendientes)}))
-            return {}
-        return salida
+        salida = _batch_get_items(tabla, claves)
+        return salida if salida is not None else {}
     except Exception:
+        print(json.dumps({"evento": "nutri_lote_incompleto",
+                          "claves": len(claves)}))
         return {}
 
 
@@ -493,12 +550,12 @@ def listar_precios(dynamodb, tabla_nombre: str) -> dict:
     umbral_salto = float(config.get("UMBRAL_ALERTA_SALTO", 0.30))
     precios = []
     claves_precio = [f"PRICE#{e['nombre']}" for e in catalogo]
-    items_precio = _ultimos_items(tabla, claves_precio)
+    items_precio = _leer_precios_lote(tabla, claves_precio)
     for entrada, item in zip(catalogo, items_precio):
         alimento = entrada["nombre"]
         if not item:
             continue
-        fecha_cruda = str(item.get("fecha") or "")[:10]
+        fecha_cruda = _fecha_precio_item(item)
         fecha = fecha_cruda if _fecha_valida(fecha_cruda) else ""
         cambio_7d = _decimal(item.get("cambio_7d"))
         precios.append({
@@ -667,21 +724,27 @@ def plan(evento, contexto) -> dict:
     reintentar_narrativa = bool(cuerpo.get("reintentar_narrativa", False))
     nota_redaccion = validar_nota_redaccion(
         str(cuerpo.get("nota_redaccion") or ""))
-    requerimientos_bucket = {
-        n: round(bucket(v / dias, FACTOR_BUCKET) * dias, 2)
-        for n, v in requerimientos.items()
-    }
+    requerimientos_dia_bucket = {}
+    pasos_bucket = {}
+    requerimientos_bucket = {}
+    for n, v in requerimientos.items():
+        diario = v / dias
+        paso = paso_requerimiento(diario)
+        requerimientos_dia_bucket[n] = bucket_requerimiento(diario)
+        pasos_bucket[n] = paso * dias
+        requerimientos_bucket[n] = round(
+            requerimientos_dia_bucket[n] * dias, 2)
     bandas_seguras = {
-        n: banda_segura(v, FACTOR_BUCKET)
-        for n, v in requerimientos_bucket.items()
+        n: banda_segura(requerimientos_bucket[n], FACTOR_BUCKET,
+                        pasos_bucket[n])
+        for n in requerimientos_bucket
     }
     presupuesto_bucket = (bucket_presupuesto(presupuesto, FACTOR_BUCKET)
                           if presupuesto is not None else None)
     pisos, techos = derivar_pisos_y_techos(
-        revision["requerimientos"], config, dias,
-        peso_kg=revision["persona"]["peso_kg"])
+        requerimientos_dia_bucket, config, dias)
     metas_bucket = {
-        n: bucket_meta_segura(n, m, requerimientos, pisos, techos)
+        n: bucket_meta_segura(n, m, requerimientos_bucket, pisos, techos)
         for n, m in metas.items()
     }
     ranuras_catalogo = cargar_ranuras(
