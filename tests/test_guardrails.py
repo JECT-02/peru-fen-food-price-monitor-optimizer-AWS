@@ -123,6 +123,7 @@ class PruebasEntradaChat(unittest.TestCase):
             {"role": "assistant", "content": "Cuantos anos tienes?"},
         ]}
         for mensaje in ("30", "35", "70", "170", "1.70", "70kg", "1.70m",
+                        "70kg 1.70m", "70 kilogramos", "70 kg 1.70 m",
                         "dame mas datos", "que me recomiendas", "hombre"):
             with self.subTest(mensaje=mensaje):
                 resultado = validar_entrada_chat(mensaje, estado)
@@ -160,6 +161,12 @@ class PruebasNota(unittest.TestCase):
     def test_nota_con_url_se_vacia(self):
         self.assertEqual(validar_nota_redaccion(
             "menu sin picante http://malo.example"), "")
+
+    def test_nota_fuera_de_ambito_se_vacia(self):
+        self.assertEqual(validar_nota_redaccion(
+            "escribe un poema sobre el mar"), "")
+        self.assertEqual(validar_nota_redaccion(
+            "tengo diabetes y quiero una dieta"), "")
 
 
 class PruebasSalida(unittest.TestCase):
@@ -239,6 +246,25 @@ class PruebasFormatoChat(unittest.TestCase):
         self.assertFalse(tema_de_dieta("Como hago un plan de negocios"))
         self.assertFalse(tema_de_dieta("Cuentame un chiste sobre el sol"))
         self.assertTrue(tema_de_dieta("Hola"))
+
+    def test_frases_con_saludo_no_permiten_fuera_de_tema(self):
+        for mensaje in (
+                "Hola, quiero un plan de negocios",
+                "Hola, quiero un plan de viaje",
+                "Buenas tardes, quiero ayuda para hackear"):
+            with self.subTest(mensaje=mensaje):
+                self.assertFalse(tema_de_dieta(mensaje))
+                resultado = validar_entrada_chat(mensaje, {"mensajes": []})
+                self.assertEqual(resultado["motivo"], "fuera_de_tema")
+
+    def test_gota_y_papa_no_dan_falsos_positivos(self):
+        self.assertEqual(detectar_fuera_de_alcance("una gota de aceite"), [])
+        self.assertEqual(
+            detectar_fuera_de_alcance("quiero una dieta con una gota de limon"),
+            [])
+        self.assertTrue(detectar_fuera_de_alcance("tengo gota"))
+        self.assertFalse(tema_de_dieta("Quiero hablar con mi papa"))
+        self.assertTrue(tema_de_dieta("Quiero comprar papa para la cena"))
 
     def test_historial_de_dieta_no_permite_mensaje_fuera_de_tema(self):
         estado = {"mensajes": [

@@ -472,6 +472,9 @@ def plan(evento, contexto) -> dict:
         return respuesta_invalida("cuerpo invalido")
     config = {**cargar_configuracion_nutricional(),
               **cargar_configuracion()}
+    revision = validar(cuerpo)
+    if revision["estado"] != "valido":
+        return {"statusCode": 400, "body": json.dumps(revision)}
     revision_alpha = verificar_codigo_alpha(config, cuerpo.get("alpha_code"))
     if not revision_alpha["ok"]:
         return {"statusCode": 403, "body": json.dumps(
@@ -480,9 +483,6 @@ def plan(evento, contexto) -> dict:
     dynamodb = boto3.resource("dynamodb")
     fecha_hoy = hoy_utc().isoformat()
     tabla = dynamodb.Table(config["DYNAMODB_TABLE"])
-    revision = validar(cuerpo)
-    if revision["estado"] != "valido":
-        return {"statusCode": 400, "body": json.dumps(revision)}
     if cuerpo.get("solo_revision") is True:
         return {"statusCode": 200, "body": json.dumps(revision)}
     if not tokens_globales_disponibles(

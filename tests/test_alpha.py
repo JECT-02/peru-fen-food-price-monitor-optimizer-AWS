@@ -332,6 +332,21 @@ class PruebasAlpha(unittest.TestCase):
             extraer_uso_tokens({"usage": {"input_tokens": "N/A"}}),
             {"input_tokens": 0, "output_tokens": 0})
 
+    def test_alpha_no_oculta_entrada_invalida(self):
+        codigo = "ALPHA-UNO-2026"
+        entorno = {"DYNAMODB_TABLE": "t",
+                   "ALPHA_CODIGOS_HASH": hash_codigo_alpha(codigo)}
+        cuerpo = {"mensaje": "   ", "estado": {"mensajes": []}}
+        with mock.patch.dict("os.environ", entorno, clear=False):
+            respuesta = chat_handler({"body": json.dumps(cuerpo)}, None)
+        self.assertEqual(respuesta["statusCode"], 200)
+        self.assertTrue(json.loads(respuesta["body"])["rechazado"])
+        from src.api_planes import plan
+        with mock.patch.dict("os.environ", entorno, clear=False):
+            respuesta_plan = plan(
+                {"routeKey": "POST /planes", "body": json.dumps({})}, None)
+        self.assertEqual(respuesta_plan["statusCode"], 400)
+
     def test_handler_rechaza_codigo_alpha_ausente_o_invalido(self):
         codigo = "ALPHA-UNO-2026"
         entorno = {"DYNAMODB_TABLE": "t",

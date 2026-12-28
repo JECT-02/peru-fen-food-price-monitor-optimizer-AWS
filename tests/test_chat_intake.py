@@ -5,7 +5,9 @@ from unittest import mock
 
 from src.chat_intake import (
     INSTRUCCIONES,
+    RESPUESTA_SEGURA,
     bloque_contexto_plan,
+    estado_conservado,
     extraer_json,
     extraer_texto,
     handler,
@@ -316,6 +318,28 @@ class PruebasGuardrailChat(unittest.TestCase):
         self.assertIn("Necesito completar datos validos",
                       cuerpo["respuesta"])
         self.assertIsNone(cuerpo["trigger"])
+
+    def test_estado_malformado_no_rompe_el_rechazo(self):
+        for estado in ("abc", [1, 2], {"mensajes": None}):
+            with self.subTest(estado=estado):
+                cuerpo = {"mensaje": "quiero una dieta", "estado": estado}
+                with mock.patch("src.chat_intake.boto3.client") as cliente, \
+                     mock.patch("src.chat_intake.boto3.resource") as recurso:
+                    resultado = handler({"body": json.dumps(cuerpo)}, None)
+                self.assertEqual(resultado["statusCode"], 200)
+                self.assertTrue(json.loads(resultado["body"])["rechazado"])
+                cliente.assert_not_called()
+                recurso.assert_not_called()
+        self.assertEqual(estado_conservado(None), {"mensajes": []})
+        self.assertEqual(estado_conservado("abc"), {"mensajes": []})
+
+    def test_intervencion_bedrock_devuelve_respuesta_fija(self):
+        respuesta = invocar_chat(
+            {"amazon-bedrock-guardrailAction": "INTERVENED"})
+        cuerpo = json.loads(respuesta["body"])
+        self.assertEqual(respuesta["statusCode"], 200)
+        self.assertEqual(cuerpo["respuesta"], RESPUESTA_SEGURA)
+        self.assertNotIn("intenta de nuevo", cuerpo["respuesta"])
 
     def test_guardrail_intervenido_registra_evento(self):
         import io

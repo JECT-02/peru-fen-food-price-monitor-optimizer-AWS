@@ -32,6 +32,10 @@ MAX_MENSAJES_EN_ESTADO = 10
 MAX_TURNOS = MAX_MENSAJES_EN_ESTADO // 2
 MAX_CONTEXTO_PLAN = 16000
 MODELO_DEFAULT = "deepseek.v3.2"
+RESPUESTA_SEGURA = (
+    "Puedo ayudarte solo con tu plan de alimentacion. Cuentame tu edad, "
+    "peso, estatura, actividad, objetivo y presupuesto semanal."
+)
 
 INSTRUCCIONES = (
     "Eres el asistente de un planificador de canasta de alimentos para una "
@@ -152,7 +156,7 @@ def invocar_modelo(config: dict, mensajes: list,
         print(json.dumps({"evento": "guardrail_rechazo",
                           "motivo": "bedrock_intervencion",
                           "rol": "chat"}))
-        return (None, uso) if devolver_uso else None
+        return (None, uso, True) if devolver_uso else None
     texto = extraer_texto(crudo)
     return (texto, uso) if devolver_uso else texto
 
@@ -184,7 +188,9 @@ def delimitar_historial(historial: list) -> list:
 
 
 def estado_conservado(estado) -> dict:
-    mensajes = (estado or {}).get("mensajes", [])
+    if not isinstance(estado, dict):
+        return {"mensajes": []}
+    mensajes = estado.get("mensajes", [])
     if not isinstance(mensajes, list):
         mensajes = []
     limpios = [
@@ -214,11 +220,6 @@ def handler(evento, contexto) -> dict:
         return {"statusCode": 400, "body": json.dumps(
             {"estado": "invalido", "motivo": "cuerpo invalido"})}
     config = cargar_configuracion()
-    revision_alpha = verificar_codigo_alpha(config, cuerpo.get("alpha_code"))
-    if not revision_alpha["ok"]:
-        return {"statusCode": 403, "body": json.dumps(
-            {"error": revision_alpha["motivo"]})}
-    huella_alpha = revision_alpha["hash"]
     estado = cuerpo.get("estado") or {}
     revision_entrada = validar_entrada_chat(cuerpo.get("mensaje"), estado)
     if not revision_entrada["ok"]:
@@ -228,18 +229,22 @@ def handler(evento, contexto) -> dict:
             MENSAJE_FUERA_DE_ALCANCE
             if revision_entrada["motivo"] in ("fuera_de_tema",
                                               "fuera_de_alcance")
-            else "Puedo ayudarte solo con tu plan de alimentacion. "
-                 "Cuentame tu edad, peso, estatura, actividad, objetivo y "
-                 "presupuesto semanal.")
+            else RESPUESTA_SEGURA)
         conservado = estado_conservado(estado)
         return {"statusCode": 200, "body": json.dumps({
             "respuesta": respuesta_fija,
+            "rechazado": True,
             "trigger": None,
             "revision": None,
             "turnos": sum(1 for m in conservado["mensajes"]
                           if m["role"] == "user"),
             "estado": conservado,
         })}
+    revision_alpha = verificar_codigo_alpha(config, cuerpo.get("alpha_code"))
+    if not revision_alpha["ok"]:
+        return {"statusCode": 403, "body": json.dumps(
+            {"error": revision_alpha["motivo"]})}
+    huella_alpha = revision_alpha["hash"]
     historial = [m for m in estado.get("mensajes", [])
                  if isinstance(m, dict)
                  and m.get("role") in ("user", "assistant")
@@ -303,7 +308,10 @@ def handler(evento, contexto) -> dict:
         liberar_cuota_global(
             dynamodb, config["DYNAMODB_TABLE"], fecha_hoy)
         raise
-    if isinstance(resultado_modelo, tuple):
+    intervenido = False
+    if isinstance(resultado_modelo, tuple) and len(resultado_modelo) == 3:
+        texto, uso, intervenido = resultado_modelo
+    elif isinstance(resultado_modelo, tuple):
         texto, uso = resultado_modelo
     else:
         texto, uso = resultado_modelo, None
@@ -311,7 +319,10 @@ def handler(evento, contexto) -> dict:
         dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config, uso,
         huella_alpha)
     sobre = extraer_json(texto or "")
-    if isinstance(sobre, dict) and isinstance(sobre.get("mensaje"), str):
+    if intervenido:
+        respuesta = RESPUESTA_SEGURA
+        trigger = None
+    elif isinstance(sobre, dict) and isinstance(sobre.get("mensaje"), str):
         respuesta = sobre["mensaje"]
         trigger = (sobre.get("trigger")
                    if isinstance(sobre.get("trigger"), dict) else None)
