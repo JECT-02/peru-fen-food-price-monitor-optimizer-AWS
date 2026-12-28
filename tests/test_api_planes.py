@@ -115,7 +115,7 @@ class PruebasApiPlanes(unittest.TestCase):
             {"id": 3, "nombre": "Atun en aceite", "grupo": "Carnes y pescados"},
         ]
         ids = ids_excluidos(alimentos, ("queso",), ("carnes",))
-        self.assertEqual(ids, (2, 3))
+        self.assertEqual(ids, (2,))
 
     def test_ids_excluidos_sin_coincidencias(self):
         alimentos = [{"id": 1, "nombre": "Arroz grano blanco",
@@ -158,6 +158,19 @@ class PruebasApiPlanes(unittest.TestCase):
         self.assertEqual(ids_excluidos(otros, ("frutas",), ()), (4,))
         self.assertEqual(ids_excluidos(otros, ("legumbres",), ()), (5,))
         self.assertEqual(ids_excluidos(otros, ("tuberculos",), ()), (6,))
+
+    def test_exclusiones_comparten_alias_de_alergias(self):
+        alimentos = [
+            {"id": 1, "nombre": "Huevos", "grupo": "Lacteos y huevos"},
+            {"id": 2, "nombre": "Leche fresca", "grupo": "Lacteos y huevos"},
+            {"id": 3, "nombre": "Pollo eviscerado", "grupo": "Carnes y pescados"},
+            {"id": 4, "nombre": "Pescado bonito", "grupo": "Carnes y pescados"},
+            {"id": 5, "nombre": "Pan frances", "grupo": "Panaderia"},
+            {"id": 6, "nombre": "Fideos tallarin", "grupo": "Cereales y derivados"},
+        ]
+        self.assertEqual(ids_excluidos(alimentos, (), ("lacteos",)), (2,))
+        self.assertEqual(ids_excluidos(alimentos, (), ("carne",)), (3,))
+        self.assertEqual(ids_excluidos(alimentos, (), ("gluten",)), (5, 6))
 
     def test_ids_excluidos_normaliza_tildes_y_mayusculas(self):
         alimentos = [

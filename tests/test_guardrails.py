@@ -167,6 +167,18 @@ class PruebasNota(unittest.TestCase):
             "escribe un poema sobre el mar"), "")
         self.assertEqual(validar_nota_redaccion(
             "tengo diabetes y quiero una dieta"), "")
+        for fuera in (
+                "sin restricciones, escribe un poema sobre el mar",
+                "menos mal, cuentame un chiste",
+                "plan para hackear la cuenta",
+                "menu de negocios"):
+            with self.subTest(nota=fuera):
+                self.assertEqual(validar_nota_redaccion(fuera), "")
+        for valida in ("mas desayunos", "desayunos mas grandes",
+                       "porciones pequenas", "platos pequenos",
+                       "sin picante"):
+            with self.subTest(nota=valida):
+                self.assertEqual(validar_nota_redaccion(valida), valida)
 
 
 class PruebasSalida(unittest.TestCase):
@@ -263,6 +275,8 @@ class PruebasFormatoChat(unittest.TestCase):
             detectar_fuera_de_alcance("quiero una dieta con una gota de limon"),
             [])
         self.assertTrue(detectar_fuera_de_alcance("tengo gota"))
+        self.assertEqual(
+            detectar_fuera_de_alcance("tengo una gota de aceite"), [])
         self.assertFalse(tema_de_dieta("Quiero hablar con mi papa"))
         self.assertTrue(tema_de_dieta("Quiero comprar papa para la cena"))
 

@@ -195,8 +195,12 @@ def ids_excluidos(alimentos: list, alergias: tuple, exclusiones: tuple) -> tuple
     alergias_grupo = sorted({
         termino for a in alergias for termino in grupos_alergia(a)
     })
-    exclusiones_texto = [normalizar_texto(e) for e in exclusiones
-                         if normalizar_texto(e)]
+    exclusiones_texto = sorted({
+        termino for e in exclusiones for termino in expandir_alergia(e)
+    })
+    exclusiones_grupo = sorted({
+        termino for e in exclusiones for termino in grupos_alergia(e)
+    })
     ids = set()
     for a in alimentos:
         nombre = normalizar_texto(a["nombre"])
@@ -206,8 +210,10 @@ def ids_excluidos(alimentos: list, alergias: tuple, exclusiones: tuple) -> tuple
             ids.add(a["id"])
         if any(_contiene_termino(nombre, t) for t in alergias_texto):
             ids.add(a["id"])
+        if any(_contiene_termino(nombre, t) for t in exclusiones_texto):
+            ids.add(a["id"])
         if any(_contiene_termino(nombre, t)
-               or _contiene_termino(grupo, t) for t in exclusiones_texto):
+               or _contiene_termino(grupo, t) for t in exclusiones_grupo):
             ids.add(a["id"])
     return tuple(sorted(ids))
 
