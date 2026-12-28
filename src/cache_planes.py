@@ -17,6 +17,27 @@ def bucket(valor: float, factor: float) -> float:
     return round(round(valor / paso) * paso, 2)
 
 
+def bucket_presupuesto(valor: float, factor: float = FACTOR_BUCKET) -> float:
+    if not valor:
+        return 0.0
+    escala = 10 ** math.floor(math.log10(abs(valor)))
+    paso = max(1.0, escala * factor)
+    return round(math.floor(max(0.0, valor) / paso) * paso, 2)
+
+
+def banda_segura(valor_bucket: float,
+                 factor: float = FACTOR_BUCKET) -> tuple:
+    if not valor_bucket:
+        return 0.0, 0.0
+    escala = 10 ** math.floor(math.log10(abs(valor_bucket)))
+    paso = max(1.0, escala * factor)
+    mitad = paso / 2.0
+    return (
+        0.9 * (valor_bucket + mitad),
+        1.1 * (valor_bucket - mitad),
+    )
+
+
 def normalizar_alergia(texto: str) -> str:
     limpio = unicodedata.normalize("NFKD", texto or "")
     limpio = "".join(c for c in limpio if not unicodedata.combining(c))
@@ -162,11 +183,18 @@ def token_alergias(alergias: tuple) -> list:
         for a in alergias if bucket_alergia(a)})
 
 
+def token_exclusiones(exclusiones: tuple) -> list:
+    return sorted({
+        "e" + hashlib.sha256(normalizar_alergia(e).encode()).hexdigest()[:10]
+        for e in exclusiones if normalizar_alergia(e)})
+
+
 def clave_plan(requerimientos: dict, objetivo: str, metas: dict,
                presupuesto, alergias: tuple, version_precios: str,
                dias: int = 7, ranuras=None, margen_abarrote: float = 0.0,
                perfil: str = "balanceado", pisos_minimos=None,
-               techos=None, version_ingesta: str = "") -> str:
+               techos=None, version_ingesta: str = "",
+               exclusiones: tuple = ()) -> str:
     datos = {
         "requerimientos": {
             n: bucket(v, FACTOR_BUCKET) for n, v in requerimientos.items()
@@ -176,9 +204,10 @@ def clave_plan(requerimientos: dict, objetivo: str, metas: dict,
             n: [m[0], bucket(m[1], FACTOR_BUCKET)]
             for n, m in metas.items()
         },
-        "presupuesto": (bucket(float(presupuesto), FACTOR_BUCKET)
+        "presupuesto": (bucket_presupuesto(float(presupuesto))
                         if presupuesto is not None else None),
         "alergias": token_alergias(alergias),
+        "exclusiones": token_exclusiones(exclusiones),
         "dias": dias,
         "version_precios": version_precios,
         "version_ingesta": version_ingesta,

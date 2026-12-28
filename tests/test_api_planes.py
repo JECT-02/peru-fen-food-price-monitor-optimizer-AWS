@@ -1,4 +1,5 @@
 import json
+import math
 import unittest
 from datetime import date
 from unittest import mock
@@ -18,7 +19,13 @@ from src.api_planes import (
     presupuesto_del_horizonte,
     requerimientos_semanales,
 )
-from src.cache_planes import FACTOR_BUCKET, bucket, clave_plan
+from src.cache_planes import (
+    FACTOR_BUCKET,
+    banda_segura,
+    bucket,
+    bucket_presupuesto,
+    clave_plan,
+)
 
 CONFIG = {
     "carbohidrato_piso_g_dia": 130.0,
@@ -451,7 +458,64 @@ class PruebasPlanCompleto(unittest.TestCase):
         self.assertIn("expires_at", dynamo.tabla.items[0])
         llamada = resolver.call_args
         self.assertEqual(llamada.kwargs["presupuesto"],
-                         bucket(200.0, FACTOR_BUCKET))
+                         bucket_presupuesto(200.0, FACTOR_BUCKET))
+        self.assertLessEqual(llamada.kwargs["presupuesto"], 200.0)
+        self.assertIn("bandas_seguras", llamada.kwargs)
+
+    def test_bucket_presupuesto_nunca_excede_el_valor(self):
+        for valor in (150.0, 153.0, 200.0, 99.99):
+            with self.subTest(valor=valor):
+                self.assertLessEqual(
+                    bucket_presupuesto(valor, FACTOR_BUCKET), valor + 1e-9)
+
+    def test_banda_segura_cubre_todo_el_bucket(self):
+        for valor in (100.0, 1000.0, 1965.0, 5000.0):
+            bucket_valor = bucket(valor, FACTOR_BUCKET)
+            paso = max(1.0, 10 ** math.floor(math.log10(bucket_valor))
+                       * FACTOR_BUCKET)
+            minimo_bucket = bucket_valor - paso / 2.0
+            maximo_bucket = bucket_valor + paso / 2.0
+            piso, techo = banda_segura(bucket_valor, FACTOR_BUCKET)
+            self.assertGreaterEqual(piso, 0.9 * maximo_bucket - 1e-9)
+            self.assertLessEqual(techo, 1.1 * minimo_bucket + 1e-9)
+
+    def test_plan_alternativa_en_cache_miss_genera_menu_y_cache(self):
+        dynamo = DynamoFalsoPlan()
+        optimo = {
+            "estado": "optimo", "objetivo": "min_costo",
+            "costo_alimentos": 10.0, "costo_total": 12.0,
+            "alimentos": [ALIMENTO_PLAN], "nutrientes": {"kcal": 14000.0},
+            "margen_abarrote": 2.0,
+        }
+        alternativa = {
+            **optimo, "estado": "alternativa_1", "costo_total": 13.0,
+        }
+        evento = {"body": json.dumps({
+            **TRIGGER_PLAN, "narrar_alternativa": 1})}
+        with mock.patch("src.api_planes.cargar_configuracion",
+                        return_value=CONFIG_PLAN), \
+             mock.patch("src.api_planes.boto3.resource",
+                        return_value=dynamo), \
+             mock.patch("src.api_planes.contador_quota", return_value=True), \
+             mock.patch("src.api_planes.construir_alimentos",
+                        return_value=([ALIMENTO_PLAN], [], 0)), \
+             mock.patch("src.api_planes.cargar_ranuras", return_value={}), \
+             mock.patch("src.api_planes.ranuras_del_catalogo",
+                        return_value=({}, [])), \
+             mock.patch("src.api_planes.resolver_alternativas",
+                        return_value=[optimo, alternativa]), \
+             mock.patch("src.api_planes.recetario_ambiente", return_value=[]), \
+             mock.patch("src.api_planes.filtrar_por_ingredientes",
+                        return_value=[]), \
+             mock.patch("src.api_planes.redactar_menu",
+                        return_value={"dias": []}):
+            respuesta = api.plan(evento, None)
+        self.assertEqual(respuesta["statusCode"], 200)
+        cuerpo = json.loads(respuesta["body"])
+        self.assertEqual(cuerpo["estado"], "alternativa_1")
+        self.assertIn("menu", cuerpo)
+        self.assertIn("rango_costo", cuerpo)
+        self.assertEqual(len(dynamo.tabla.items), 1)
 
     def test_presupuesto_cero_no_se_confunde_con_sin_presupuesto(self):
         base = {"kcal": 17549.7, "proteina": 392.0}
@@ -687,6 +751,10 @@ class PruebasPlanCompleto(unittest.TestCase):
         self.assertNotEqual(
             clave_plan(base, alergias=(), margen_abarrote=0.0, **argumentos),
             clave_plan(base, alergias=(), margen_abarrote=10.0, **argumentos))
+        self.assertNotEqual(
+            clave_plan(base, alergias=("gluten",), **argumentos),
+            clave_plan(base, alergias=(), exclusiones=("gluten",),
+                       **argumentos))
 
 
 class PruebasBedrockGuardrail(unittest.TestCase):
@@ -748,14 +816,18 @@ class PruebasCacheDosPersonas(unittest.TestCase):
             grupos_proteina=GRUPOS_PROTEINA, grupos_verdura=GRUPOS_VERDURA,
             objetivo="min_costo")
         self.assertEqual(canasta["estado"], "optimo")
-        margen = 1.0 - FACTOR_BUCKET / 2.0
-        for nutriente, valor in canasta["nutrientes"].items():
+        bandas = {n: banda_segura(v, FACTOR_BUCKET)
+                  for n, v in bucket_a.items()}
+        canasta_segura = resolver(
+            ALIMENTOS, bucket_a, "balanceado", margen_abarrote=5.0,
+            grupos_proteina=GRUPOS_PROTEINA, grupos_verdura=GRUPOS_VERDURA,
+            objetivo="min_costo", bandas_seguras=bandas)
+        self.assertEqual(canasta_segura["estado"], "optimo")
+        for nutriente, valor in canasta_segura["nutrientes"].items():
             self.assertGreaterEqual(
-                valor, 0.9 * persona_b[nutriente] * margen - 2.0,
-                nutriente)
+                valor, 0.9 * persona_b[nutriente] - 2.0, nutriente)
             self.assertLessEqual(
-                valor, 1.1 * persona_a[nutriente] / margen + 2.0,
-                nutriente)
+                valor, 1.1 * persona_a[nutriente] + 2.0, nutriente)
 
 
 class PruebasCuotaRenarracion(unittest.TestCase):

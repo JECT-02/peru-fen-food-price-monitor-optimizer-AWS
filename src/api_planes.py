@@ -11,7 +11,9 @@ from boto3.dynamodb.conditions import Key
 
 from src.cache_planes import (
     FACTOR_BUCKET,
+    banda_segura,
     bucket,
+    bucket_presupuesto,
     clave_plan,
     expandir_alergia,
     grupos_alergia,
@@ -509,13 +511,15 @@ def plan(evento, contexto) -> dict:
     reintentar_narrativa = bool(cuerpo.get("reintentar_narrativa", False))
     nota_redaccion = validar_nota_redaccion(
         str(cuerpo.get("nota_redaccion") or ""))
-    alergias_total = (tuple(revision["alergias"])
-                      + tuple(revision["exclusiones"]))
     requerimientos_bucket = {n: bucket(v, FACTOR_BUCKET)
                              for n, v in requerimientos.items()}
+    bandas_seguras = {
+        n: banda_segura(v, FACTOR_BUCKET)
+        for n, v in requerimientos_bucket.items()
+    }
     metas_bucket = {n: (m[0], bucket(m[1], FACTOR_BUCKET))
                     for n, m in metas.items()}
-    presupuesto_bucket = (bucket(presupuesto, FACTOR_BUCKET)
+    presupuesto_bucket = (bucket_presupuesto(presupuesto, FACTOR_BUCKET)
                           if presupuesto is not None else None)
     requerimientos_dia_bucket = {
         n: bucket(v, FACTOR_BUCKET)
@@ -535,10 +539,11 @@ def plan(evento, contexto) -> dict:
                        else "sin_ingesta")
     clave = clave_plan(
         requerimientos, revision["objetivo"], metas, presupuesto,
-        alergias_total, version_precios, dias,
+        tuple(revision["alergias"]), version_precios, dias,
         ranuras=ranuras_catalogo, margen_abarrote=margen_abarrote,
         perfil="balanceado", pisos_minimos=pisos, techos=techos,
-        version_ingesta=version_ingesta)
+        version_ingesta=version_ingesta,
+        exclusiones=tuple(revision["exclusiones"]))
     cacheada = tabla.get_item(Key={"pk": f"CACHE#{clave}",
                                    "fecha": "actual"}).get("Item")
     ahora = int(time.time())
@@ -591,6 +596,7 @@ def plan(evento, contexto) -> dict:
         ranuras=ranuras,
         K=int(config.get("MGA_K", MGA_K_DEFAULT)),
         delta=float(config.get("MGA_DELTA", MGA_DELTA_DEFAULT)),
+        bandas_seguras=bandas_seguras,
     )
     narrada = min(narrar_alternativa, len(alternativas) - 1)
     canasta = dict(alternativas[narrada])
@@ -610,7 +616,8 @@ def plan(evento, contexto) -> dict:
                               else None)
     print(json.dumps({"evento": "alimentos_excluidos",
                       "alimentos": canasta["excluidos"]}))
-    if str(canasta["estado"]).startswith("optimo"):
+    if any(str(a.get("estado", "")).startswith(("optimo", "alternativa_"))
+           for a in alternativas):
         costos = [a["costo_total"] for a in alternativas
                   if a.get("costo_total") is not None]
         if costos:
@@ -623,7 +630,9 @@ def plan(evento, contexto) -> dict:
                                 "presupuesto": presupuesto,
                                 "objetivo": revision["objetivo"]}
         return {"statusCode": 200, "body": json.dumps(canasta)}
-    if canasta["estado"] not in ("optimo", "optimo_sin_presupuesto"):
+    estado_canasta = str(canasta["estado"])
+    if not (estado_canasta.startswith("optimo")
+            or estado_canasta.startswith("alternativa_")):
         return {"statusCode": 200, "body": json.dumps(canasta)}
 
     recetas = filtrar_por_ingredientes(
