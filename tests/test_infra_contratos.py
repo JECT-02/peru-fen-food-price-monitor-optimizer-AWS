@@ -122,6 +122,11 @@ class PruebasContratosInfra(unittest.TestCase):
             "const solicitarPlan")[0]
         self.assertIn("respuesta.status === 403", bloque_revision)
         self.assertIn("detalle?.error", bloque_revision)
+        self.assertIn("datos.rechazado", pagina)
+        self.assertIn("mensajesLocales", pagina)
+        aviso = leer("frontend/components/AvisoDatos.tsx")
+        self.assertIn("if (edad <= 0)", aviso)
+        self.assertIn("Precios de ayer", aviso)
         lakehouse = leer("infra/lakehouse.tf")
         self.assertNotIn('Resource = ["*"]', lakehouse)
         self.assertIn("Resource = [aws_athena_workgroup.principal.arn]",
