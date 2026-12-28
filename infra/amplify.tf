@@ -8,6 +8,7 @@ variable "github_access_token" {
 resource "aws_amplify_app" "frontend" {
   name        = "${var.project}-${var.environment}-frontend"
   description = "Dashboard y planificador con export estatico de Next.js"
+  platform    = "WEB"
 
   repository = var.github_access_token == "" ? null : (
     "https://github.com/JECT-02/peru-fen-food-price-monitor-optimizer-AWS"
