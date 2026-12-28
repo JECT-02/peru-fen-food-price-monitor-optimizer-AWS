@@ -49,7 +49,8 @@ def handler(evento, contexto) -> dict:
         if datos["fecha"] == ultima_fecha[comida]:
             item = {
                 "pk": f"PRICE#{comida}",
-                "fecha": datos["fecha"],
+                "fecha": "actual",
+                "fecha_precio": datos["fecha"],
                 "precio_min": datos["precio_min"],
                 "precio_max": datos["precio_max"],
                 "precio_mediana": datos["precio_mediana"],

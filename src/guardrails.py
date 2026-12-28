@@ -363,6 +363,17 @@ TEMAS_NOTA = (
     "pequenas", "semanal", "bebida", "bebidas", "postre", "postres",
     "menu", "plan", "desayunar", "almorzar", "cenar", "comer", "cocinar",
     "compra", "canasta", "precio", "precios", "presupuesto",
+    "dieta", "dietas", "ligero", "ligera", "ligeros", "ligeras",
+    "saludable", "saludables", "casero", "casera", "caseros", "caseras",
+    "estilo", "estilos",
+    "hecho", "hecha", "hechos", "hechas", "crudo", "cruda", "cocido",
+    "cocida", "fresco", "fresca", "frescos", "frescas", "natural",
+    "naturales", "variado", "variada", "balanceado", "balanceada",
+    "economico", "economica", "barato", "barata", "sencillo", "sencilla",
+    "rapido", "rapida", "facil", "faciles", "tradicional", "peruano",
+    "peruana", "proteina", "proteinas", "carbohidrato", "carbohidratos",
+    "grasa", "grasas", "fibra", "vitamina", "vitaminas", "caliente",
+    "frio", "fria", "rico", "rica", "ricos", "ricas", "sabroso", "sabrosa",
 )
 
 CONECTORES_NOTA = (
