@@ -384,6 +384,13 @@ class PruebasSilverLambda(unittest.TestCase):
         self.assertEqual(len(registros), 1)
         self.assertIsNone(registros[0]["precio_actual"])
 
+    def test_disponibilidad_acepta_is_available_vtex_real(self):
+        self.assertTrue(es_disponible({"IsAvailable": True,
+                                       "AvailableQuantity": 100}))
+        self.assertFalse(es_disponible({"IsAvailable": False}))
+        self.assertTrue(es_disponible({"AvailableQuantity": 5}))
+        self.assertFalse(es_disponible({"AvailableQuantity": 0}))
+
     def test_disponibilidad_acepta_available_booleano_y_legado(self):
         self.assertTrue(es_disponible({"Available": True}))
         self.assertFalse(es_disponible({"Available": False}))

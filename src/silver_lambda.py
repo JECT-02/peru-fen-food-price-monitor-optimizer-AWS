@@ -154,12 +154,20 @@ def normalizar_vtex(entrada: dict, tienda: str,
 
 
 def es_disponible(oferta: dict) -> bool:
+    is_available = oferta.get("IsAvailable")
+    if isinstance(is_available, bool):
+        return is_available
     available = oferta.get("Available")
     if isinstance(available, bool):
         return available
     if isinstance(available, str):
         return available.lower() == "available"
-    return oferta.get("Availablity") == "available"
+    if oferta.get("Availablity") == "available":
+        return True
+    cantidad = oferta.get("AvailableQuantity")
+    if isinstance(cantidad, (int, float)):
+        return cantidad > 0
+    return False
 
 
 def precio_por_medida(presentacion: dict, precio: float) -> tuple:
