@@ -67,6 +67,30 @@ class PruebasCatalogoReal(unittest.TestCase):
                 solucion["nutrientes"][nutriente],
                 0.9 * self.requerimientos[nutriente] - 1e-6, nutriente)
 
+    def test_meta_kcal_con_deficit_valido_resuelve(self):
+        req = self.requerimientos
+        pisos = {
+            "kcal": 0.8 * req["kcal"],
+            "carbohidrato": 130.0 * 7,
+            "grasa": 0.2 * req["kcal"] / 9.0,
+        }
+        for objetivo_kcal in (15050.0, 0.8 * req["kcal"]):
+            with self.subTest(objetivo_kcal=objetivo_kcal):
+                solucion = resolver(
+                    self.alimentos, req, "balanceado",
+                    margen_abarrote=10.0,
+                    grupos_proteina=GRUPOS_PROTEINA,
+                    grupos_verdura=GRUPOS_VERDURA,
+                    objetivo="min_costo",
+                    metas={"kcal": ("<=", objetivo_kcal)},
+                    pisos_minimos=pisos, techos={})
+                self.assertEqual(solucion["estado"], "optimo")
+                self.assertLessEqual(
+                    solucion["nutrientes"]["kcal"], objetivo_kcal + 1e-3)
+                self.assertGreaterEqual(
+                    solucion["nutrientes"]["kcal"],
+                    0.8 * req["kcal"] - 1e-3)
+
     def test_max_proteina_supera_min_costo_con_datos_reales(self):
         minimo = resolver(
             self.alimentos, self.requerimientos, "balanceado",

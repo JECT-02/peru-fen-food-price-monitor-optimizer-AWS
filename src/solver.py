@@ -111,7 +111,14 @@ def construir_base(alimentos, requerimientos, perfil, presupuesto,
                 if (nutriente in ("carbohidrato", "grasa")
                         and piso_minimo > 0):
                     piso_banda = piso_minimo
-                problema += aporte <= valor
+                elif valor < piso_banda:
+                    if piso_minimo > 0:
+                        piso_banda = min(piso_minimo, valor)
+                    else:
+                        piso_banda = valor * TOLERANCIA_BAJA
+                techo_banda = min(
+                    valor, TOLERANCIA_ALTA * requerimientos[nutriente])
+                problema += aporte <= techo_banda
                 problema += aporte >= max(piso_banda, piso_minimo)
         else:
             piso = TOLERANCIA_BAJA * requerimientos[nutriente]

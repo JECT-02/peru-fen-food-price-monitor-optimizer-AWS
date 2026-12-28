@@ -79,6 +79,9 @@ def derivar_pisos_y_techos(requerimientos_dia: dict, config: dict,
         "grasa": (config["grasa_pct_energia_min"]
                   * requerimientos_dia["kcal"] * dias / KCAL_POR_GRASA),
     }
+    if requerimientos_dia.get("kcal") is not None:
+        deficit = float(config.get("deficit_maximo_pct", 0.2))
+        pisos["kcal"] = requerimientos_dia["kcal"] * (1.0 - deficit) * dias
     techos = {n: v * dias for n, v in config["limites_superiores"].items()}
     techos["grasa"] = (config.get("grasa_pct_energia_max", 0.35)
                         * requerimientos_dia["kcal"] * dias / KCAL_POR_GRASA)
