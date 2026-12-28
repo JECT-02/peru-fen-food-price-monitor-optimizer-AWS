@@ -1,6 +1,7 @@
 import hashlib
 import json
 import math
+import re
 import time
 import unicodedata
 from datetime import date, datetime, timedelta, timezone
@@ -169,6 +170,14 @@ def normalizar_texto(texto: str) -> str:
     return " ".join(sin_tildes.lower().split())
 
 
+def _contiene_termino(texto: str, termino: str) -> bool:
+    if not texto or not termino:
+        return False
+    return bool(re.search(
+        r"(?<![a-z0-9])" + re.escape(termino) + r"(?:s|es)?(?![a-z0-9])",
+        texto))
+
+
 def ids_excluidos(alimentos: list, alergias: tuple, exclusiones: tuple) -> tuple:
     alergias_texto = sorted({
         termino for a in alergias for termino in expandir_alergia(a)
@@ -182,11 +191,13 @@ def ids_excluidos(alimentos: list, alergias: tuple, exclusiones: tuple) -> tuple
     for a in alimentos:
         nombre = normalizar_texto(a["nombre"])
         grupo = normalizar_texto(a["grupo"])
-        if any(t in nombre or t in grupo for t in alergias_grupo):
+        if any(_contiene_termino(nombre, t)
+               or _contiene_termino(grupo, t) for t in alergias_grupo):
             ids.add(a["id"])
-        if any(t in nombre for t in alergias_texto):
+        if any(_contiene_termino(nombre, t) for t in alergias_texto):
             ids.add(a["id"])
-        if any(t in nombre or t in grupo for t in exclusiones_texto):
+        if any(_contiene_termino(nombre, t)
+               or _contiene_termino(grupo, t) for t in exclusiones_texto):
             ids.add(a["id"])
     return tuple(sorted(ids))
 

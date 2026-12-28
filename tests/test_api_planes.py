@@ -130,7 +130,7 @@ class PruebasApiPlanes(unittest.TestCase):
             {"id": 4, "nombre": "Arroz grano blanco", "grupo": "Cereales y derivados"},
             {"id": 5, "nombre": "Huevos", "grupo": "Lacteos y huevos"},
         ]
-        self.assertEqual(ids_excluidos(alimentos, ("lacteos",), ()), (1, 5))
+        self.assertEqual(ids_excluidos(alimentos, ("lacteos",), ()), (1,))
         self.assertEqual(ids_excluidos(alimentos, ("gluten",), ()), (2, 3))
         self.assertEqual(ids_excluidos(alimentos, ("huevo",), ()), (5,))
         self.assertEqual(ids_excluidos(alimentos, ("carnes",), ()), ())
@@ -143,6 +143,16 @@ class PruebasApiPlanes(unittest.TestCase):
             {"id": 6, "nombre": "Yuca", "grupo": "Tuberculos y raices"},
         ]
         self.assertEqual(ids_excluidos(otros, ("carnes",), ()), (1,))
+        carnes = [
+            {"id": 1, "nombre": "Pollo eviscerado", "grupo": "Carnes y pescados"},
+            {"id": 2, "nombre": "Pescado bonito", "grupo": "Carnes y pescados"},
+            {"id": 3, "nombre": "Res", "grupo": "Carnes y pescados"},
+            {"id": 4, "nombre": "Cerdo", "grupo": "Carnes y pescados"},
+            {"id": 5, "nombre": "Huevos", "grupo": "Lacteos y huevos"},
+            {"id": 6, "nombre": "Leche fresca", "grupo": "Lacteos y huevos"},
+        ]
+        self.assertEqual(ids_excluidos(carnes, ("carne",), ()), (1, 3, 4))
+        self.assertEqual(ids_excluidos(carnes, ("lacteos",), ()), (6,))
         self.assertEqual(ids_excluidos(otros, ("cereales",), ()), (2,))
         self.assertEqual(ids_excluidos(otros, ("verduras",), ()), (3,))
         self.assertEqual(ids_excluidos(otros, ("frutas",), ()), (4,))

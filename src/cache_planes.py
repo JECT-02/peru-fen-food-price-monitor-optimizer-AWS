@@ -128,6 +128,8 @@ ALIAS_ALERGIA = {
     "huevo": ("huevo",),
     "mani": ("mani", "cacahuate"),
     "soya": ("soya",),
+    "carne": ("carne", "pollo", "pavo", "res", "cerdo", "higado"),
+    "carnes": ("carnes", "carne", "pollo", "pavo", "res", "cerdo", "higado"),
 }
 
 
@@ -140,10 +142,8 @@ def expandir_alergia(texto: str) -> tuple:
     return tuple(sorted(t for t in terminos if t))
 
 
-GRUPOS_ALERGIA_GRUPO = ("lacteos",)
+GRUPOS_ALERGIA_GRUPO = ()
 ALIAS_GRUPO_ALERGIA = {
-    "carne": "carnes",
-    "carnes": "carnes",
     "cereal": "cereales",
     "cereales": "cereales",
     "verdura": "hortalizas",
@@ -158,8 +158,6 @@ ALIAS_GRUPO_ALERGIA = {
     "tuberculos": "tuberculos",
     "raiz": "tuberculos",
     "raices": "tuberculos",
-    "lacteo": "lacteos",
-    "lacteos": "lacteos",
     "aceite": "aceites",
     "aceites": "aceites",
     "azucar": "azucares",
