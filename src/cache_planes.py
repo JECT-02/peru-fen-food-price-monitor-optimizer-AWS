@@ -36,6 +36,21 @@ def bucket_meta(valor: float, operador: str,
     return round(math.floor(valor / paso) * paso, 2)
 
 
+def bucket_meta_segura(nutriente: str, meta: tuple, requerimientos: dict,
+                       pisos_minimos=None, techos=None) -> tuple:
+    operador, valor = meta
+    ajustado = bucket_meta(float(valor), operador, FACTOR_BUCKET)
+    if operador == ">=" and techos and nutriente in techos:
+        ajustado = min(ajustado, float(techos[nutriente]))
+    if operador == "<=":
+        piso = float((pisos_minimos or {}).get(nutriente, 0.0))
+        if nutriente == "proteina":
+            piso = max(piso, float(requerimientos.get(nutriente, 0.0)))
+        if piso > 0:
+            ajustado = max(ajustado, piso)
+    return operador, ajustado
+
+
 def banda_segura(valor_bucket: float,
                  factor: float = FACTOR_BUCKET) -> tuple:
     if not valor_bucket:
@@ -198,19 +213,31 @@ def token_exclusiones(exclusiones: tuple) -> list:
         for e in exclusiones if normalizar_alergia(e)})
 
 
+def _bucket_seguro(valor: float, factor: float = FACTOR_BUCKET) -> float:
+    if not valor:
+        return 0.0
+    magnitud = abs(float(valor))
+    digitos = max(1, int(math.floor(math.log10(magnitud))) - 1)
+    redondeado = round(float(valor), -digitos)
+    return bucket(redondeado, factor)
+
+
 def clave_plan(requerimientos: dict, objetivo: str, metas: dict,
                presupuesto, alergias: tuple, version_precios: str,
                dias: int = 7, ranuras=None, margen_abarrote: float = 0.0,
                perfil: str = "balanceado", pisos_minimos=None,
                techos=None, version_ingesta: str = "",
                exclusiones: tuple = ()) -> str:
+    horizonte = dias if dias else 1
     datos = {
         "requerimientos": {
-            n: bucket(v, FACTOR_BUCKET) for n, v in requerimientos.items()
+            n: round(bucket(v / horizonte, FACTOR_BUCKET) * horizonte, 2)
+            for n, v in requerimientos.items()
         },
         "objetivo": objetivo,
         "metas": {
-            n: [m[0], float(m[1])]
+            n: list(bucket_meta_segura(
+                n, m, requerimientos, pisos_minimos, techos))
             for n, m in metas.items()
         },
         "presupuesto": (bucket_presupuesto(float(presupuesto))
@@ -224,11 +251,11 @@ def clave_plan(requerimientos: dict, objetivo: str, metas: dict,
         "margen_abarrote": round(float(margen_abarrote or 0.0), 4),
         "perfil": perfil,
         "pisos_minimos": {
-            n: float(v)
+            n: _bucket_seguro(float(v))
             for n, v in (pisos_minimos or {}).items()
         },
         "techos": {
-            n: float(v)
+            n: _bucket_seguro(float(v))
             for n, v in (techos or {}).items()
         },
     }

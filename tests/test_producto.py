@@ -175,7 +175,8 @@ class PruebasProducto(unittest.TestCase):
                 self.assertFalse(revision["valido"])
                 self.assertTrue(any("invento" in p
                                     for p in revision["problemas"]))
-        for clave in ("costo_alimentos", "precio"):
+        for clave in ("costo_alimentos", "precio", "precio_total",
+                      "costo_por_gramo", "total_calorias", "kcal_totales"):
             menu = {"dias": [{"comidas": [plato("Arroz", {
                 "Arroz grano blanco": 1000})]}]}
             menu[clave] = 999

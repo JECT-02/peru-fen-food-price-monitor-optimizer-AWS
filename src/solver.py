@@ -191,6 +191,13 @@ def construir_problema(alimentos, requerimientos, perfil, presupuesto,
     return problema, x, y
 
 
+def _es_bajo_energia(requerimientos: dict, escala_hogar: float) -> bool:
+    kcal = requerimientos.get("kcal")
+    if not kcal:
+        return False
+    return kcal < 0.8 * 2000.0 * 7.0 * escala_hogar
+
+
 def resolver(alimentos, requerimientos, perfil, presupuesto=None, alergias=(),
              margen_abarrote=0.0,
              grupos_proteina=GRUPOS_PROTEINA_DEFAULT,
@@ -207,22 +214,31 @@ def resolver(alimentos, requerimientos, perfil, presupuesto=None, alergias=(),
                 "objetivo": objetivo, "alimentos": [], "nutrientes": {},
                 "margen_abarrote": margen_abarrote, "costo_total": None,
                 "perfil": perfil}
-    solucion = resolver_con_presupuesto(
-        alimentos, requerimientos, perfil, presupuesto, alergias,
-        margen_abarrote, grupos_proteina, grupos_verdura,
-        escala_hogar, objetivo, metas, pisos_minimos, techos, ranuras,
-        bandas_seguras=bandas_seguras,
-    )
-    if solucion["estado"] == "optimo" or presupuesto is None:
+    if _es_bajo_energia(requerimientos, escala_hogar):
+        ranuras = None
+
+    def correr(bandas, ranuras_actuales):
+        solucion = resolver_con_presupuesto(
+            alimentos, requerimientos, perfil, presupuesto, alergias,
+            margen_abarrote, grupos_proteina, grupos_verdura,
+            escala_hogar, objetivo, metas, pisos_minimos, techos,
+            ranuras_actuales, bandas_seguras=bandas,
+        )
+        if (solucion["estado"] != "infactible"
+                or presupuesto is None or objetivo in OBJETIVOS_MAX):
+            return solucion
+        return resolver_con_presupuesto(
+            alimentos, requerimientos, perfil, None, alergias,
+            margen_abarrote, grupos_proteina, grupos_verdura,
+            escala_hogar, objetivo, metas, pisos_minimos, techos,
+            ranuras_actuales, rerun_sin_presupuesto=True,
+            bandas_seguras=bandas,
+        )
+
+    solucion = correr(bandas_seguras, ranuras)
+    if solucion["estado"] != "infactible" or not bandas_seguras:
         return solucion
-    if objetivo in OBJETIVOS_MAX:
-        return solucion
-    return resolver_con_presupuesto(
-        alimentos, requerimientos, perfil, None, alergias,
-        margen_abarrote, grupos_proteina, grupos_verdura,
-        escala_hogar, objetivo, metas, pisos_minimos, techos, ranuras,
-        rerun_sin_presupuesto=True, bandas_seguras=bandas_seguras,
-    )
+    return correr(None, ranuras)
 
 
 def resolver_con_presupuesto(alimentos, requerimientos, perfil, presupuesto,
@@ -339,6 +355,8 @@ def resolver_alternativas(alimentos, requerimientos, perfil, presupuesto=None,
                           pisos_minimos=None, techos=None, ranuras=None,
                           K=MGA_K_DEFAULT, delta=MGA_DELTA_DEFAULT,
                           bandas_seguras=None):
+    if _es_bajo_energia(requerimientos, escala_hogar):
+        ranuras = None
     base = resolver(alimentos, requerimientos, perfil, presupuesto, alergias,
                     margen_abarrote, grupos_proteina, grupos_verdura,
                     escala_hogar, objetivo, metas, pisos_minimos, techos,

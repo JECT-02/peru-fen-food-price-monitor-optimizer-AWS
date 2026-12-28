@@ -43,11 +43,13 @@ def receta_usada(receta: dict, nombres_comidas: list) -> bool:
     return False
 
 
-CLAVES_INVENTADAS = (
-    "costo", "costo_total", "costo_menu", "costo_alimentos", "precio",
-    "precios", "subtotal", "total", "nutrientes", "nutrientes_menu",
-    "kcal", "calorias", "nutricion", "aporte",
-)
+CLAVES_MENU = ("dias",)
+CLAVES_DIA = ("comidas",)
+CLAVES_COMIDA = ("nombre", "ingredientes", "pasos")
+
+
+def _claves_no_permitidas(datos: dict, permitidas: tuple) -> list:
+    return [clave for clave in datos if clave not in permitidas]
 
 
 def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
@@ -55,9 +57,8 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
     problemas = []
     if not isinstance(menu, dict) or not isinstance(menu.get("dias"), list):
         return {"valido": False, "problemas": ["menu sin dias"]}
-    for inventado in CLAVES_INVENTADAS:
-        if inventado in menu:
-            problemas.append(f"menu: el modelo invento {inventado}")
+    for inventado in _claves_no_permitidas(menu, CLAVES_MENU):
+        problemas.append(f"menu: el modelo invento {inventado}")
     horizonte = dias if dias is not None else canasta.get("dias")
     if horizonte is not None and len(menu.get("dias", [])) != int(horizonte):
         problemas.append(
@@ -74,10 +75,9 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
                 dia.get("comidas"), list) or not dia.get("comidas"):
             problemas.append(f"dia {numero_dia} sin comidas")
             continue
-        for inventado in CLAVES_INVENTADAS:
-            if inventado in dia:
-                problemas.append(
-                    f"dia {numero_dia}: el modelo invento {inventado}")
+        for inventado in _claves_no_permitidas(dia, CLAVES_DIA):
+            problemas.append(
+                f"dia {numero_dia}: el modelo invento {inventado}")
         for comida in dia.get("comidas", []):
             if not isinstance(comida, dict) or not isinstance(
                     comida.get("ingredientes"), dict):
@@ -85,10 +85,9 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
                 continue
             if isinstance(comida.get("nombre"), str):
                 nombres_comidas.append(normalizar_nombre(comida["nombre"]))
-            for inventado in CLAVES_INVENTADAS:
-                if inventado in comida:
-                    problemas.append(
-                        f"dia {numero_dia}: el modelo invento {inventado}")
+            for inventado in _claves_no_permitidas(comida, CLAVES_COMIDA):
+                problemas.append(
+                    f"dia {numero_dia}: el modelo invento {inventado}")
             pasos = comida.get("pasos")
             if not (isinstance(pasos, list) and pasos
                     and all(isinstance(p, str) and p.strip() for p in pasos)):
