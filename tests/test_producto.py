@@ -191,6 +191,49 @@ class PruebasProducto(unittest.TestCase):
         no_usada = validar_menu(otro_menu, canasta, [receta])
         self.assertTrue(no_usada["valido"], no_usada["problemas"])
 
+    def test_validador_rechaza_horizonte_y_exceso_acumulado(self):
+        canasta = {
+            "dias": 7,
+            "costo_alimentos": 4.0, "nutrientes": {},
+            "alimentos": [
+                {"nombre": "Arroz grano blanco", "gramos": 1000,
+                 "precio_por_gramo": 0.004, "nutrientes": {},
+                 "desperdicio": 0.0},
+            ],
+        }
+        menu_un_dia = {"dias": [{"comidas": [plato("Arroz", {
+            "Arroz grano blanco": 1000})]}]}
+        revision = validar_menu(menu_un_dia, canasta, [])
+        self.assertFalse(revision["valido"])
+        self.assertTrue(any("dias" in p for p in revision["problemas"]))
+        menu_excedido = {"dias": [
+            {"comidas": [plato("Uno", {"Arroz grano blanco": 700})]}
+            for _ in range(1)
+        ]}
+        menu_excedido["dias"] = [{"comidas": [
+            plato("Uno", {"Arroz grano blanco": 700}),
+            plato("Dos", {"Arroz grano blanco": 700}),
+        ]} for _ in range(7)]
+        menu_excedido["dias"][0]["comidas"].append(
+            plato("Tres", {"Arroz grano blanco": 700}))
+        revision = validar_menu(menu_excedido, canasta, [])
+        self.assertFalse(revision["valido"])
+        self.assertTrue(any("excede" in p for p in revision["problemas"]))
+
+    def test_validador_rechaza_gramos_booleanos(self):
+        canasta = {
+            "costo_alimentos": 4.0, "nutrientes": {},
+            "alimentos": [
+                {"nombre": "Arroz grano blanco", "gramos": 1000,
+                 "precio_por_gramo": 0.004, "nutrientes": {},
+                 "desperdicio": 0.0},
+            ],
+        }
+        menu = {"dias": [{"comidas": [plato("Arroz", {
+            "Arroz grano blanco": 1000, "sal": True})]}]}
+        revision = validar_menu(menu, canasta, [])
+        self.assertFalse(revision["valido"])
+
     def test_validador_rechaza_pasos_invalidos_o_ausentes(self):
         canasta = {
             "costo_alimentos": 4.0, "nutrientes": {},

@@ -10,6 +10,8 @@ export type AlimentoPlan = {
   costo: number;
   kcal_aporte?: number;
   grupo?: string;
+  fecha_precio?: string | null;
+  edad_precio?: number | null;
 };
 
 export type Alternativa = {
@@ -160,6 +162,9 @@ export default function CanastaVista({ plan }: { plan: PlanCanasta }) {
                     Gramos
                   </th>
                   <th scope="col" className="th-numerica">
+                    Antiguedad
+                  </th>
+                  <th scope="col" className="th-numerica">
                     Costo
                   </th>
                   <th scope="col" className="th-numerica">
@@ -173,6 +178,13 @@ export default function CanastaVista({ plan }: { plan: PlanCanasta }) {
                     <td>{alimento.nombre}</td>
                     <td className="celda-numerica">
                       {gramos(alimento.gramos)}
+                    </td>
+                    <td className="celda-numerica">
+                      {typeof alimento.edad_precio === "number"
+                        ? alimento.edad_precio === 0
+                          ? "Hoy"
+                          : `Hace ${alimento.edad_precio} dias`
+                        : "?"}
                     </td>
                     <td className="celda-numerica">
                       {soles(alimento.costo)}
@@ -197,6 +209,7 @@ export default function CanastaVista({ plan }: { plan: PlanCanasta }) {
                       )
                     )}
                   </td>
+                  <td className="celda-numerica">?</td>
                   <td className="celda-numerica">
                     {soles(plan.costo_alimentos)}
                   </td>

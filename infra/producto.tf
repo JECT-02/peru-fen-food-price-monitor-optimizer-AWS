@@ -2,7 +2,7 @@ resource "aws_lambda_function" "planes" {
   function_name    = "${var.project}-${var.environment}-planes"
   role             = aws_iam_role.planes.arn
   filename         = "${path.module}/../dist/planes.zip"
-  source_code_hash = filebase64sha256("${path.module}/../dist/planes.zip")
+  source_code_hash = fileexists("${path.module}/../dist/planes.zip") ? filebase64sha256("${path.module}/../dist/planes.zip") : null
 
   handler       = "api_planes.handler"
   runtime       = "python3.12"
@@ -32,7 +32,7 @@ resource "aws_lambda_function" "chat" {
   function_name    = "${var.project}-${var.environment}-chat"
   role             = aws_iam_role.chat.arn
   filename         = "${path.module}/../dist/chat.zip"
-  source_code_hash = filebase64sha256("${path.module}/../dist/chat.zip")
+  source_code_hash = fileexists("${path.module}/../dist/chat.zip") ? filebase64sha256("${path.module}/../dist/chat.zip") : null
 
   handler       = "chat_intake.handler"
   runtime       = "python3.12"
@@ -131,7 +131,7 @@ resource "aws_iam_role_policy" "planes" {
     Statement = [
       {
         Effect   = "Allow"
-        Action   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Scan", "dynamodb:Query"]
+        Action   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Query"]
         Resource = [aws_dynamodb_table.precios.arn]
       },
       {

@@ -1,6 +1,7 @@
 import unittest
 
-from src.solver import OBJETIVOS_MAX, OBJETIVOS_MIN, resolver
+from src.solver import (OBJETIVOS_MAX, OBJETIVOS_MIN,
+                        resolver, resolver_alternativas)
 from tests.test_solver import (
     ALIMENTOS,
     GRUPOS_PROTEINA,
@@ -121,6 +122,17 @@ class PruebasObjetivos(unittest.TestCase):
                        ("<=", REQUERIMIENTO[OBJETIVOS_MIN[objetivo]])})
             self.assertEqual(solucion["estado"], "optimo", objetivo)
 
+
+    def test_alternativas_mga_conservan_objetivo_distinto_de_min_costo(self):
+        alternativas = resolver_alternativas(
+            ALIMENTOS, REQUERIMIENTO, "balanceado", presupuesto=300.0,
+            margen_abarrote=5.0, grupos_proteina=GRUPOS_PROTEINA,
+            grupos_verdura=GRUPOS_VERDURA, objetivo="max_proteina",
+            metas={"proteina": (">=", REQUERIMIENTO["proteina"])},
+            pisos_minimos=PISOS, techos=TECHOS, K=2, delta=0.10)
+        self.assertEqual(len(alternativas), 2)
+        for alternativa in alternativas:
+            self.assertEqual(alternativa["objetivo"], "max_proteina")
 
     def test_meta_por_techo_conserva_banda_inferior(self):
         techo = REQUERIMIENTO["proteina"] * 1.05

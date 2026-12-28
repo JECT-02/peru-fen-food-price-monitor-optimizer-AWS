@@ -151,6 +151,58 @@ class PruebasScrapers(unittest.TestCase):
                       json.loads(sns.mensajes[0]["Message"])[
                           "detalles_descartes"][0]["motivo"])
 
+    def test_vtex_descarta_respuesta_json_que_no_es_lista(self):
+        s3 = S3Falso()
+        sns = SnsFalso()
+        respuesta = RespuestaFalsa(datos={"error": "mantenimiento"})
+        with mock.patch.object(vtex, "TERMINOS", {"Arroz": "arroz"}), \
+             mock.patch.object(vtex, "boto3") as aws, \
+             mock.patch.object(vtex.httpx, "Client",
+                               return_value=ClienteVtexFalso(respuesta)), \
+             mock.patch.object(vtex, "time"):
+            aws.client.side_effect = clientes_falsos(s3, sns)
+            resumen = vtex.procesar(CONFIG_VTEX)
+        self.assertEqual(resumen["descartados"], 1)
+        self.assertEqual(len(s3.puestos), 1)
+        self.assertEqual(len(sns.mensajes), 1)
+        self.assertIn("esquema_inesperado",
+                      json.loads(sns.mensajes[0]["Message"])[
+                          "detalles_descartes"][0]["motivo"])
+
+    def test_vtex_procesa_solo_la_tienda_del_evento(self):
+        s3 = S3Falso()
+        sns = SnsFalso()
+        respuesta = RespuestaFalsa(datos=[{
+            "productName": "Arroz extra 5 kg",
+            "categories": ["/Supermercado/Abarrotes/Cereales/Arroz"],
+            "items": [{"name": "Bolsa 5 kg", "referenceCode": "sku-1",
+                       "ean": "1",
+                       "sellers": [{"commertialOffer": {
+                           "Price": 21.9, "ListPrice": 24.9,
+                           "Available": True}}]}]}])
+        config = {**CONFIG_VTEX, "INGESTA_TIENDAS": "plazavea,metro"}
+        llamadas = []
+
+        class Cliente:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def get(self, url, **kwargs):
+                llamadas.append(url)
+                return respuesta
+
+        with mock.patch.object(vtex, "TERMINOS", {"Arroz": "arroz"}), \
+             mock.patch.object(vtex, "boto3") as aws, \
+             mock.patch.object(vtex.httpx, "Client", return_value=Cliente()), \
+             mock.patch.object(vtex, "time"):
+            aws.client.side_effect = clientes_falsos(s3, sns)
+            vtex.procesar(config, tienda="plazavea")
+        self.assertEqual(len(llamadas), 1)
+        self.assertIn("vtex-plazavea", s3.puestos[0]["Key"])
+
     def test_vtex_interrumpe_si_no_hay_tiempo_de_lambda(self):
         s3 = S3Falso()
         sns = SnsFalso()

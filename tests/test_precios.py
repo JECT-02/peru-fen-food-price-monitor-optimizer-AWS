@@ -66,6 +66,23 @@ class PruebasPrecios(unittest.TestCase):
         self.assertIsNone(datos["edad_datos_dias"])
         self.assertEqual(datos["precios"], [])
 
+    def test_precio_marca_alerta_de_salto(self):
+        tabla = TablaFalsa([
+            {"pk": "PRICE#Tomate", "fecha": "2026-12-25",
+             "precio_min": "3.00", "precio_max": "3.60",
+             "precio_mediana": "3.20", "cambio_7d": "0.45",
+             "fuente": "gold"},
+        ])
+
+        class Dinamica:
+            def Table(self, nombre):
+                return tabla
+
+        datos = listar_precios(Dinamica(), "t")
+        tomate = next(p for p in datos["precios"]
+                      if p["alimento"] == "Tomate")
+        self.assertTrue(tomate["alerta_salto"])
+
     def test_handler_dirige_get_precios(self):
         with patch.dict("os.environ", {"DYNAMODB_TABLE": "t"}), \
              patch("src.api_planes.boto3.resource") as _recurso, \

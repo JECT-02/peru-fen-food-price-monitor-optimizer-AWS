@@ -9,7 +9,8 @@ from datetime import date, datetime, timedelta, timezone
 import boto3
 import polars as pl
 
-from src.entidades import resolver_entidad
+from src.catalogo import CLASE_CATEGORIAS, PRODUCTO_CLASE
+from src.entidades import normalizar, resolver_entidad
 from src.presentaciones import clasificar
 from src.sisap_core import esquema_inesperado, parsear_tabla
 
@@ -30,17 +31,32 @@ def cargar_configuracion() -> dict:
     return configuracion
 
 
-def normalizar_vtex(entrada: dict, tienda: str) -> list:
+def en_clase(producto: dict, canonico: str) -> bool:
+    clases = PRODUCTO_CLASE.get(canonico)
+    if not clases:
+        return True
+    categorias = normalizar(" ".join(producto.get("categories") or []))
+    return any(
+        palabra in categorias
+        for clase in clases
+        for palabra in CLASE_CATEGORIAS.get(clase, [])
+    )
+
+
+def normalizar_vtex(entrada: dict, tienda: str,
+                    fecha_ingesta: str | None = None) -> list:
     registros = []
-    ahora = datetime.now(timezone.utc).isoformat()
+    ahora = fecha_ingesta or datetime.now(timezone.utc).isoformat()
     for producto in entrada:
+        titulo = producto.get("productName", "")
+        canonico = resolver_entidad(titulo)
+        if canonico and not en_clase(producto, canonico):
+            continue
         for item in producto.get("items", []):
             vendedor = (item.get("sellers") or [{}])[0]
             oferta = vendedor.get("commertialOffer") or {}
             if oferta.get("Price") is None:
                 continue
-            titulo = producto.get("productName", "")
-            canonico = resolver_entidad(titulo)
             presentacion = clasificar(titulo, item.get("name") or "")
             precio = float(oferta["Price"])
             precio_kg, precio_l = precio_por_medida(presentacion, precio)
@@ -220,9 +236,10 @@ def fecha_dato_de_llave(clave: str):
     return f"{anio}-{mes}-{dia}"
 
 
-def normalizar_sisap(cuerpo: bytes, mercado: str, fecha_dato: str) -> list:
+def normalizar_sisap(cuerpo: bytes, mercado: str, fecha_dato: str,
+                     fecha_ingesta: str | None = None) -> list:
     registros = []
-    ahora = datetime.now(timezone.utc).isoformat()
+    ahora = fecha_ingesta or datetime.now(timezone.utc).isoformat()
     html = cuerpo.decode("utf-8", errors="replace")
     if esquema_inesperado(html):
         return registros
@@ -299,6 +316,7 @@ def handler(evento, contexto) -> dict:
     llaves = evento.get("llaves") or llaves_del_dia(s3, bucket)
     hoy = datetime.now(timezone.utc).date()
     historial_por_fuente = {}
+    hubo_validos = False
     for clave in llaves:
         metadata = s3.head_object(Bucket=bucket, Key=clave).get("Metadata", {})
         estado = metadata.get("status")
@@ -312,6 +330,13 @@ def handler(evento, contexto) -> dict:
                      f"day={datetime.now(timezone.utc).day:02d}/"
                      f"hour={datetime.now(timezone.utc).hour:02d}")
         fecha_ingesta = fecha_de_particion(clave)
+        ahora_ingesta = metadata.get("ingested-at")
+        if not ahora_ingesta:
+            ahora_ingesta = (f"{fecha_ingesta.isoformat()}T00:00:00+00:00"
+                             if fecha_ingesta else
+                             datetime.now(timezone.utc).isoformat())
+        fecha_ingesta_dato = (fecha_ingesta.isoformat() if fecha_ingesta
+                              else ahora_ingesta[:10])
         if fuente not in historial_por_fuente:
             carpeta_fuente = ("staging" if fuente.startswith("vtex")
                               else "staging_mayorista")
@@ -328,14 +353,15 @@ def handler(evento, contexto) -> dict:
                                   "clave": clave}))
                 continue
             tienda = fuente.replace("vtex-", "")
-            registros = normalizar_vtex(datos, tienda)
+            registros = normalizar_vtex(datos, tienda, ahora_ingesta)
             carpeta = "staging"
         elif fuente.startswith("sisap"):
             mercado = fuente.replace("sisap-", "")
             fecha_dato = fecha_dato_de_llave(clave)
             if fecha_dato is None:
                 continue
-            registros = normalizar_sisap(cuerpo, mercado, fecha_dato)
+            registros = normalizar_sisap(
+                cuerpo, mercado, fecha_dato, ahora_ingesta)
             carpeta = "staging_mayorista"
             validos, cuarentena = validar_mayorista(
                 registros, factor_iqr, min_muestras, historial)
@@ -355,9 +381,8 @@ def handler(evento, contexto) -> dict:
         if len(validos) and carpeta == "staging" and fuente.startswith("vtex"):
             registrar_presentacion(config, validos.to_dicts())
         if len(validos):
-            registrar_freshness(
-                s3, config, fuente,
-                fecha_ingesta.isoformat() if fecha_ingesta else None)
+            hubo_validos = True
+            registrar_freshness(s3, config, fuente, fecha_ingesta_dato)
             cuerpo_validos = parquet_en_memoria(validos)
             s3.put_object(
                 Bucket=staging,
@@ -378,6 +403,8 @@ def handler(evento, contexto) -> dict:
             publicar_alerta(
                 config, "cuarentena",
                 f"{fuente}: {len(cuarentena)} registros en cuarentena")
+    if hubo_validos:
+        registrar_version(config)
     return procesados
 
 
@@ -401,11 +428,17 @@ def registrar_freshness(s3, config: dict, fuente: str,
         "fecha": fecha,
         "expires_at": int(time.time()) + 48 * 3600,
     })
+
+
+def registrar_version(config: dict) -> None:
+    tabla_nombre = config.get("DYNAMODB_TABLE")
+    if not tabla_nombre:
+        return
+    tabla = boto3.resource("dynamodb").Table(tabla_nombre)
     tabla.put_item(Item={
         "pk": "META#version",
         "fecha": "actual",
-        "version": ahora.isoformat(),
-        "expires_at": int(time.time()) + 48 * 3600,
+        "version": datetime.now(timezone.utc).isoformat(),
     })
 
 
@@ -432,7 +465,14 @@ def registrar_presentacion(config: dict, registros: list) -> None:
         if not sku or not canonico:
             continue
         pk = f"META#presentacion#{sku}"
-        anterior = tabla.get_item(Key={"pk": pk}).get("Item")
+        respuesta = tabla.query(
+            KeyConditionExpression="pk = :pk",
+            ExpressionAttributeValues={":pk": pk},
+            ScanIndexForward=False,
+            Limit=1,
+        )
+        items = respuesta.get("Items", [])
+        anterior = items[0] if items else None
         if anterior and anterior.get("presentacion") != presentacion:
             publicar_alerta(
                 config, "cambio de presentacion",

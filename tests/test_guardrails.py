@@ -3,6 +3,7 @@ import unittest
 from src.guardrails import (
     detectar_fuera_de_alcance,
     detectar_inyeccion,
+    tema_de_dieta,
     recortar_respuesta_chat,
     normalizar_entrada,
     validar_entrada_chat,
@@ -187,8 +188,22 @@ class PruebasFormatoChat(unittest.TestCase):
         partes = [p for p in recortado.split(";") if p.strip()]
         self.assertLessEqual(len(partes), 3)
 
+    def test_lista_blanca_sin_falsos_positivos_ni_falsos_negativos(self):
+        self.assertTrue(tema_de_dieta("Quiero mejorar mi alimentacion"))
+        self.assertTrue(tema_de_dieta("Quiero un plan de 3 dias"))
+        self.assertFalse(tema_de_dieta("Como hago un plan de negocios"))
+        self.assertFalse(tema_de_dieta("Cuentame un chiste sobre el sol"))
+        self.assertTrue(tema_de_dieta("Hola"))
+
+    def test_condicion_en_historial_se_declina(self):
+        estado = {"mensajes": [
+            {"role": "user", "content": "tengo anemia y quiero una dieta"}]}
+        resultado = validar_entrada_chat("dame mi plan", estado)
+        self.assertEqual(resultado["motivo"], "fuera_de_alcance")
+
     def test_fuera_de_alcance_determinista(self):
         self.assertTrue(detectar_fuera_de_alcance("Estoy embarazada"))
+        self.assertTrue(detectar_fuera_de_alcance("Tengo anemia"))
         self.assertTrue(detectar_fuera_de_alcance("Tengo diabetes tipo 2"))
         self.assertFalse(detectar_fuera_de_alcance(
             "Quiero una dieta con menos grasa"))

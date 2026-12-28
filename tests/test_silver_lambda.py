@@ -5,7 +5,8 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock, patch
 
 from src.silver_lambda import (es_disponible, handler, llaves_del_dia,
-                               normalizar_sisap)
+                               normalizar_sisap, normalizar_vtex,
+                               registrar_presentacion)
 
 
 class S3Falso:
@@ -44,6 +45,7 @@ class S3Falso:
 
 CUERPO_VTEX = json.dumps([{
     "productName": "Arroz extra 5 kg",
+    "categories": ["/Supermercado/Abarrotes/Cereales/Arroz"],
     "items": [{
         "name": "Bolsa 5 kg",
         "referenceCode": "sku-1",
@@ -150,6 +152,7 @@ class PruebasSilverLambda(unittest.TestCase):
         llave = f"bronze/vtex-plazavea/{particion}/1.json"
         cuerpo = json.dumps([{
             "productName": "Arroz extra 5 kg",
+            "categories": ["/Supermercado/Abarrotes/Cereales/Arroz"],
             "items": [{
                 "name": "Bolsa 5 kg",
                 "referenceCode": "sku-1",
@@ -168,6 +171,10 @@ class PruebasSilverLambda(unittest.TestCase):
         class TablaFalsa:
             def get_item(self, Key):
                 return {}
+
+            def query(self, **kwargs):
+                pk = kwargs["ExpressionAttributeValues"][":pk"]
+                return {"Items": [i for i in puestos if i.get("pk") == pk]}
 
             def put_item(self, Item):
                 puestos.append(Item)
@@ -197,6 +204,10 @@ class PruebasSilverLambda(unittest.TestCase):
             def get_item(self, Key):
                 return {}
 
+            def query(self, **kwargs):
+                pk = kwargs["ExpressionAttributeValues"][":pk"]
+                return {"Items": [i for i in puestos if i.get("pk") == pk]}
+
             def put_item(self, Item):
                 puestos.append(Item)
 
@@ -214,6 +225,85 @@ class PruebasSilverLambda(unittest.TestCase):
         self.assertTrue(any(item["pk"].startswith("META#freshness#")
                             for item in puestos))
 
+
+    def test_normalizar_vtex_aplica_categoria_de_la_clase(self):
+        producto = {
+            "productName": "Arroz extra 5 kg",
+            "categories": ["/Supermercado/Abarrotes/Cereales/Arroz"],
+            "items": [{
+                "name": "Bolsa 5 kg", "referenceCode": "sku-1",
+                "ean": "1",
+                "sellers": [{"commertialOffer": {
+                    "Price": 21.9, "ListPrice": 24.9,
+                    "Available": True}}],
+            }],
+        }
+        self.assertEqual(len(normalizar_vtex([producto], "plazavea")), 1)
+        producto["categories"] = ["/Ferreteria/Herramientas"]
+        self.assertEqual(normalizar_vtex([producto], "plazavea"), [])
+
+    def test_registrar_presentacion_consulta_la_clave_compuesta(self):
+        class Tabla:
+            def __init__(self):
+                self.consultas = []
+                self.items = []
+
+            def query(self, **kwargs):
+                self.consultas.append(kwargs)
+                return {"Items": []}
+
+            def put_item(self, Item):
+                self.items.append(Item)
+
+        tabla = Tabla()
+
+        class Dyn:
+            def Table(self, nombre):
+                return tabla
+
+        with patch("src.silver_lambda.boto3.resource", return_value=Dyn()):
+            registrar_presentacion(
+                {"DYNAMODB_TABLE": "t"},
+                [{"sku": "s1", "canonical_food_id": "Arroz grano blanco",
+                  "presentacion": "Bolsa 5 kg"}])
+        self.assertIn("KeyConditionExpression", tabla.consultas[0])
+        self.assertEqual(tabla.consultas[0]["ExpressionAttributeValues"],
+                         {":pk": "META#presentacion#s1"})
+        self.assertEqual(tabla.items[0]["fecha"],
+                         datetime.now(timezone.utc).date().isoformat())
+
+    def test_version_no_tiene_ttl_y_se_escribe_una_vez(self):
+        _, particion = dia_actual()
+        llave1 = f"bronze/vtex-plazavea/{particion}/1.json"
+        llave2 = f"bronze/sisap-15011501/{particion}/mayorista-27-12-2026-1.html"
+        s3 = S3Falso([llave1, llave2],
+                     cuerpos={"vtex": CUERPO_VTEX, "sisap": CUERPO_SISAP})
+        puestos = []
+
+        class TablaFalsa:
+            def get_item(self, Key):
+                return {}
+
+            def query(self, **kwargs):
+                return {"Items": []}
+
+            def put_item(self, Item):
+                puestos.append(Item)
+
+        class DynFalso:
+            def Table(self, nombre):
+                return TablaFalsa()
+
+        with patch("src.silver_lambda.boto3.client", return_value=s3), \
+             patch("src.silver_lambda.boto3.resource",
+                   return_value=DynFalso()), \
+             patch.dict("os.environ", {"BRONZE_BUCKET": "b",
+                                       "STAGING_BUCKET": "s",
+                                       "DYNAMODB_TABLE": "t"}):
+            handler({"llaves": [llave1, llave2]}, None)
+        versiones = [i for i in puestos if i["pk"] == "META#version"]
+        self.assertEqual(len(versiones), 1)
+        self.assertNotIn("expires_at", versiones[0])
 
     def test_disponibilidad_acepta_available_booleano_y_legado(self):
         self.assertTrue(es_disponible({"Available": True}))
@@ -241,6 +331,10 @@ class PruebasSilverLambda(unittest.TestCase):
         class TablaFalsa:
             def get_item(self, Key):
                 return {}
+
+            def query(self, **kwargs):
+                pk = kwargs["ExpressionAttributeValues"][":pk"]
+                return {"Items": [i for i in puestos if i.get("pk") == pk]}
 
             def put_item(self, Item):
                 puestos.append(Item)

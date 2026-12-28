@@ -115,6 +115,18 @@ class PruebasApiPlanes(unittest.TestCase):
                       "grupo": "Cereales y derivados"}]
         self.assertEqual(ids_excluidos(alimentos, ("man",), ("gluten",)), ())
 
+    def test_ids_excluidos_por_grupo_de_alergia(self):
+        alimentos = [
+            {"id": 1, "nombre": "Queso fresco", "grupo": "Lacteos y huevos"},
+            {"id": 2, "nombre": "Pan frances", "grupo": "Panaderia"},
+            {"id": 3, "nombre": "Harina de trigo", "grupo": "Cereales y derivados"},
+            {"id": 4, "nombre": "Arroz grano blanco", "grupo": "Cereales y derivados"},
+            {"id": 5, "nombre": "Huevos", "grupo": "Lacteos y huevos"},
+        ]
+        self.assertEqual(ids_excluidos(alimentos, ("lacteos",), ()), (1, 5))
+        self.assertEqual(ids_excluidos(alimentos, ("gluten",), ()), (2, 3))
+        self.assertEqual(ids_excluidos(alimentos, ("huevo",), ()), (5,))
+
     def test_ids_excluidos_normaliza_tildes_y_mayusculas(self):
         alimentos = [
             {"id": 1, "nombre": "Platano", "grupo": "Frutas"},
@@ -131,6 +143,41 @@ class PruebasApiPlanes(unittest.TestCase):
         _, techos = derivar_pisos_y_techos(
             {"kcal": 2000.0, "proteina": 56.0}, config, 7, peso_kg=70.0)
         self.assertAlmostEqual(techos["proteina"], 70.0 * 2.2 * 7)
+
+    def test_recetario_ambiente_extrae_lista_de_s3(self):
+        recetas = json.loads(
+            (api.resolver_ruta_datos("recetario.json")).read_text(
+                encoding="utf-8"))
+
+        class Cuerpo:
+            def read(self):
+                return json.dumps(recetas).encode()
+
+        class S3:
+            def get_object(self, **kwargs):
+                return {"Body": Cuerpo()}
+
+        with mock.patch("src.api_planes.boto3.client", return_value=S3()):
+            lista = api.recetario_ambiente({"RECETARIO_BUCKET": "b"})
+        self.assertIsInstance(lista, list)
+        self.assertEqual(len(lista), len(recetas["recetas"]))
+
+    def test_construir_alimentos_expone_edad_por_alimento_y_la_mas_vieja(self):
+        items = [
+            {"pk": "PRICE#Arroz grano blanco", "precio_min": "4.50",
+             "fecha": "2026-12-21"},
+            {"pk": "PRICE#Queso fresco", "precio_min": "18.0",
+             "fecha": "2026-12-27"},
+            {"pk": "PRICE#Atun en aceite", "precio_min": "0",
+             "fecha": "2020-01-01"},
+        ]
+        alimentos, _, edad = construir_alimentos_falso(items)
+        por_nombre = {a["nombre"]: a for a in alimentos}
+        self.assertEqual(por_nombre["Arroz grano blanco"]["fecha_precio"],
+                         "2026-12-21")
+        self.assertGreater(por_nombre["Arroz grano blanco"]["edad_precio"],
+                           por_nombre["Queso fresco"]["edad_precio"])
+        self.assertEqual(edad, por_nombre["Arroz grano blanco"]["edad_precio"])
 
     def test_construir_alimentos_desde_precio_min(self):
         items = [{"pk": "PRICE#Arroz grano blanco", "precio_min": "4.50",
@@ -482,6 +529,66 @@ class PruebasPlanCompleto(unittest.TestCase):
                 {"BEDROCK_MODEL_ID": "deepseek.v3.2",
                  "GUARDRAIL_ID": "gr", "GUARDRAIL_VERSION": "1"}, []))
         self.assertIn("guardrail_rechazo", salida.getvalue())
+
+    def test_clave_de_cache_no_depende_del_peso_exacto(self):
+        config = {**CONFIG, "proteina_basal_g_por_kg": 0.8,
+                  "proteina_meta_g_por_kg_max": 2.2,
+                  "grasa_pct_energia_max": 0.35}
+        req_a = {n: bucket(v, FACTOR_BUCKET)
+                 for n, v in requerimientos_semanales(
+                     {"kcal": 2000.0, "proteina": 56.0, "grasa": 70.0,
+                      "carbohidrato": 343.0}, 7).items()}
+        req_b = {n: bucket(v, FACTOR_BUCKET)
+                 for n, v in requerimientos_semanales(
+                     {"kcal": 2000.0, "proteina": 56.32, "grasa": 70.0,
+                      "carbohidrato": 343.0}, 7).items()}
+        self.assertEqual(req_a, req_b)
+        pisos_a, techos_a = derivar_pisos_y_techos(req_a, config, 7)
+        pisos_b, techos_b = derivar_pisos_y_techos(req_b, config, 7)
+        argumentos = dict(objetivo="min_costo", metas={}, presupuesto=None,
+                          alergias=(), version_precios="2026-12-27", dias=7)
+        self.assertEqual(
+            clave_plan(req_a, pisos_minimos=pisos_a, techos=techos_a,
+                       **argumentos),
+            clave_plan(req_b, pisos_minimos=pisos_b, techos=techos_b,
+                       **argumentos))
+
+    def test_plan_usa_requerimientos_bucketeados_para_techos(self):
+        dynamo = DynamoFalsoPlan()
+        alternativa = {
+            "estado": "optimo", "objetivo": "min_costo",
+            "costo_alimentos": 10.0, "costo_total": 12.0,
+            "alimentos": [ALIMENTO_PLAN], "nutrientes": {"kcal": 14000.0},
+            "margen_abarrote": 2.0,
+        }
+        evento = {"body": json.dumps(TRIGGER_PLAN)}
+        with mock.patch("src.api_planes.cargar_configuracion",
+                        return_value=CONFIG_PLAN), \
+             mock.patch("src.api_planes.boto3.resource",
+                        return_value=dynamo), \
+             mock.patch("src.api_planes.contador_quota", return_value=True), \
+             mock.patch("src.api_planes.construir_alimentos",
+                        return_value=([ALIMENTO_PLAN], [], 0)), \
+             mock.patch("src.api_planes.cargar_ranuras", return_value={}), \
+             mock.patch("src.api_planes.ranuras_del_catalogo",
+                        return_value=({}, [])), \
+             mock.patch("src.api_planes.resolver_alternativas",
+                        return_value=[alternativa]) as resolver, \
+             mock.patch("src.api_planes.recetario_ambiente", return_value=[]), \
+             mock.patch("src.api_planes.filtrar_por_ingredientes",
+                        return_value=[]), \
+             mock.patch("src.api_planes.redactar_menu",
+                        return_value={"dias": []}):
+            api.plan(evento, None)
+        techos = resolver.call_args.kwargs["techos"]
+        self.assertIn("proteina", techos)
+        self.assertNotIn(70.0 * 2.2 * 7, techos.values())
+
+    def test_item_cache_usa_fecha_actual_fija(self):
+        from src.cache_planes import item_cache
+        item = item_cache("x", {"estado": "optimo"})
+        self.assertEqual(item["fecha"], "actual")
+        self.assertIn("expires_at", item)
 
     def test_clave_de_cache_agrupa_mismo_bucket_y_tildes(self):
         base = {"kcal": 17549.7, "proteina": 392.0}

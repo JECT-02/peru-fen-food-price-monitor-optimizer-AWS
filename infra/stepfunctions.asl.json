@@ -158,7 +158,8 @@
             "Type": "Task",
             "Resource": "arn:aws:states:::lambda:invoke",
             "Parameters": {
-              "FunctionName.$": "$.funcion"
+              "FunctionName.$": "$.funcion",
+              "Payload.$": "$"
             },
             "Retry": [
               {
