@@ -80,11 +80,22 @@ def _limite_entero(valor, por_defecto: int = 0) -> int:
     return numero if numero > 0 else por_defecto
 
 
+def _contador(item: dict, campo: str) -> int | None:
+    dato = item.get(campo, 0)
+    if dato is None or dato == "":
+        return 0
+    return _token_entero(dato)
+
+
 def consumir_mensaje_alpha(dynamodb, tabla_nombre: str, huella: str,
                            config: dict) -> bool:
     tabla = dynamodb.Table(tabla_nombre)
     limite = _limite_entero(
         config.get("ALPHA_MAX_MENSAJES"), ALPHA_MAX_MENSAJES_DEFAULT)
+    item = _leer_item(tabla, f"ALPHA#{huella}", "actual")
+    usados_previos = _contador(item, "mensajes")
+    if usados_previos is None or usados_previos >= limite:
+        return False
     respuesta = tabla.update_item(
         Key={"pk": f"ALPHA#{huella}", "fecha": "actual"},
         UpdateExpression="ADD mensajes :uno SET expires_at :ttl",
@@ -95,8 +106,18 @@ def consumir_mensaje_alpha(dynamodb, tabla_nombre: str, huella: str,
         ReturnValues="UPDATED_NEW",
     )
     atributos = respuesta.get("Attributes", {})
-    usados = int(atributos.get("mensajes", 1))
-    return usados <= limite
+    usados = _contador(atributos, "mensajes")
+    return usados is not None and usados <= limite
+
+
+def mensajes_alpha_disponibles(dynamodb, tabla_nombre: str, huella: str,
+                               config: dict) -> bool:
+    limite = _limite_entero(
+        config.get("ALPHA_MAX_MENSAJES"), ALPHA_MAX_MENSAJES_DEFAULT)
+    tabla = dynamodb.Table(tabla_nombre)
+    item = _leer_item(tabla, f"ALPHA#{huella}", "actual")
+    usados = _contador(item, "mensajes")
+    return usados is not None and usados < limite
 
 
 def devolver_mensaje_alpha(dynamodb, tabla_nombre: str, huella: str) -> None:
@@ -108,6 +129,15 @@ def devolver_mensaje_alpha(dynamodb, tabla_nombre: str, huella: str) -> None:
     )
 
 
+def liberar_cuota_global(dynamodb, tabla_nombre: str, fecha: str) -> None:
+    tabla = dynamodb.Table(tabla_nombre)
+    tabla.update_item(
+        Key={"pk": f"QUOTA#{fecha}", "fecha": fecha},
+        UpdateExpression="ADD generados :menos",
+        ExpressionAttributeValues={":menos": -1},
+    )
+
+
 def tokens_alpha_disponibles(dynamodb, tabla_nombre: str, huella: str,
                              config: dict) -> bool:
     limite = _limite_entero(config.get("ALPHA_MAX_TOKENS"), 0)
@@ -115,7 +145,8 @@ def tokens_alpha_disponibles(dynamodb, tabla_nombre: str, huella: str,
         return True
     tabla = dynamodb.Table(tabla_nombre)
     item = _leer_item(tabla, f"ALPHA#{huella}", "actual")
-    return int(item.get("tokens", 0) or 0) < limite
+    tokens = _contador(item, "tokens")
+    return tokens is not None and tokens < limite
 
 
 def tokens_globales_disponibles(dynamodb, tabla_nombre: str, fecha: str,
@@ -125,7 +156,8 @@ def tokens_globales_disponibles(dynamodb, tabla_nombre: str, fecha: str,
         return True
     tabla = dynamodb.Table(tabla_nombre)
     item = _leer_item(tabla, f"QUOTA#{fecha}", fecha)
-    return int(item.get("tokens", 0) or 0) < limite
+    tokens = _contador(item, "tokens")
+    return tokens is not None and tokens < limite
 
 
 def _token_entero(dato) -> int | None:
