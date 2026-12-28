@@ -32,6 +32,8 @@ class PruebasCatalogoLoader(unittest.TestCase):
         self.assertEqual(len(tabla.items), 72)
         self.assertTrue(all(i["pk"].startswith("NUTRI#")
                             for i in tabla.items))
+        self.assertTrue(all(i["fecha"] == "actual" for i in tabla.items))
+        self.assertTrue(all("expires_at" in i for i in tabla.items))
 
     def test_handler_acepta_catalogo_en_evento(self):
         tabla = TablaFalsa()

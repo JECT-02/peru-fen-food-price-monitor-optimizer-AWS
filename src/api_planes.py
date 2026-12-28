@@ -24,9 +24,15 @@ from src.guardrails import validar_nota_redaccion
 from src.quota import (
     ALPHA_LIMITE_MENSAJE,
     cargar_configuracion,
+    consumir_mensaje_alpha,
     contador_quota,
+    devolver_mensaje_alpha,
+    estimar_tokens,
     extraer_uso_tokens,
-    registrar_uso_tokens,
+    liberar_cuota_global,
+    liquidar_tokens,
+    mensajes_alpha_disponibles,
+    reservar_tokens,
     tokens_alpha_disponibles,
     tokens_globales_disponibles,
     verificar_codigo_alpha,
@@ -211,8 +217,15 @@ def llamar_bedrock(config: dict, mensajes: list, devolver_uso: bool = False):
     if config.get("GUARDRAIL_ID") and config.get("GUARDRAIL_VERSION"):
         parametros["guardrailIdentifier"] = config["GUARDRAIL_ID"]
         parametros["guardrailVersion"] = config["GUARDRAIL_VERSION"]
-    respuesta = cliente.invoke_model(**parametros)
-    crudo = json.loads(respuesta["body"].read())
+    try:
+        respuesta = cliente.invoke_model(**parametros)
+        crudo = json.loads(respuesta["body"].read())
+    except Exception as error:
+        print(json.dumps({"evento": "bedrock_error",
+                          "rol": "narrativa",
+                          "tipo": type(error).__name__}))
+        uso = {"input_tokens": 0, "output_tokens": 0}
+        return (None, uso) if devolver_uso else None
     uso = extraer_uso_tokens(crudo)
     if crudo.get("amazon-bedrock-guardrailAction") == "INTERVENED":
         print(json.dumps({"evento": "guardrail_rechazo",
@@ -251,15 +264,22 @@ def redactar_menu(config: dict, canasta: dict, recetas: list,
                 "canasta": canasta, "recetas": recetas[:10],
                 "preferencia": preferencias})},
         ]
-        if on_uso is None:
-            texto = llamar_bedrock(config, mensajes)
-        else:
-            resultado = llamar_bedrock(config, mensajes, devolver_uso=True)
-            if isinstance(resultado, tuple):
-                texto, uso = resultado
+        try:
+            if on_uso is None:
+                texto = llamar_bedrock(config, mensajes)
             else:
-                texto, uso = resultado, None
-            on_uso(uso)
+                resultado = llamar_bedrock(
+                    config, mensajes, devolver_uso=True)
+                if isinstance(resultado, tuple):
+                    texto, uso = resultado
+                else:
+                    texto, uso = resultado, None
+                on_uso(uso)
+        except Exception as error:
+            print(json.dumps({"evento": "bedrock_error",
+                              "rol": "narrativa",
+                              "tipo": type(error).__name__}))
+            break
         if texto is None:
             break
         menu = extraer_json(texto)
@@ -342,11 +362,31 @@ def leer_historia(dynamodb, tabla_nombre: str, alimento: str, dias: int,
     return {"alimento": alimento, "dias": dias, "puntos": puntos}
 
 
-def cargar_catalogo_alimentos() -> list:
+def cargar_catalogo_alimentos(tabla=None) -> list:
     catalogo = json.loads(
         resolver_ruta_datos("catalogo_nutricional.json").read_text(
             encoding="utf-8"))
-    return catalogo["alimentos"]
+    alimentos = catalogo["alimentos"]
+    if tabla is None:
+        return alimentos
+    salida = []
+    for entrada in alimentos:
+        combinado = dict(entrada)
+        try:
+            item = tabla.get_item(
+                Key={"pk": f"NUTRI#{entrada['nombre']}", "fecha": "actual"}
+            ).get("Item")
+        except Exception:
+            item = None
+        if isinstance(item, dict) and isinstance(item.get("composicion"), dict):
+            combinado["nutrientes"] = item["composicion"]
+            for campo in ("grupo", "desperdicio", "rendimiento_coccion",
+                          "porcion_minima_g", "porcion_maxima_g",
+                          "estado_limites"):
+                if campo in item:
+                    combinado[campo] = item[campo]
+        salida.append(combinado)
+    return salida
 
 
 def _ultimo_item(tabla, pk: str) -> dict | None:
@@ -362,7 +402,7 @@ def _ultimo_item(tabla, pk: str) -> dict | None:
 
 def listar_precios(dynamodb, tabla_nombre: str) -> dict:
     tabla = dynamodb.Table(tabla_nombre)
-    catalogo = cargar_catalogo_alimentos()
+    catalogo = cargar_catalogo_alimentos(tabla)
     config = cargar_configuracion()
     umbral_salto = float(config.get("UMBRAL_ALERTA_SALTO", 0.30))
     precios = []
@@ -471,6 +511,15 @@ def respuesta_invalida(motivo: str) -> dict:
         {"estado": "invalido", "motivo": motivo})}
 
 
+def _revertir_cuota_plan(dynamodb, config: dict, fecha: str,
+                         huella_alpha: str | None) -> None:
+    if huella_alpha:
+        devolver_mensaje_alpha(
+            dynamodb, config["DYNAMODB_TABLE"], huella_alpha)
+    liberar_cuota_global(
+        dynamodb, config["DYNAMODB_TABLE"], fecha)
+
+
 def plan(evento, contexto) -> dict:
     cuerpo = leer_cuerpo(evento)
     if cuerpo is None:
@@ -495,6 +544,10 @@ def plan(evento, contexto) -> dict:
         return {"statusCode": 429, "body": json.dumps(
             {"error": "cupo diario de tokens agotado"})}
     if (huella_alpha and not tokens_alpha_disponibles(
+            dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
+        return {"statusCode": 429, "body": json.dumps(
+            {"error": ALPHA_LIMITE_MENSAJE})}
+    if (huella_alpha and not mensajes_alpha_disponibles(
             dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
         return {"statusCode": 429, "body": json.dumps(
             {"error": ALPHA_LIMITE_MENSAJE})}
@@ -563,18 +616,41 @@ def plan(evento, contexto) -> dict:
                               int(config.get("QUOTA_DIARIA", 200))):
             return {"statusCode": 429, "body": json.dumps(
                 {"error": "cupo diario agotado"})}
-        return renarrar_alternativa(
-            config, tabla, clave, cacheada, plan_cacheado,
-            narrar_alternativa, nota_redaccion, nota_hash,
-            dynamodb=dynamodb, fecha=fecha_hoy, alpha_hash=huella_alpha)
+        if (huella_alpha and not consumir_mensaje_alpha(
+                dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
+            _revertir_cuota_plan(dynamodb, config, fecha_hoy, None)
+            return {"statusCode": 429, "body": json.dumps(
+                {"error": ALPHA_LIMITE_MENSAJE})}
+        try:
+            respuesta = renarrar_alternativa(
+                config, tabla, clave, cacheada, plan_cacheado,
+                narrar_alternativa, nota_redaccion, nota_hash,
+                dynamodb=dynamodb, fecha=fecha_hoy, alpha_hash=huella_alpha)
+        except Exception:
+            _revertir_cuota_plan(
+                dynamodb, config, fecha_hoy, huella_alpha)
+            raise
+        if respuesta.get("statusCode") == 429:
+            _revertir_cuota_plan(
+                dynamodb, config, fecha_hoy, huella_alpha)
+        return respuesta
     if not contador_quota(dynamodb, config["DYNAMODB_TABLE"], fecha_hoy,
                           int(config.get("QUOTA_DIARIA", 200))):
         return {"statusCode": 429, "body": json.dumps(
             {"error": "cupo diario agotado"})}
+    if (huella_alpha and not consumir_mensaje_alpha(
+            dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
+        _revertir_cuota_plan(dynamodb, config, fecha_hoy, None)
+        return {"statusCode": 429, "body": json.dumps(
+            {"error": ALPHA_LIMITE_MENSAJE})}
 
-    alimentos, excluidos, edad_datos = construir_alimentos(
-        dynamodb, config["DYNAMODB_TABLE"], cargar_catalogo_alimentos(),
-        tabla=tabla)
+    try:
+        alimentos, excluidos, edad_datos = construir_alimentos(
+            dynamodb, config["DYNAMODB_TABLE"],
+            cargar_catalogo_alimentos(tabla), tabla=tabla)
+    except Exception:
+        _revertir_cuota_plan(dynamodb, config, fecha_hoy, huella_alpha)
+        raise
     excluidos_por_usuario = ids_excluidos(
         alimentos, revision["alergias"], revision["exclusiones"])
     ranuras, sin_candidatos = ranuras_del_catalogo(
@@ -583,21 +659,25 @@ def plan(evento, contexto) -> dict:
         canasta = canasta_sin_ranuras(
             sin_candidatos, revision, presupuesto, margen_abarrote, edad_datos)
         return {"statusCode": 200, "body": json.dumps(canasta)}
-    alternativas = resolver_alternativas(
-        alimentos, requerimientos_bucket, "balanceado",
-        presupuesto=presupuesto_bucket,
-        alergias=excluidos_por_usuario,
-        margen_abarrote=margen_abarrote,
-        objetivo=revision["objetivo"],
-        metas=metas_bucket,
-        pisos_minimos=pisos,
-        techos=techos,
-        escala_hogar=escala_temporal(dias),
-        ranuras=ranuras,
-        K=int(config.get("MGA_K", MGA_K_DEFAULT)),
-        delta=float(config.get("MGA_DELTA", MGA_DELTA_DEFAULT)),
-        bandas_seguras=bandas_seguras,
-    )
+    try:
+        alternativas = resolver_alternativas(
+            alimentos, requerimientos_bucket, "balanceado",
+            presupuesto=presupuesto_bucket,
+            alergias=excluidos_por_usuario,
+            margen_abarrote=margen_abarrote,
+            objetivo=revision["objetivo"],
+            metas=metas_bucket,
+            pisos_minimos=pisos,
+            techos=techos,
+            escala_hogar=escala_temporal(dias),
+            ranuras=ranuras,
+            K=int(config.get("MGA_K", MGA_K_DEFAULT)),
+            delta=float(config.get("MGA_DELTA", MGA_DELTA_DEFAULT)),
+            bandas_seguras=bandas_seguras,
+        )
+    except Exception:
+        _revertir_cuota_plan(dynamodb, config, fecha_hoy, huella_alpha)
+        raise
     narrada = min(narrar_alternativa, len(alternativas) - 1)
     canasta = dict(alternativas[narrada])
     canasta["todas"] = alternativas
@@ -635,16 +715,41 @@ def plan(evento, contexto) -> dict:
             or estado_canasta.startswith("alternativa_")):
         return {"statusCode": 200, "body": json.dumps(canasta)}
 
-    recetas = filtrar_por_ingredientes(
-        recetario_ambiente(config), canasta["alimentos"])
+    try:
+        recetas = filtrar_por_ingredientes(
+            recetario_ambiente(config), canasta["alimentos"])
+    except Exception:
+        _revertir_cuota_plan(dynamodb, config, fecha_hoy, huella_alpha)
+        raise
+    reserva_menu = reservar_tokens(
+        dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config, huella_alpha,
+        estimar_tokens(
+            [{"canasta": canasta, "recetas": recetas[:10]}], 2000)
+        * INTENTOS_BEDROCK)
+    if reserva_menu is None:
+        _revertir_cuota_plan(dynamodb, config, fecha_hoy, huella_alpha)
+        return {"statusCode": 429, "body": json.dumps(
+            {"error": "cupo diario de tokens agotado"})}
+    uso_total = {"input_tokens": 0, "output_tokens": 0}
 
     def acumular_uso(uso):
-        registrar_uso_tokens(
-            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config, uso,
-            huella_alpha)
+        if isinstance(uso, dict):
+            uso_total["input_tokens"] += int(
+                uso.get("input_tokens", 0) or 0)
+            uso_total["output_tokens"] += int(
+                uso.get("output_tokens", 0) or 0)
 
-    menu = redactar_menu(
-        config, canasta, recetas, nota_redaccion, on_uso=acumular_uso)
+    try:
+        menu = redactar_menu(
+            config, canasta, recetas, nota_redaccion, on_uso=acumular_uso)
+    except Exception as error:
+        print(json.dumps({"evento": "bedrock_error",
+                          "rol": "narrativa",
+                          "tipo": type(error).__name__}))
+        menu = None
+    liquidar_tokens(
+        dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config, uso_total,
+        huella_alpha, reserva_menu)
     if menu is None:
         canasta["menu"] = {
             "nota": "plan sin narrativa: los intentos de redaccion no "
@@ -672,15 +777,38 @@ def renarrar_alternativa(config: dict, tabla, clave: str, cacheada: dict,
         recetario_ambiente(config),
         elegida["alimentos"],
     )
-    def acumular_uso(uso):
-        if dynamodb is not None and fecha:
-            registrar_uso_tokens(
-                dynamodb, config["DYNAMODB_TABLE"], fecha, config, uso,
-                alpha_hash)
+    reserva_menu = 0
+    uso_total = {"input_tokens": 0, "output_tokens": 0}
+    if dynamodb is not None and fecha:
+        reserva_menu = reservar_tokens(
+            dynamodb, config["DYNAMODB_TABLE"], fecha, config, alpha_hash,
+            estimar_tokens(
+                [{"canasta": elegida, "recetas": recetas[:10]}], 2000)
+            * INTENTOS_BEDROCK)
+        if reserva_menu is None:
+            return {"statusCode": 429, "body": json.dumps(
+                {"error": "cupo diario de tokens agotado"})}
 
-    menu = redactar_menu(
-        config, elegida, recetas, nota_redaccion,
-        on_uso=acumular_uso if dynamodb is not None else None)
+    def acumular_uso(uso):
+        if dynamodb is not None and fecha and isinstance(uso, dict):
+            uso_total["input_tokens"] += int(
+                uso.get("input_tokens", 0) or 0)
+            uso_total["output_tokens"] += int(
+                uso.get("output_tokens", 0) or 0)
+
+    try:
+        menu = redactar_menu(
+            config, elegida, recetas, nota_redaccion,
+            on_uso=acumular_uso if dynamodb is not None else None)
+    except Exception as error:
+        print(json.dumps({"evento": "bedrock_error",
+                          "rol": "narrativa",
+                          "tipo": type(error).__name__}))
+        menu = None
+    if dynamodb is not None and fecha:
+        liquidar_tokens(
+            dynamodb, config["DYNAMODB_TABLE"], fecha, config, uso_total,
+            alpha_hash, reserva_menu)
     elegida["menu"] = menu or {
         "nota": "plan sin narrativa: los intentos de redaccion no "
                 "pasaron la validacion",

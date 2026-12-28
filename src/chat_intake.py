@@ -18,10 +18,13 @@ from src.quota import (
     consumir_mensaje_alpha,
     contador_quota,
     devolver_mensaje_alpha,
+    estimar_tokens,
     extraer_uso_tokens,
     liberar_cuota_global,
+    liberar_reserva_tokens,
+    liquidar_tokens,
     mensajes_alpha_disponibles,
-    registrar_uso_tokens,
+    reservar_tokens,
     tokens_alpha_disponibles,
     tokens_globales_disponibles,
     verificar_codigo_alpha,
@@ -294,14 +297,27 @@ def handler(evento, contexto) -> dict:
     conversacion_modelo = delimitar_historial(historial) + [{
         "role": "user",
         "content": bloque_usuario + bloque_nombre + contexto}]
+    mensajes_modelo = (
+        [{"role": "system", "content": INSTRUCCIONES}]
+        + conversacion_modelo)
+    reserva_tokens = reservar_tokens(
+        dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config,
+        huella_alpha, estimar_tokens(mensajes_modelo, 1000))
+    if reserva_tokens is None:
+        if huella_alpha:
+            devolver_mensaje_alpha(
+                dynamodb, config["DYNAMODB_TABLE"], huella_alpha)
+        liberar_cuota_global(
+            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy)
+        return {"statusCode": 429, "body": json.dumps(
+            {"error": "cupo diario de tokens agotado"})}
     try:
         resultado_modelo = invocar_modelo(
-            config,
-            [{"role": "system", "content": INSTRUCCIONES}]
-            + conversacion_modelo,
-            devolver_uso=True,
-        )
+            config, mensajes_modelo, devolver_uso=True)
     except Exception:
+        liberar_reserva_tokens(
+            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy,
+            huella_alpha, reserva_tokens)
         if huella_alpha:
             devolver_mensaje_alpha(
                 dynamodb, config["DYNAMODB_TABLE"], huella_alpha)
@@ -315,9 +331,9 @@ def handler(evento, contexto) -> dict:
         texto, uso = resultado_modelo
     else:
         texto, uso = resultado_modelo, None
-    registrar_uso_tokens(
+    liquidar_tokens(
         dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config, uso,
-        huella_alpha)
+        huella_alpha, reserva_tokens)
     sobre = extraer_json(texto or "")
     if intervenido:
         respuesta = RESPUESTA_SEGURA

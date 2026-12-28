@@ -1,9 +1,11 @@
 import hashlib
+import json
 import math
 import os
 import time
 
 import boto3
+from botocore.exceptions import ClientError
 
 QUOTA_DIARIA_DEFAULT = 200
 TTL_SEGUNDOS = 48 * 3600
@@ -27,18 +29,38 @@ def cargar_configuracion() -> dict:
     return configuracion
 
 
+def _consumir_con_limite(tabla, key: dict, campo: str, limite: int,
+                         ttl_segundos: int) -> bool:
+    try:
+        respuesta = tabla.update_item(
+            Key=key,
+            UpdateExpression=f"ADD {campo} :uno SET expires_at :ttl",
+            ConditionExpression=(
+                f"attribute_not_exists({campo}) OR {campo} < :limite"),
+            ExpressionAttributeValues={
+                ":uno": 1,
+                ":limite": limite,
+                ":ttl": int(time.time()) + ttl_segundos,
+            },
+            ReturnValues="UPDATED_NEW",
+        )
+    except ClientError as error:
+        codigo = error.response.get("Error", {}).get("Code")
+        if codigo == "ConditionalCheckFailedException":
+            return False
+        raise
+    atributos = (respuesta or {}).get("Attributes", {})
+    if campo in atributos:
+        usado = _token_entero(atributos[campo])
+        return usado is not None and usado <= limite
+    return True
+
+
 def contador_quota(dynamodb, tabla_nombre, fecha, limite: int) -> bool:
     tabla = dynamodb.Table(tabla_nombre)
-    respuesta = tabla.update_item(
-        Key={"pk": f"QUOTA#{fecha}", "fecha": fecha},
-        UpdateExpression="ADD generados :uno SET expires_at :ttl",
-        ExpressionAttributeValues={
-            ":uno": 1,
-            ":ttl": int(time.time()) + TTL_SEGUNDOS,
-        },
-        ReturnValues="UPDATED_NEW",
-    )
-    return int(respuesta["Attributes"]["generados"]) <= limite
+    return _consumir_con_limite(
+        tabla, {"pk": f"QUOTA#{fecha}", "fecha": fecha},
+        "generados", limite, TTL_SEGUNDOS)
 
 
 def config_alpha_hashes(config: dict) -> set:
@@ -96,18 +118,9 @@ def consumir_mensaje_alpha(dynamodb, tabla_nombre: str, huella: str,
     usados_previos = _contador(item, "mensajes")
     if usados_previos is None or usados_previos >= limite:
         return False
-    respuesta = tabla.update_item(
-        Key={"pk": f"ALPHA#{huella}", "fecha": "actual"},
-        UpdateExpression="ADD mensajes :uno SET expires_at :ttl",
-        ExpressionAttributeValues={
-            ":uno": 1,
-            ":ttl": int(time.time()) + ALPHA_TTL_SEGUNDOS,
-        },
-        ReturnValues="UPDATED_NEW",
-    )
-    atributos = respuesta.get("Attributes", {})
-    usados = _contador(atributos, "mensajes")
-    return usados is not None and usados <= limite
+    return _consumir_con_limite(
+        tabla, {"pk": f"ALPHA#{huella}", "fecha": "actual"},
+        "mensajes", limite, ALPHA_TTL_SEGUNDOS)
 
 
 def mensajes_alpha_disponibles(dynamodb, tabla_nombre: str, huella: str,
@@ -196,6 +209,116 @@ def extraer_uso_tokens(crudo: dict) -> dict:
         "output_tokens": valor("output_tokens", "completion_tokens",
                                "outputTokens"),
     }
+
+
+def estimar_tokens(mensajes: list, max_tokens: int) -> int:
+    try:
+        texto = json.dumps(mensajes, ensure_ascii=False)
+    except (TypeError, ValueError):
+        texto = str(mensajes)
+    return max(1, len(texto.encode("utf-8")) // 4 + int(max_tokens))
+
+
+def _ajustar_tokens(tabla, key: dict, cantidad: int,
+                    ttl_segundos: int) -> None:
+    if cantidad == 0:
+        return
+    tabla.update_item(
+        Key=key,
+        UpdateExpression="ADD tokens :cant SET expires_at :ttl",
+        ExpressionAttributeValues={
+            ":cant": int(cantidad),
+            ":ttl": int(time.time()) + ttl_segundos,
+        },
+        ReturnValues="UPDATED_NEW",
+    )
+
+
+def _reservar_contador(tabla, key: dict, limite: int, cantidad: int,
+                       ttl_segundos: int) -> bool:
+    try:
+        tabla.update_item(
+            Key=key,
+            UpdateExpression="ADD tokens :cant SET expires_at :ttl",
+            ConditionExpression=(
+                "attribute_not_exists(tokens) OR tokens <= :tope"),
+            ExpressionAttributeValues={
+                ":cant": cantidad,
+                ":tope": limite - cantidad,
+                ":ttl": int(time.time()) + ttl_segundos,
+            },
+            ReturnValues="UPDATED_NEW",
+        )
+    except ClientError as error:
+        codigo = error.response.get("Error", {}).get("Code")
+        if codigo == "ConditionalCheckFailedException":
+            return False
+        raise
+    return True
+
+
+def reservar_tokens(dynamodb, tabla_nombre: str, fecha: str, config: dict,
+                    huella_alpha: str | None, cantidad: int) -> int | None:
+    limite_global = _limite_entero(config.get("QUOTA_TOKENS_DIARIA"), 0)
+    limite_alpha = _limite_entero(config.get("ALPHA_MAX_TOKENS"), 0)
+    if not limite_global and not (huella_alpha and limite_alpha):
+        return 0
+    limites = [l for l in (limite_global,
+                           limite_alpha if huella_alpha else 0) if l]
+    cantidad = max(1, min(int(cantidad), *limites))
+    tabla = dynamodb.Table(tabla_nombre)
+    clave_quota = {"pk": f"QUOTA#{fecha}", "fecha": fecha}
+    if limite_global:
+        if not _reservar_contador(tabla, clave_quota, limite_global,
+                                  cantidad, TTL_SEGUNDOS):
+            return None
+    elif huella_alpha:
+        _ajustar_tokens(tabla, clave_quota, cantidad, TTL_SEGUNDOS)
+    if huella_alpha:
+        clave_alpha = {"pk": f"ALPHA#{huella_alpha}", "fecha": "actual"}
+        if limite_alpha:
+            if not _reservar_contador(tabla, clave_alpha, limite_alpha,
+                                      cantidad, ALPHA_TTL_SEGUNDOS):
+                _ajustar_tokens(tabla, clave_quota, -cantidad, TTL_SEGUNDOS)
+                return None
+        else:
+            _ajustar_tokens(tabla, clave_alpha, cantidad, ALPHA_TTL_SEGUNDOS)
+    return cantidad
+
+
+def liberar_reserva_tokens(dynamodb, tabla_nombre: str, fecha: str,
+                           huella_alpha: str | None,
+                           reservado: int) -> None:
+    if not reservado:
+        return
+    tabla = dynamodb.Table(tabla_nombre)
+    _ajustar_tokens(
+        tabla, {"pk": f"QUOTA#{fecha}", "fecha": fecha},
+        -reservado, TTL_SEGUNDOS)
+    if huella_alpha:
+        _ajustar_tokens(
+            tabla, {"pk": f"ALPHA#{huella_alpha}", "fecha": "actual"},
+            -reservado, ALPHA_TTL_SEGUNDOS)
+
+
+def liquidar_tokens(dynamodb, tabla_nombre: str, fecha: str, config: dict,
+                    uso: dict, huella_alpha: str | None,
+                    reservado: int) -> int:
+    if not isinstance(uso, dict):
+        uso = {"input_tokens": 0, "output_tokens": 0}
+    actual = int(uso.get("input_tokens", 0) or 0) + int(
+        uso.get("output_tokens", 0) or 0)
+    delta = actual - int(reservado or 0)
+    if delta:
+        tabla = dynamodb.Table(tabla_nombre)
+        _ajustar_tokens(
+            tabla, {"pk": f"QUOTA#{fecha}", "fecha": fecha},
+            delta, TTL_SEGUNDOS)
+        if huella_alpha:
+            _ajustar_tokens(
+                tabla, {"pk": f"ALPHA#{huella_alpha}", "fecha": "actual"},
+                delta, ALPHA_TTL_SEGUNDOS)
+    return actual
 
 
 def registrar_uso_tokens(dynamodb, tabla_nombre: str, fecha: str,

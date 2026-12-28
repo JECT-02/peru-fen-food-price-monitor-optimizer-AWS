@@ -52,15 +52,26 @@ class TablaMemoria:
         self.items[(Item["pk"], Item["fecha"])] = dict(Item)
 
     def update_item(self, Key, UpdateExpression=None,
-                    ExpressionAttributeValues=None, ReturnValues=None):
+                    ExpressionAttributeValues=None, ReturnValues=None,
+                    ConditionExpression=None, ExpressionAttributeNames=None):
         clave = (Key["pk"], Key["fecha"])
+        valores = ExpressionAttributeValues or {}
         item = dict(self.items.get(clave, {"generados": 0}))
-        item["generados"] = int(item.get("generados", 0)) + int(
-            ExpressionAttributeValues[":uno"])
-        item["expires_at"] = ExpressionAttributeValues[":ttl"]
+        for campo in ("generados", "mensajes", "tokens"):
+            if campo in (UpdateExpression or ""):
+                if ":cant" in valores:
+                    cambio = int(valores[":cant"])
+                elif ":uno" in valores:
+                    cambio = int(valores[":uno"])
+                elif ":total" in valores:
+                    cambio = int(valores[":total"])
+                else:
+                    cambio = int(valores.get(":menos", 0))
+                item[campo] = int(item.get(campo, 0)) + cambio
+        if ":ttl" in valores:
+            item["expires_at"] = valores[":ttl"]
         self.items[clave] = item
-        return {"Attributes": {"generados": item["generados"],
-                               "expires_at": item["expires_at"]}}
+        return {"Attributes": item}
 
 
 class DynamoFalso:

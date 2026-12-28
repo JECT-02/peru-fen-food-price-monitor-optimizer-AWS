@@ -517,6 +517,53 @@ class PruebasPlanCompleto(unittest.TestCase):
         self.assertIn("rango_costo", cuerpo)
         self.assertEqual(len(dynamo.tabla.items), 1)
 
+    def test_plan_con_bedrock_caido_devuelve_canasta_sin_narrativa(self):
+        dynamo = DynamoFalsoPlan()
+        alternativa = {
+            "estado": "optimo", "objetivo": "min_costo",
+            "costo_alimentos": 10.0, "costo_total": 12.0,
+            "alimentos": [ALIMENTO_PLAN], "nutrientes": {"kcal": 14000.0},
+            "margen_abarrote": 2.0,
+        }
+
+        class ClienteFalla:
+            def invoke_model(self, **kwargs):
+                raise RuntimeError("bedrock caido")
+
+        evento = {"body": json.dumps(TRIGGER_PLAN)}
+        with mock.patch("src.api_planes.cargar_configuracion",
+                        return_value={**CONFIG_PLAN,
+                                      "BEDROCK_MODEL_ID": "deepseek.v3.2"}), \
+             mock.patch("src.api_planes.boto3.resource",
+                        return_value=dynamo), \
+             mock.patch("src.api_planes.boto3.client",
+                        return_value=ClienteFalla()), \
+             mock.patch("src.api_planes.contador_quota", return_value=True), \
+             mock.patch("src.api_planes.construir_alimentos",
+                        return_value=([ALIMENTO_PLAN], [], 0)), \
+             mock.patch("src.api_planes.cargar_ranuras", return_value={}), \
+             mock.patch("src.api_planes.ranuras_del_catalogo",
+                        return_value=({}, [])), \
+             mock.patch("src.api_planes.resolver_alternativas",
+                        return_value=[alternativa]), \
+             mock.patch("src.api_planes.recetario_ambiente", return_value=[]), \
+             mock.patch("src.api_planes.filtrar_por_ingredientes",
+                        return_value=[]):
+            respuesta = api.plan(evento, None)
+        self.assertEqual(respuesta["statusCode"], 200)
+        cuerpo = json.loads(respuesta["body"])
+        self.assertIn("plan sin narrativa", cuerpo["menu"]["nota"])
+
+    def test_cargar_catalogo_alimentos_usa_nutri_si_existe(self):
+        class Tabla:
+            def get_item(self, Key):
+                return {"Item": {"composicion": {"kcal": 123.0},
+                                 "grupo": "Prueba"}}
+
+        alimentos = api.cargar_catalogo_alimentos(Tabla())
+        self.assertEqual(alimentos[0]["nutrientes"], {"kcal": 123.0})
+        self.assertEqual(alimentos[0]["grupo"], "Prueba")
+
     def test_presupuesto_cero_no_se_confunde_con_sin_presupuesto(self):
         base = {"kcal": 17549.7, "proteina": 392.0}
         argumentos = dict(objetivo="min_costo", metas={}, alergias=(),
