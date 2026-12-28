@@ -24,7 +24,14 @@ def receta_usada(receta: dict, nombres_comidas: list) -> bool:
     nombre = normalizar_nombre(receta.get("nombre"))
     if not nombre:
         return False
-    return any(nombre in comida for comida in nombres_comidas)
+    tokens_receta = set(nombre.split())
+    for comida in nombres_comidas:
+        if nombre in comida:
+            return True
+        if (len(tokens_receta) >= 2
+                and tokens_receta <= set(comida.split())):
+            return True
+    return False
 
 
 def validar_menu(menu: dict, canasta: dict, recetas_usadas: list) -> dict:
@@ -36,6 +43,7 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list) -> dict:
     costo_menu = 0.0
     nutrientes_menu = {}
     nombres_comidas = []
+    abarrotes_totales = 0.0
     for numero_dia, dia in enumerate(menu.get("dias", []), start=1):
         if not isinstance(dia, dict) or not isinstance(
                 dia.get("comidas"), list) or not dia.get("comidas"):
@@ -52,9 +60,9 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list) -> dict:
                 if inventado in comida:
                     problemas.append(
                         f"dia {numero_dia}: el modelo invento {inventado}")
-            if "pasos" in comida and not (
-                    isinstance(comida["pasos"], list)
-                    and all(isinstance(p, str) for p in comida["pasos"])):
+            pasos = comida.get("pasos")
+            if not (isinstance(pasos, list) and pasos
+                    and all(isinstance(p, str) and p.strip() for p in pasos)):
                 problemas.append(
                     f"dia {numero_dia}: pasos de preparacion invalidos")
             ingredientes = comida["ingredientes"]
@@ -83,14 +91,23 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list) -> dict:
                                 + float(valor) * (1.0 - desperdicio)
                                 * gramos / 100.0)
                 elif es_abarrote(ingrediente):
-                    if gramos > PESO_ABARROTE_MAX:
-                        problemas.append(
-                            f"abarrote {ingrediente}: {gramos} g exceden "
-                            f"{PESO_ABARROTE_MAX} g")
+                    abarrotes_totales += gramos
                 else:
                     problemas.append(
                         f"ingrediente fuera del solver y de la despensa: "
                         f"{ingrediente}")
+    if abarrotes_totales > PESO_ABARROTE_MAX:
+        problemas.append(
+            f"abarrotes: {round(abarrotes_totales, 1)} g exceden "
+            f"{PESO_ABARROTE_MAX} g en el menu")
+    for alimento in canasta.get("alimentos", []):
+        objetivo = float(alimento.get("gramos") or 0.0)
+        usado = gramos_totales.get(alimento["nombre"], 0.0)
+        piso = objetivo * (1 - MARGEN_TOLERANCIA) - 1
+        if usado < piso:
+            problemas.append(
+                f"{alimento['nombre']}: el menu usa {usado} g y la canasta "
+                f"asigna {objetivo} g")
     for receta in recetas_usadas:
         if not receta_usada(receta, nombres_comidas):
             continue
@@ -107,12 +124,22 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list) -> dict:
         problemas.append(
             f"costo del menu {costo_recalculado} excede "
             f"{round(limite_costo, 2)} de la canasta")
+    piso_costo = canasta.get("costo_alimentos", 0.0) * (
+        1 - MARGEN_TOLERANCIA) - 1
+    if costo_recalculado < piso_costo:
+        problemas.append(
+            f"costo del menu {costo_recalculado} no cubre "
+            f"{round(piso_costo, 2)} de la canasta")
     for nutriente, valor_canasta in (canasta.get("nutrientes") or {}).items():
         valor_menu = round(nutrientes_menu.get(nutriente, 0.0), 2)
         if valor_menu > valor_canasta * (1 + MARGEN_TOLERANCIA) + 1:
             problemas.append(
                 f"{nutriente}: el menu declara {valor_menu} y la canasta "
                 f"aporta {valor_canasta}")
+        if valor_menu < valor_canasta * (1 - MARGEN_TOLERANCIA) - 1:
+            problemas.append(
+                f"{nutriente}: el menu declara {valor_menu} y no cubre "
+                f"{valor_canasta} de la canasta")
     if not problemas:
         return {
             "valido": True,

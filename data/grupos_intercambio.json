@@ -1,131 +1,130 @@
 {
- "estado": "propuesto",
- "fuente": "Diagnostico de 4 fuentes (docs/diagnostico_intercambio.md) con filas CENAN verificadas por codigo; rangos semanales propuestos alineados a la canasta real de la verificacion, pendiente de validacion nutricional (gate F1)",
- "ranuras": [
-  {
-   "ranura": "tuberculos",
-   "min_g_semana": 3000,
-   "max_g_semana": 14000,
-   "max_individual_g": 8000,
-   "candidatos": [
-    "Papa amarilla",
-    "Papa blanca",
-    "Papa huayro",
-    "Papa canchan",
-    "Camote",
-    "Yuca",
-    "Olluco",
-    "Arracacha"
-   ]
-  },
-  {
-   "ranura": "cereales",
-   "min_g_semana": 1500,
-   "max_g_semana": 8000,
-   "max_individual_g": 5000,
-   "candidatos": [
-    "Arroz grano blanco",
-    "Fideos tallarin",
-    "Harina de trigo",
-    "Quinua",
-    "Avena",
-    "Pan frances",
-    "Kiwicha",
-    "Pan de molde"
-   ]
-  },
-  {
-   "ranura": "legumbres",
-   "min_g_semana": 400,
-   "max_g_semana": 2500,
-   "max_individual_g": 1500,
-   "candidatos": [
-    "Frijol grano seco",
-    "Lenteja",
-    "Garbanzo",
-    "Arveja grano verde",
-    "Haba grano verde",
-    "Frejol castilla",
-    "Frejol negro",
-    "Frejol california",
-    "Tarhui"
-   ]
-  },
-  {
-   "ranura": "proteina_animal",
-   "min_g_semana": 600,
-   "max_g_semana": 4000,
-   "max_individual_g": 2500,
-   "candidatos": [
-    "Pollo eviscerado",
-    "Pavo",
-    "Res",
-    "Cerdo",
-    "Higado de pollo"
-   ]
-  },
-  {
-   "ranura": "lacteos_huevos",
-   "min_g_semana": 400,
-   "max_g_semana": 3500,
-   "max_individual_g": 2500,
-   "candidatos": [
-    "Leche evaporada",
-    "Leche en polvo",
-    "Leche fresca",
-    "Queso fresco"
-   ]
-  },
-  {
-   "ranura": "frutas",
-   "min_g_semana": 1000,
-   "max_g_semana": 6000,
-   "max_individual_g": 3000,
-   "candidatos": [
-    "Platano",
-    "Naranja",
-    "Manzana",
-    "Mango",
-    "Melon",
-    "Pina",
-    "Mandarina",
-    "Papaya",
-    "Sandia"
-   ]
-  },
-  {
-   "ranura": "verduras",
-   "min_g_semana": 500,
-   "max_g_semana": 3500,
-   "max_individual_g": 2000,
-   "candidatos": [
-    "Tomate",
-    "Zanahoria",
-    "Cebolla de cabeza",
-    "Zapallo macre",
-    "Apio",
-    "Beterraga",
-    "Vainita",
-    "Ajo",
-    "Limon",
-    "Brocoli",
-    "Col",
-    "Acelga",
-    "Coliflor",
-    "Pepino"
-   ]
-  },
-  {
-   "ranura": "grasas_azucares",
-   "min_g_semana": 100,
-   "max_g_semana": 800,
-   "max_individual_g": 700,
-   "candidatos": [
-    "Aceite vegetal",
-    "Aceite de girasol",
-    "Aceite de maiz",
-    "Azucar comercial"
-   ]
-  }
- ]
+  "estado": "propuesto",
+  "fuente": "Diagnostico de 4 fuentes (docs/diagnostico_intercambio.md) con filas CENAN verificadas por codigo; rangos semanales propuestos alineados a la canasta real de la verificacion, pendiente de validacion nutricional (gate F1)",
+  "ranuras": [
+    {
+      "ranura": "tuberculos",
+      "min_g_semana": 3000,
+      "max_g_semana": 14000,
+      "max_individual_g": 8000,
+      "candidatos": [
+        "Papa amarilla",
+        "Papa blanca",
+        "Papa huayro",
+        "Papa canchan",
+        "Camote",
+        "Yuca",
+        "Olluco",
+        "Arracacha"
+      ]
+    },
+    {
+      "ranura": "cereales",
+      "min_g_semana": 1500,
+      "max_g_semana": 8000,
+      "max_individual_g": 5000,
+      "candidatos": [
+        "Arroz grano blanco",
+        "Fideos tallarin",
+        "Harina de trigo",
+        "Quinua",
+        "Avena",
+        "Pan frances",
+        "Kiwicha",
+        "Pan de molde"
+      ]
+    },
+    {
+      "ranura": "legumbres",
+      "min_g_semana": 400,
+      "max_g_semana": 2500,
+      "max_individual_g": 1500,
+      "candidatos": [
+        "Frijol grano seco",
+        "Lenteja",
+        "Garbanzo",
+        "Arveja grano verde",
+        "Haba grano verde",
+        "Frejol castilla",
+        "Frejol negro",
+        "Frejol california",
+        "Tarhui"
+      ]
+    },
+    {
+      "ranura": "proteina_animal",
+      "min_g_semana": 600,
+      "max_g_semana": 4000,
+      "max_individual_g": 2500,
+      "candidatos": [
+        "Pollo eviscerado",
+        "Pavo",
+        "Res",
+        "Cerdo",
+        "Higado de pollo"
+      ]
+    },
+    {
+      "ranura": "lacteos_huevos",
+      "min_g_semana": 400,
+      "max_g_semana": 3500,
+      "max_individual_g": 2500,
+      "candidatos": [
+        "Leche en polvo",
+        "Leche fresca",
+        "Queso fresco"
+      ]
+    },
+    {
+      "ranura": "frutas",
+      "min_g_semana": 1000,
+      "max_g_semana": 6000,
+      "max_individual_g": 3000,
+      "candidatos": [
+        "Platano",
+        "Naranja",
+        "Manzana",
+        "Mango",
+        "Melon",
+        "Pina",
+        "Mandarina",
+        "Papaya",
+        "Sandia"
+      ]
+    },
+    {
+      "ranura": "verduras",
+      "min_g_semana": 500,
+      "max_g_semana": 3500,
+      "max_individual_g": 2000,
+      "candidatos": [
+        "Tomate",
+        "Zanahoria",
+        "Cebolla de cabeza",
+        "Zapallo macre",
+        "Apio",
+        "Beterraga",
+        "Vainita",
+        "Ajo",
+        "Limon",
+        "Brocoli",
+        "Col",
+        "Acelga",
+        "Coliflor",
+        "Pepino"
+      ]
+    },
+    {
+      "ranura": "grasas_azucares",
+      "min_g_semana": 100,
+      "max_g_semana": 800,
+      "max_individual_g": 700,
+      "candidatos": [
+        "Aceite vegetal",
+        "Aceite de girasol",
+        "Aceite de maiz",
+        "Azucar comercial"
+      ]
+    }
+  ]
 }

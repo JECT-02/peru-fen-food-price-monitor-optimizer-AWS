@@ -18,10 +18,10 @@ resource "aws_lambda_function" "planes" {
       RECETARIO_BUCKET  = aws_s3_bucket.recetario.bucket
       GUARDRAIL_ID      = aws_bedrock_guardrail.dieta.guardrail_id
       GUARDRAIL_VERSION = aws_bedrock_guardrail_version.dieta.version
-      MARGEN_ABARROTE   = var.config.MARGEN_ABARROTE
-      QUOTA_DIARIA      = var.config.QUOTA_DIARIA
-      MGA_K             = var.config.MGA_K
-      MGA_DELTA         = var.config.MGA_DELTA
+      MARGEN_ABARROTE   = lookup(var.config, "MARGEN_ABARROTE", "10")
+      QUOTA_DIARIA      = lookup(var.config, "QUOTA_DIARIA", "200")
+      MGA_K             = lookup(var.config, "MGA_K", "3")
+      MGA_DELTA         = lookup(var.config, "MGA_DELTA", "0.10")
     }
   }
 
@@ -78,7 +78,7 @@ resource "aws_iam_role_policy" "chat" {
       {
         Effect   = "Allow"
         Action   = ["bedrock:InvokeModel"]
-        Resource = ["*"]
+        Resource = ["arn:aws:bedrock:${var.region}::foundation-model/deepseek.v3.2"]
       },
       {
         Effect   = "Allow"
@@ -102,7 +102,10 @@ resource "aws_iam_role_policy" "chat" {
           "logs:CreateLogStream",
           "logs:PutLogEvents"
         ]
-        Resource = ["arn:aws:logs:*:*:*"]
+        Resource = [
+          "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${var.project}-${var.environment}-chat",
+          "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${var.project}-${var.environment}-chat:*"
+        ]
       }
     ]
   })
@@ -139,7 +142,7 @@ resource "aws_iam_role_policy" "planes" {
       {
         Effect   = "Allow"
         Action   = ["bedrock:InvokeModel"]
-        Resource = ["*"]
+        Resource = ["arn:aws:bedrock:${var.region}::foundation-model/deepseek.v3.2"]
       },
       {
         Effect   = "Allow"
@@ -163,7 +166,10 @@ resource "aws_iam_role_policy" "planes" {
           "logs:CreateLogStream",
           "logs:PutLogEvents"
         ]
-        Resource = ["arn:aws:logs:*:*:*"]
+        Resource = [
+          "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${var.project}-${var.environment}-planes",
+          "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${var.project}-${var.environment}-planes:*"
+        ]
       }
     ]
   })

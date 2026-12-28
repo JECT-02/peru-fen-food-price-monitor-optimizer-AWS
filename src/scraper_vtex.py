@@ -88,52 +88,89 @@ def esquema_inesperado(respuesta) -> bool:
     return "productName" not in producto or "Price" not in oferta
 
 
-def procesar(config: dict) -> dict:
+LOTE_CONSULTAS_DEFAULT = 50
+MARGEN_TIEMPO_MS = 15000
+
+
+def hay_tiempo(contexto) -> bool:
+    if contexto is None or not hasattr(contexto,
+                                       "get_remaining_time_in_millis"):
+        return True
+    return contexto.get_remaining_time_in_millis() > MARGEN_TIEMPO_MS
+
+
+def procesar(config: dict, contexto=None) -> dict:
     bucket = config["BRONZE_BUCKET"]
     tiendas = [t.strip() for t in config["INGESTA_TIENDAS"].split(",")]
     resultados = int(config["INGESTA_RESULTADOS"])
     reintentos = int(config["INGESTA_REINTENTOS"])
     tiempo = float(config["INGESTA_TIMEOUT"])
+    lote = max(1, int(config.get("INGESTA_LOTE", LOTE_CONSULTAS_DEFAULT)))
     cabeceras = {
         "Accept": "application/json",
         "User-Agent": config["INGESTA_USER_AGENT"],
     }
+    consultas = [(termino, tienda)
+                 for termino in TERMINOS.values()
+                 for tienda in tiendas]
     s3 = boto3.client("s3")
-    resumen = {"escritos": 0, "fallos": 0}
+    resumen = {"escritos": 0, "fallos": 0, "descartados": 0,
+               "interrumpidos": 0, "detalles_descartes": []}
     with httpx.Client(follow_redirects=True) as cliente:
-        for termino in TERMINOS.values():
-            for tienda in tiendas:
+        for inicio in range(0, len(consultas), lote):
+            for indice, (termino, tienda) in enumerate(
+                    consultas[inicio:inicio + lote], start=inicio):
+                if not hay_tiempo(contexto):
+                    resumen["interrumpidos"] = len(consultas) - indice
+                    print(json.dumps({"evento": "vtex_interrumpido",
+                                      "pendientes": resumen["interrumpidos"]}))
+                    break
                 url = construir_url(config[f"INGESTA_URL_{tienda.upper()}"],
                                     termino, resultados)
-                respuesta, error, _ = descargar(cliente, url, cabeceras,
-                                                reintentos, tiempo)
-                if respuesta is None or respuesta.status_code not in (200, 206):
-                    resumen["fallos"] += 1
-                    print(json.dumps({"evento": "fallo_vtex", "tienda": tienda,
-                                      "termino": termino, "error": error or
-                                      f"codigo_http={respuesta.status_code}"}))
-                    continue
-                if sin_resultados(respuesta):
-                    publicar_alerta(
-                        "vtex", {"sin_resultados": True, "tienda": tienda,
-                                 "termino": termino}, config)
-                    continue
-                if esquema_inesperado(respuesta):
-                    publicar_alerta(
-                        "vtex", {"esquema_inesperado": True,
-                                 "tienda": tienda, "termino": termino},
-                        config)
-                    continue
-                clave = poner_en_bronze(s3, bucket, tienda, termino, respuesta)
-                resumen["escritos"] += 1
-                print(json.dumps({"evento": "bronze_escrito", "clave": clave}))
-                time.sleep(random.uniform(float(config["INGESTA_JITTER_MIN"]),
-                                          float(config["INGESTA_JITTER_MAX"])))
-    if resumen["fallos"]:
+                try:
+                    respuesta, error, _ = descargar(
+                        cliente, url, cabeceras, reintentos, tiempo)
+                    if respuesta is None:
+                        resumen["fallos"] += 1
+                        print(json.dumps({
+                            "evento": "fallo_vtex", "tienda": tienda,
+                            "termino": termino, "error": error}))
+                        continue
+                    clave = poner_en_bronze(
+                        s3, bucket, tienda, termino, respuesta)
+                    resumen["escritos"] += 1
+                    print(json.dumps({"evento": "bronze_escrito",
+                                      "clave": clave}))
+                    if respuesta.status_code not in (200, 206):
+                        resumen["fallos"] += 1
+                        print(json.dumps({
+                            "evento": "fallo_vtex", "tienda": tienda,
+                            "termino": termino,
+                            "error": f"codigo_http={respuesta.status_code}"}))
+                        continue
+                    if sin_resultados(respuesta):
+                        resumen["descartados"] += 1
+                        resumen["detalles_descartes"].append(
+                            {"motivo": "sin_resultados", "tienda": tienda,
+                             "termino": termino})
+                        continue
+                    if esquema_inesperado(respuesta):
+                        resumen["descartados"] += 1
+                        resumen["detalles_descartes"].append(
+                            {"motivo": "esquema_inesperado", "tienda": tienda,
+                             "termino": termino})
+                finally:
+                    time.sleep(random.uniform(
+                        float(config["INGESTA_JITTER_MIN"]),
+                        float(config["INGESTA_JITTER_MAX"])))
+            if resumen["interrumpidos"]:
+                break
+    if (resumen["fallos"] or resumen["descartados"]
+            or resumen["interrumpidos"]):
         publicar_alerta("vtex", resumen, config)
     return resumen
 
 
 def handler(evento, contexto) -> dict:
     config = cargar_configuracion()
-    return procesar(config)
+    return procesar(config, contexto)

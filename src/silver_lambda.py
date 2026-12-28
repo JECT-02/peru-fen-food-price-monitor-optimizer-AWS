@@ -11,7 +11,7 @@ import polars as pl
 
 from src.entidades import resolver_entidad
 from src.presentaciones import clasificar
-from src.sisap_core import parsear_tabla
+from src.sisap_core import esquema_inesperado, parsear_tabla
 
 FACTOR_IQR = 1.5
 MIN_MUESTRAS_ATIPICO = 5
@@ -223,7 +223,10 @@ def fecha_dato_de_llave(clave: str):
 def normalizar_sisap(cuerpo: bytes, mercado: str, fecha_dato: str) -> list:
     registros = []
     ahora = datetime.now(timezone.utc).isoformat()
-    for fila in parsear_tabla(cuerpo.decode("utf-8", errors="replace")):
+    html = cuerpo.decode("utf-8", errors="replace")
+    if esquema_inesperado(html):
+        return registros
+    for fila in parsear_tabla(html):
         if fila.get("min") is None and fila.get("prom") is None:
             continue
         registros.append({
@@ -297,6 +300,10 @@ def handler(evento, contexto) -> dict:
     hoy = datetime.now(timezone.utc).date()
     historial_por_fuente = {}
     for clave in llaves:
+        metadata = s3.head_object(Bucket=bucket, Key=clave).get("Metadata", {})
+        estado = metadata.get("status")
+        if estado is not None and str(estado) not in ("200", "206"):
+            continue
         cuerpo = s3.get_object(Bucket=bucket, Key=clave)["Body"].read()
         fuente = clave.split("/")[1]
         fecha = datetime.now(timezone.utc).strftime("%Y/%m/%d/%H")
@@ -304,6 +311,7 @@ def handler(evento, contexto) -> dict:
                      f"month={datetime.now(timezone.utc).month:02d}/"
                      f"day={datetime.now(timezone.utc).day:02d}/"
                      f"hour={datetime.now(timezone.utc).hour:02d}")
+        fecha_ingesta = fecha_de_particion(clave)
         if fuente not in historial_por_fuente:
             carpeta_fuente = ("staging" if fuente.startswith("vtex")
                               else "staging_mayorista")
@@ -311,8 +319,16 @@ def handler(evento, contexto) -> dict:
                 s3, staging, carpeta_fuente, fuente, hoy, ventana)
         historial = historial_por_fuente[fuente]
         if fuente.startswith("vtex"):
+            try:
+                datos = json.loads(cuerpo)
+            except (TypeError, ValueError):
+                datos = None
+            if not isinstance(datos, list):
+                print(json.dumps({"evento": "vtex_cuerpo_invalido",
+                                  "clave": clave}))
+                continue
             tienda = fuente.replace("vtex-", "")
-            registros = normalizar_vtex(json.loads(cuerpo), tienda)
+            registros = normalizar_vtex(datos, tienda)
             carpeta = "staging"
         elif fuente.startswith("sisap"):
             mercado = fuente.replace("sisap-", "")
@@ -339,7 +355,9 @@ def handler(evento, contexto) -> dict:
         if len(validos) and carpeta == "staging" and fuente.startswith("vtex"):
             registrar_presentacion(config, validos.to_dicts())
         if len(validos):
-            registrar_freshness(s3, config, fuente)
+            registrar_freshness(
+                s3, config, fuente,
+                fecha_ingesta.isoformat() if fecha_ingesta else None)
             cuerpo_validos = parquet_en_memoria(validos)
             s3.put_object(
                 Bucket=staging,
@@ -369,12 +387,13 @@ def parquet_en_memoria(df: pl.DataFrame) -> bytes:
     return destino.getvalue()
 
 
-def registrar_freshness(s3, config: dict, fuente: str) -> None:
+def registrar_freshness(s3, config: dict, fuente: str,
+                        fecha: str | None = None) -> None:
     tabla_nombre = config.get("DYNAMODB_TABLE")
     if not tabla_nombre:
         return
     ahora = datetime.now(timezone.utc)
-    fecha = ahora.date().isoformat()
+    fecha = fecha or ahora.date().isoformat()
     dynamodb = boto3.resource("dynamodb")
     tabla = dynamodb.Table(tabla_nombre)
     tabla.put_item(Item={
@@ -423,5 +442,4 @@ def registrar_presentacion(config: dict, registros: list) -> None:
             "pk": pk,
             "fecha": datetime.now(timezone.utc).date().isoformat(),
             "presentacion": presentacion,
-            "expires_at": int(time.time()) + 30 * 24 * 3600,
         })

@@ -1,0 +1,172 @@
+import json
+import unittest
+from datetime import datetime
+from unittest import mock
+from zoneinfo import ZoneInfo
+
+import src.scraper_sisap as sisap
+import src.scraper_vtex as vtex
+
+LIMA = ZoneInfo("America/Lima")
+
+CONFIG_SISAP = {
+    "BRONZE_BUCKET": "bronze",
+    "SISAP_MERCADOS": "15011501",
+    "SISAP_URL": "http://ejemplo/sisap",
+    "INGESTA_REINTENTOS": "1",
+    "INGESTA_TIMEOUT": "5",
+    "INGESTA_USER_AGENT": "agente",
+    "INGESTA_JITTER_MIN": "0",
+    "INGESTA_JITTER_MAX": "0",
+    "ALERTS_TOPIC_ARN": "arn:aws:sns:us-east-1:1:alertas",
+}
+
+CONFIG_VTEX = {
+    "BRONZE_BUCKET": "bronze",
+    "INGESTA_TIENDAS": "plazavea",
+    "INGESTA_RESULTADOS": "50",
+    "INGESTA_REINTENTOS": "1",
+    "INGESTA_TIMEOUT": "5",
+    "INGESTA_USER_AGENT": "agente",
+    "INGESTA_JITTER_MIN": "0",
+    "INGESTA_JITTER_MAX": "0",
+    "INGESTA_LOTE": "50",
+    "INGESTA_URL_PLAZAVEA": "https://ejemplo",
+    "ALERTS_TOPIC_ARN": "arn:aws:sns:us-east-1:1:alertas",
+}
+
+
+class S3Falso:
+    def __init__(self):
+        self.puestos = []
+
+    def put_object(self, **kwargs):
+        self.puestos.append(kwargs)
+
+
+class SnsFalso:
+    def __init__(self):
+        self.mensajes = []
+
+    def publish(self, **kwargs):
+        self.mensajes.append(kwargs)
+
+
+class RespuestaFalsa:
+    def __init__(self, status_code=200, texto="", datos=None):
+        self.status_code = status_code
+        self.text = texto
+        self.content = texto.encode() if isinstance(texto, str) else texto
+        self._datos = datos
+
+    def json(self):
+        if self._datos is not None:
+            return self._datos
+        return json.loads(self.content)
+
+
+class ClienteSisapFalso:
+    def __init__(self, respuesta):
+        self.respuesta = respuesta
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def post(self, *args, **kwargs):
+        return self.respuesta
+
+
+class ClienteVtexFalso:
+    def __init__(self, respuesta):
+        self.respuesta = respuesta
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def get(self, *args, **kwargs):
+        return self.respuesta
+
+
+def clientes_falsos(s3, sns):
+    def cliente(servicio, *args, **kwargs):
+        if servicio == "s3":
+            return s3
+        if servicio == "sns":
+            return sns
+        raise AssertionError(servicio)
+    return cliente
+
+
+class PruebasFechaSisap(unittest.TestCase):
+    def test_manana_consulta_ayer_y_tarde_consulta_hoy(self):
+        manana = datetime(2026, 12, 27, 5, 0, tzinfo=LIMA)
+        tarde = datetime(2026, 12, 27, 21, 0, tzinfo=LIMA)
+        self.assertEqual(sisap.fecha_objetivo(manana), "26/12/2026")
+        self.assertEqual(sisap.fecha_objetivo(tarde), "27/12/2026")
+
+
+class PruebasScrapers(unittest.TestCase):
+    def test_sisap_guarda_bronze_en_esquema_inesperado_y_agrega_alerta(self):
+        s3 = S3Falso()
+        sns = SnsFalso()
+        respuesta = RespuestaFalsa(
+            texto="<table><tr class=encabezado><td>Producto</td></tr></table>")
+        with mock.patch.object(sisap, "boto3") as aws, \
+             mock.patch.object(sisap.httpx, "Client",
+                               return_value=ClienteSisapFalso(respuesta)), \
+             mock.patch.object(sisap, "time") as tiempo:
+            aws.client.side_effect = clientes_falsos(s3, sns)
+            resumen = sisap.procesar(CONFIG_SISAP)
+            tiempo.sleep.assert_not_called()
+        self.assertEqual(len(s3.puestos), 1)
+        self.assertEqual(resumen["escritos"], 1)
+        self.assertEqual(resumen["descartados"], 1)
+        self.assertEqual(len(sns.mensajes), 1)
+        self.assertIn("esquema_inesperado",
+                      json.loads(sns.mensajes[0]["Message"])[
+                          "detalles_descartes"][0]["motivo"])
+
+    def test_vtex_guarda_bronze_en_sin_resultados_y_agrega_alerta(self):
+        s3 = S3Falso()
+        sns = SnsFalso()
+        respuesta = RespuestaFalsa(datos=[])
+        with mock.patch.object(vtex, "TERMINOS", {"Arroz": "arroz"}), \
+             mock.patch.object(vtex, "boto3") as aws, \
+             mock.patch.object(vtex.httpx, "Client",
+                               return_value=ClienteVtexFalso(respuesta)), \
+             mock.patch.object(vtex, "time"):
+            aws.client.side_effect = clientes_falsos(s3, sns)
+            resumen = vtex.procesar(CONFIG_VTEX)
+        self.assertEqual(len(s3.puestos), 1)
+        self.assertEqual(resumen["escritos"], 1)
+        self.assertEqual(resumen["descartados"], 1)
+        self.assertEqual(len(sns.mensajes), 1)
+        self.assertIn("sin_resultados",
+                      json.loads(sns.mensajes[0]["Message"])[
+                          "detalles_descartes"][0]["motivo"])
+
+    def test_vtex_interrumpe_si_no_hay_tiempo_de_lambda(self):
+        s3 = S3Falso()
+        sns = SnsFalso()
+        contexto = mock.MagicMock()
+        contexto.get_remaining_time_in_millis.return_value = 1000
+        with mock.patch.object(vtex, "TERMINOS",
+                               {"Arroz": "arroz", "Papa": "papa"}), \
+             mock.patch.object(vtex, "boto3") as aws, \
+             mock.patch.object(vtex.httpx, "Client") as cliente:
+            aws.client.side_effect = clientes_falsos(s3, sns)
+            resumen = vtex.procesar(CONFIG_VTEX, contexto)
+        cliente.return_value.__enter__.return_value.get.assert_not_called()
+        self.assertEqual(resumen["interrumpidos"], 2)
+        self.assertEqual(len(s3.puestos), 0)
+        self.assertEqual(len(sns.mensajes), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

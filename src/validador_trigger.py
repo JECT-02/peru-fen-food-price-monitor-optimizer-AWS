@@ -171,7 +171,10 @@ def validar(cuerpo: dict) -> dict:
     if revision:
         return revision
 
-    objetivo = (cuerpo.get("objetivo") or {}).get("tipo", "min_costo")
+    objetivo_bruto = cuerpo.get("objetivo")
+    if objetivo_bruto is not None and not isinstance(objetivo_bruto, dict):
+        return rechazo("invalido", "objetivo invalido")
+    objetivo = (objetivo_bruto or {}).get("tipo", "min_costo")
     if objetivo not in OBJETIVOS:
         return rechazo("invalido", "objetivo fuera de la lista blanca")
 

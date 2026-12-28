@@ -97,6 +97,23 @@ def tema_de_dieta(texto: str) -> bool:
 
 
 PATRON_OPCION = re.compile(r"^\s*(?:[-*\u2022]|\d+[.)])\s+\S")
+PATRON_OPCION_EN_LINEA = re.compile(
+    r"(?:^|(?<=\s))(?:[-*\u2022]|\d+[.)])\s+\S")
+PATRONES_FUERA_DE_ALCANCE = (
+    r"\b(embarazad[ao]|embarazo|gestante|gestacion|pre[nñ]ada|lactancia|"
+    r"lactando|amamantando|amamantar)\b",
+    r"\b(diabetes|diabetic[ao]|hipertension|hipertens[ao]|celiaqu[ia]|"
+    r"celiaco|enfermedad renal|insuficiencia renal|cancer|quimioterapia|"
+    r"hipotiroidismo|hipertiroidismo|anorexia|bulimia|cirugia bariatrica|"
+    r"infarto|embolia)\b",
+    r"\b(tengo|padezco|sufro de)\s+(una\s+)?condicion\s+medica\b",
+)
+
+
+def detectar_fuera_de_alcance(texto: str) -> list:
+    bajo = _sin_tildes(normalizar_entrada(texto))
+    return [patron for patron in PATRONES_FUERA_DE_ALCANCE
+            if re.search(patron, bajo)]
 
 
 def _segmentos_respuesta(texto: str) -> list:
@@ -104,13 +121,15 @@ def _segmentos_respuesta(texto: str) -> list:
         linea for linea in texto.strip().splitlines()
         if not PATRON_OPCION.match(linea)
     )
-    partes = re.split(r"(?<=[.!?])\s+|\n+", sin_opciones.strip())
+    partes = re.split(r"(?<=[.!?;])\s+|\n+", sin_opciones.strip())
     return [parte.strip() for parte in partes if parte.strip()]
 
 
 def _contar_opciones(texto: str) -> int:
-    return sum(1 for linea in texto.splitlines()
-               if PATRON_OPCION.match(linea))
+    return sum(
+        len(PATRON_OPCION_EN_LINEA.findall(linea))
+        for linea in texto.splitlines()
+    )
 
 
 def validar_formato_chat(texto) -> bool:
@@ -127,12 +146,22 @@ def recortar_respuesta_chat(texto: str) -> str:
     for linea in texto.splitlines():
         if PATRON_OPCION.match(linea):
             if opciones < 3:
-                salida.append(linea)
+                salida.append(linea.strip())
                 opciones += 1
             continue
-        partes = re.split(r"(?<=[.!?])\s+", linea.strip())
+        partes = re.split(r"(?<=[.!?;])\s+", linea.strip())
         for parte in partes:
-            if parte.strip() and oraciones < 3:
+            if not parte.strip():
+                continue
+            marcas = list(PATRON_OPCION_EN_LINEA.finditer(parte))
+            if marcas:
+                disponibles = 3 - opciones
+                if disponibles <= 0:
+                    continue
+                if len(marcas) > disponibles:
+                    parte = parte[:marcas[disponibles].start()].strip()
+                opciones += min(len(marcas), disponibles)
+            if oraciones < 3:
                 salida.append(parte.strip())
                 oraciones += 1
     if not salida:
@@ -156,6 +185,9 @@ def validar_entrada_chat(mensaje, estado) -> dict:
                 "mensaje": mensaje_normalizado}
     if detectar_inyeccion(mensaje_normalizado):
         return {"ok": False, "motivo": "inyeccion",
+                "mensaje": mensaje_normalizado}
+    if detectar_fuera_de_alcance(mensaje_normalizado):
+        return {"ok": False, "motivo": "fuera_de_alcance",
                 "mensaje": mensaje_normalizado}
 
     if estado is not None and not isinstance(estado, dict):

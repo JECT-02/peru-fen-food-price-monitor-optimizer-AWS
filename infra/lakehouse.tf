@@ -80,11 +80,20 @@ resource "aws_sfn_state_machine" "pipeline" {
     topico                     = aws_sns_topic.alertas.arn
     workgroup                  = aws_athena_workgroup.principal.id
     tabla_serving              = aws_dynamodb_table.precios.name
-    silver_merge_sql           = file("${path.module}/../sql/silver_merge.sql")
-    silver_merge_mayorista_sql = file("${path.module}/../sql/silver_merge_mayorista.sql")
-    gold_limpieza_sql          = file("${path.module}/../sql/gold_limpieza.sql")
-    gold_sql                   = file("${path.module}/../sql/gold.sql")
-    carga_sql                  = file("${path.module}/../sql/carga_dynamodb.sql")
+    silver_precios_ddl_sql     = jsonencode(templatefile("${path.module}/../sql/silver_precios_ddl.sql", { lakehouse_bucket = aws_s3_bucket.lakehouse_results.bucket }))
+    silver_mayorista_ddl_sql   = jsonencode(templatefile("${path.module}/../sql/silver_mayorista_ddl.sql", { lakehouse_bucket = aws_s3_bucket.lakehouse_results.bucket }))
+    gold_ddl_sql               = jsonencode(templatefile("${path.module}/../sql/gold_ddl.sql", { lakehouse_bucket = aws_s3_bucket.lakehouse_results.bucket }))
+    mapeo_ddl_sql              = jsonencode(templatefile("${path.module}/../sql/mapeo_mayorista_ddl.sql", { lakehouse_bucket = aws_s3_bucket.lakehouse_results.bucket }))
+    staging_precios_ddl_sql    = jsonencode(templatefile("${path.module}/../sql/staging_precios_ddl.sql", { staging_bucket = aws_s3_bucket.staging.bucket }))
+    staging_mayorista_ddl_sql  = jsonencode(templatefile("${path.module}/../sql/staging_mayorista_ddl.sql", { staging_bucket = aws_s3_bucket.staging.bucket }))
+    silver_merge_sql           = jsonencode(file("${path.module}/../sql/silver_merge.sql"))
+    silver_merge_mayorista_sql = jsonencode(file("${path.module}/../sql/silver_merge_mayorista.sql"))
+    mapeo_sql                  = jsonencode(file("${path.module}/../sql/mapeo_mayorista.sql"))
+    gold_sql = jsonencode(templatefile("${path.module}/../sql/gold.sql", {
+      factor_presentacion = lookup(var.config, "BRECHA_FACTOR_PRESENTACION", "1.0")
+      factor_margen       = lookup(var.config, "BRECHA_FACTOR_MARGEN", "1.0")
+    }))
+    carga_sql = jsonencode(file("${path.module}/../sql/carga_dynamodb.sql"))
   })
 }
 
@@ -180,14 +189,6 @@ resource "aws_iam_role_policy" "stepfunctions" {
         Action   = ["states:StartExecution"]
         Resource = [aws_sfn_state_machine.pipeline.arn]
       },
-      {
-        Effect = "Allow"
-        Action = [
-          "logs:CreateLogStream",
-          "logs:PutLogEvents"
-        ]
-        Resource = ["arn:aws:logs:*:*:*"]
-      }
     ]
   })
 }
@@ -214,7 +215,7 @@ resource "aws_cloudwatch_event_target" "fallos_pipeline" {
 
 resource "aws_lambda_function" "silver" {
   function_name    = "${var.project}-${var.environment}-silver"
-  role             = aws_iam_role.scrapers.arn
+  role             = aws_iam_role.silver.arn
   filename         = "${path.module}/../dist/silver.zip"
   source_code_hash = filebase64sha256("${path.module}/../dist/silver.zip")
 
@@ -239,7 +240,7 @@ resource "aws_lambda_function" "silver" {
 
 resource "aws_lambda_function" "dynamodb_loader" {
   function_name    = "${var.project}-${var.environment}-dynamodb-loader"
-  role             = aws_iam_role.scrapers.arn
+  role             = aws_iam_role.dataloader.arn
   filename         = "${path.module}/../dist/dynamodb_loader.zip"
   source_code_hash = filebase64sha256("${path.module}/../dist/dynamodb_loader.zip")
 
@@ -249,7 +250,7 @@ resource "aws_lambda_function" "dynamodb_loader" {
   memory_size   = 256
   timeout       = 120
 
-  depends_on = [aws_iam_role_policy.scrapers]
+  depends_on = [aws_iam_role_policy.dataloader]
 }
 
 resource "aws_s3_bucket" "staging" {
@@ -285,6 +286,7 @@ resource "aws_scheduler_schedule" "pipeline_0500" {
       funciones = {
         silver   = aws_lambda_function.silver.function_name
         cargador = aws_lambda_function.dynamodb_loader.function_name
+        catalogo = aws_lambda_function.catalogo_loader.function_name
       }
       dynamodb = { tabla = aws_dynamodb_table.precios.name }
     })
@@ -312,6 +314,7 @@ resource "aws_scheduler_schedule" "pipeline_2100" {
       funciones = {
         silver   = aws_lambda_function.silver.function_name
         cargador = aws_lambda_function.dynamodb_loader.function_name
+        catalogo = aws_lambda_function.catalogo_loader.function_name
       }
       dynamodb = { tabla = aws_dynamodb_table.precios.name }
     })
