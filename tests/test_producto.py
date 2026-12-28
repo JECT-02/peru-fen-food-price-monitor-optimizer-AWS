@@ -220,6 +220,20 @@ class PruebasProducto(unittest.TestCase):
         self.assertFalse(revision["valido"])
         self.assertTrue(any("excede" in p for p in revision["problemas"]))
 
+    def test_validador_rechaza_gramos_nan(self):
+        canasta = {
+            "costo_alimentos": 4.0, "nutrientes": {},
+            "alimentos": [
+                {"nombre": "Arroz grano blanco", "gramos": 1000,
+                 "precio_por_gramo": 0.004, "nutrientes": {"kcal": 365},
+                 "desperdicio": 0.0},
+            ],
+        }
+        menu = {"dias": [{"comidas": [plato("Arroz", {
+            "Arroz grano blanco": float("nan")})]}]}
+        revision = validar_menu(menu, canasta, [])
+        self.assertFalse(revision["valido"])
+
     def test_validador_rechaza_gramos_booleanos(self):
         canasta = {
             "costo_alimentos": 4.0, "nutrientes": {},

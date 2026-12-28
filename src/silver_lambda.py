@@ -39,20 +39,17 @@ def en_clase(producto: dict, canonico: str) -> bool:
     if not categorias_raw:
         return True
     categorias = normalizar(" ".join(categorias_raw))
-    esperadas = [
-        palabra
-        for clase in clases
-        for palabra in CLASE_CATEGORIAS.get(clase, [])
-    ]
-    if any(palabra in categorias for palabra in esperadas):
-        return True
-    conocidas = {
-        palabra
-        for palabras in CLASE_CATEGORIAS.values()
-        for palabra in palabras
+    genericas = {"frescos"}
+    por_clase = {
+        clase: any(
+            palabra in categorias
+            for palabra in palabras
+            if palabra not in genericas
+        )
+        for clase, palabras in CLASE_CATEGORIAS.items()
     }
-    if any(palabra in categorias for palabra in conocidas):
-        return False
+    if any(por_clase.values()):
+        return any(por_clase.get(clase, False) for clase in clases)
     return True
 
 
@@ -221,6 +218,16 @@ def validar_con_columna(registros: list, columna: str, producto: str,
     return validar(registros, factor_iqr, min_muestras, historial)
 
 
+def _grupo_mayorista(df: pl.DataFrame) -> pl.DataFrame:
+    if "variedad" not in df.columns:
+        df = df.with_columns(pl.lit("").alias("variedad"))
+    return df.with_columns(
+        (pl.col("producto_sisap").cast(pl.String).fill_null("")
+         + pl.lit("|") + pl.col("variedad").cast(pl.String).fill_null(""))
+        .alias("grupo_mayorista")
+    )
+
+
 def validar_mayorista(registros: list, factor_iqr: float = FACTOR_IQR,
                       min_muestras: int = MIN_MUESTRAS_ATIPICO,
                       historial: list | None = None) -> tuple:
@@ -237,73 +244,26 @@ def validar_mayorista(registros: list, factor_iqr: float = FACTOR_IQR,
         | (pl.col("precio_min") <= 0)
         | pl.col("producto_sisap").str.strip_chars().str.len_chars().eq(0)
     )
-    contexto = None
-    if historial:
-        hist = pl.DataFrame(historial)
-        if {"precio_min", "producto_sisap"} <= set(hist.columns):
-            contexto = hist.select(
-                "producto_sisap", "precio_min").rename({
-                    "precio_min": "precio_actual",
-                    "producto_sisap": "producto_encontrado"})
-    marcado = marcar_atipicos(
-        validos.rename({"precio_min": "precio_actual",
-                        "producto_sisap": "producto_encontrado"}),
-        "precio_actual", factor_iqr, min_muestras,
-        contexto=contexto)
-    atipicos = marcado.filter(pl.col("atipico")).drop("atipico").rename(
-        {"producto_encontrado": "producto_sisap",
-         "precio_actual": "precio_min"})
-    validos = marcado.filter(~pl.col("atipico")).drop("atipico").rename(
-        {"producto_encontrado": "producto_sisap",
-         "precio_actual": "precio_min"})
-    if atipicos.height:
-        cuarentena = pl.concat([cuarentena, atipicos])
-    return validos, cuarentena
-
-
-def validar_con_columna(registros: list, columna: str, producto: str,
-                        factor_iqr: float, min_muestras: int,
-                        historial: list | None = None) -> tuple:
-    if not registros:
-        return pl.DataFrame(), pl.DataFrame()
-    df = pl.DataFrame(registros)
-    comparable = pl.any_horizontal(
-        pl.col("precio_por_kg").is_not_null(),
-        pl.col("precio_por_l").is_not_null(),
-    )
-    validos = df.filter(
-        pl.col(columna).is_not_null()
-        & (pl.col(columna) > 0)
-        & pl.col(producto).str.strip_chars().str.len_chars().gt(0)
-        & comparable
-    )
-    cuarentena = df.filter(
-        pl.col(columna).is_null()
-        | (pl.col(columna) <= 0)
-        | pl.col(producto).str.strip_chars().str.len_chars().eq(0)
-        | ~comparable
-    )
-    grupo = ("canonical_food_id"
-             if "canonical_food_id" in validos.columns
-             else "producto_encontrado")
-    contexto = None
-    if historial:
-        hist = pl.DataFrame(historial)
-        if grupo in hist.columns and columna in hist.columns:
-            contexto = hist.select(grupo, columna).rename(
-                {columna: "precio_actual"})
-    renombrado = validos.rename({producto: "producto_encontrado",
-                                 columna: "precio_actual"})
-    marcado = marcar_atipicos(renombrado, "precio_actual", factor_iqr,
-                              min_muestras, grupo, contexto)
-    atipicos = marcado.filter(pl.col("atipico")).drop(
-        "atipico").rename({"producto_encontrado": producto,
-                           "precio_actual": columna})
-    validos = marcado.filter(~pl.col("atipico")).drop(
-        "atipico").rename({"producto_encontrado": producto,
-                           "precio_actual": columna})
-    if atipicos.height:
-        cuarentena = pl.concat([cuarentena, atipicos])
+    if validos.height:
+        contexto = None
+        if historial:
+            hist = pl.DataFrame(historial)
+            if {"precio_min", "producto_sisap"} <= set(hist.columns):
+                context_cols = ["producto_sisap", "precio_min"]
+                if "variedad" in hist.columns:
+                    context_cols.append("variedad")
+                hist = hist.select(*context_cols)
+                contexto = _grupo_mayorista(hist).select(
+                    "grupo_mayorista", "precio_min")
+        marcado = marcar_atipicos(
+            _grupo_mayorista(validos), "precio_min", factor_iqr,
+            min_muestras, "grupo_mayorista", contexto)
+        atipicos = marcado.filter(pl.col("atipico")).drop(
+            "atipico", "grupo_mayorista")
+        validos = marcado.filter(~pl.col("atipico")).drop(
+            "atipico", "grupo_mayorista")
+        if atipicos.height:
+            cuarentena = pl.concat([cuarentena, atipicos])
     return validos, cuarentena
 
 

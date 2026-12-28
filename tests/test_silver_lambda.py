@@ -243,6 +243,10 @@ class PruebasSilverLambda(unittest.TestCase):
         self.assertEqual(normalizar_vtex([producto], "plazavea"), [])
         producto["categories"] = ["/Ferreteria/Herramientas"]
         self.assertEqual(len(normalizar_vtex([producto], "plazavea")), 1)
+        pan = json.loads(json.dumps(producto))
+        pan["productName"] = "Pan frances"
+        pan["categories"] = ["/Carnes/Frescos"]
+        self.assertEqual(normalizar_vtex([pan], "plazavea"), [])
         producto.pop("categories")
         self.assertEqual(len(normalizar_vtex([producto], "plazavea")), 1)
 

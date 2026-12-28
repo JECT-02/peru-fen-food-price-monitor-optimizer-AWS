@@ -66,7 +66,9 @@ class PruebasContratosInfra(unittest.TestCase):
             contenido = leer(archivo)
             for clave in ("MARGEN_ABARROTE", "QUOTA_DIARIA", "MGA_K",
                           "MGA_DELTA", "BRECHA_FACTOR_PRESENTACION",
-                          "BRECHA_FACTOR_MARGEN", "UMBRAL_ALERTA_SALTO"):
+                          "BRECHA_FACTOR_MARGEN", "UMBRAL_ALERTA_SALTO",
+                          "ALPHA_MAX_MENSAJES", "ALPHA_MAX_TOKENS",
+                          "QUOTA_TOKENS_DIARIA"):
                 self.assertIn(clave, contenido, f"{archivo}: {clave}")
 
     def test_pipeline_automatiza_lakehouse_y_catalogo(self):
@@ -141,6 +143,9 @@ class PruebasContratosInfra(unittest.TestCase):
         self.assertIn('{p.unidad === "L" ? "L" : "kg"}', tabla)
         dashboard = leer("frontend/app/dashboard/page.tsx")
         self.assertIn("precio.unidad", dashboard)
+        grafico = leer("frontend/components/GraficoEvolucion.tsx")
+        self.assertIn("etiquetaUnidad", grafico)
+        self.assertIn("p.unidad", grafico)
 
     def test_docs_filtros_de_rechazo_en_plural(self):
         for archivo in ("Architecture.md", "AGENTS.md"):

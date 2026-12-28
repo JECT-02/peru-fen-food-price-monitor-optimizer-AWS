@@ -776,6 +776,18 @@ button {
   max-height: 780px;
 }
 
+.chat-privacidad {
+  margin: 0;
+  font-size: var(--t-xs);
+  color: var(--c-texto-suave);
+}
+
+.chat-datos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-2);
+}
+
 .chat-mensajes {
   display: flex;
   flex: 1 1 auto;
@@ -850,6 +862,10 @@ button {
   .chat {
     min-height: 78vh;
     max-height: none;
+  }
+
+  .chat-datos {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .burbuja {

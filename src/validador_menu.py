@@ -1,3 +1,4 @@
+import math
 import unicodedata
 
 MARGEN_TOLERANCIA = 0.02
@@ -75,6 +76,7 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
             for ingrediente, gramos in ingredientes.items():
                 if (isinstance(gramos, bool)
                         or not isinstance(gramos, (int, float))
+                        or not math.isfinite(gramos)
                         or gramos <= 0):
                     problemas.append(
                         f"gramo invalido para {ingrediente}: {gramos}")
