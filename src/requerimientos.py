@@ -67,9 +67,9 @@ def basal_menor(peso_kg: float, edad: int, sexo: str) -> float:
             58.317 * peso_kg - 31.1)
     if edad < 10:
         return 22.706 * peso_kg + 504.3 if sexo == "varon" else (
-            22.699 * peso_kg + 499.9)
+            20.315 * peso_kg + 485.9)
     return 17.686 * peso_kg + 658.2 if sexo == "varon" else (
-        12.314 * peso_kg + 746.6)
+        13.384 * peso_kg + 692.6)
 
 
 def grupo_micronutrientes(edad: int, sexo: str) -> str:

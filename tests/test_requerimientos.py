@@ -45,6 +45,21 @@ class PruebasRequerimientos(unittest.TestCase):
         self.assertAlmostEqual(req["kcal"], 1473.9, places=1)
         self.assertAlmostEqual(req["proteina"], 20.0, places=1)
 
+    def test_menor_mujer_schofield_por_tramo(self):
+        self.assertAlmostEqual(
+            basal_menor(12.0, 2, "mujer"),
+            58.317 * 12.0 - 31.1, places=3)
+        self.assertAlmostEqual(
+            basal_menor(25.0, 7, "mujer"),
+            20.315 * 25.0 + 485.9, places=3)
+        self.assertAlmostEqual(
+            basal_menor(50.0, 15, "mujer"),
+            13.384 * 50.0 + 692.6, places=3)
+        persona = {"edad": 7, "sexo": "mujer", "peso_kg": 25.0,
+                   "estatura_cm": 122.0, "actividad": "ligero"}
+        req = requerimientos_persona(persona)
+        self.assertAlmostEqual(req["kcal"], 1366.4, places=1)
+
     def test_carbohidrato_piso_en_energia_baja(self):
         persona = {"edad": 2, "sexo": "varon", "peso_kg": 12.0,
                    "estatura_cm": 87.0, "actividad": "sedentario"}
