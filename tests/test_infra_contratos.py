@@ -113,6 +113,11 @@ class PruebasContratosInfra(unittest.TestCase):
         self.assertNotIn("esTitular", frontend)
         self.assertNotIn("accesoConfirmado", frontend)
         self.assertNotIn("nombre y apellido", frontend)
+        self.assertIn("guardarPerfilCuenta", frontend)
+        self.assertIn("perfilInicial", frontend)
+        bloque_chat = frontend.split("const enviarMensaje")[1].split(
+            "const optimizar")[0]
+        self.assertIn("perfilInicial", bloque_chat)
         cognito_ts = leer("frontend/lib/cognito.ts")
         self.assertIn("USER_PASSWORD_AUTH", cognito_ts)
         self.assertIn("REFRESH_TOKEN_AUTH", cognito_ts)

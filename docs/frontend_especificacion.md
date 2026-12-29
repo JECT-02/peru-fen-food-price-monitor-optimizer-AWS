@@ -111,8 +111,11 @@ prompt; el frontend no agrega texto.
 
 Cuenta e historial: `GET/PUT /cuenta/perfil` guarda persona, alergias,
 exclusiones, dias, nota de menu y nombre visible opcional; `GET /cuenta/planes`
-lista los resumenes de planes generados. Las rutas de cuenta usan
-`Authorization: Bearer <idToken>` y se llaman solo con sesion activa; los
+lista los resumenes de planes generados. El perfil se guarda al obtener una
+revision valida o al optimizar y se carga al iniciar sesion; el formulario y
+el contexto `contexto_borrador` del chat lo reutilizan para no volver a pedir
+peso, edad, estatura, actividad, alergias ni exclusiones. Las rutas de cuenta
+usan `Authorization: Bearer <idToken>` y se llaman solo con sesion activa; los
 invitados usan las rutas publicas con `alpha_code`. La conversacion y los
 request bodies no se guardan en ningun caso.
 

@@ -389,7 +389,15 @@ export default function Planificador() {
               detalle?.error ??
               "No fue posible guardar tu perfil."
           );
+          return;
         }
+        setPerfilInicial({
+          persona: trigger.persona,
+          alergias: trigger.alergias ?? [],
+          exclusiones: trigger.exclusiones ?? [],
+          dias: trigger.dias ?? 7,
+        });
+        setAvisoCuenta(null);
       } catch {
         setAvisoCuenta("No fue posible guardar tu perfil.");
       }
@@ -468,6 +476,11 @@ export default function Planificador() {
         throw new Error("respuesta no valida");
       }
       setRevision(datos as Revision);
+      if (activa && (datos as Revision).estado === "valido") {
+        void guardarPerfilCuenta(
+          trigger, combinarNota(nota, preferenciaChat)
+        );
+      }
     } catch {
       setTriggerActivo(null);
       setRevision(null);
@@ -477,7 +490,8 @@ export default function Planificador() {
     } finally {
       setRevisando(false);
     }
-  }, [cerrarSesion, idAnonimo, obtenerSesionActiva, sesion]);
+  }, [cerrarSesion, guardarPerfilCuenta, idAnonimo, nota,
+      obtenerSesionActiva, preferenciaChat, sesion]);
 
   const solicitarPlan = useCallback(
     async (
@@ -579,8 +593,17 @@ export default function Planificador() {
       setEnviandoChat(true);
       try {
         const contexto = plan ? contextoDelPlan(plan) : null;
-        const borrador = triggerActivo ?? triggerEdicion ?? triggerPlan;
         const activa = await obtenerSesionActiva();
+        const borrador: Partial<Trigger> | null =
+          triggerActivo ?? triggerEdicion ?? triggerPlan ??
+          (activa && perfilInicial
+            ? {
+                persona: perfilInicial.persona,
+                alergias: perfilInicial.alergias ?? [],
+                exclusiones: perfilInicial.exclusiones ?? [],
+                dias: perfilInicial.dias ?? 7,
+              }
+            : null);
         if (sesion && !activa) {
           setErrorChat("Tu sesion expiro. Inicia sesion de nuevo.");
           return true;
@@ -712,8 +735,8 @@ export default function Planificador() {
       }
     },
     [mensajes, plan, revisarTrigger, revision, cerrarSesion, idAnonimo,
-     nombreVisible, obtenerSesionActiva, sesion, triggerActivo, triggerEdicion,
-     triggerPlan, preferenciaChat]
+     nombreVisible, obtenerSesionActiva, perfilInicial, sesion, triggerActivo,
+     triggerEdicion, triggerPlan, preferenciaChat]
   );
 
   const optimizar = useCallback(async () => {
