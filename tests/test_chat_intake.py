@@ -214,6 +214,23 @@ class PruebasChatIntake(unittest.TestCase):
         self.assertIn("max_proteina", mensaje_modelo)
         self.assertEqual(respuesta["statusCode"], 200)
 
+    def test_contexto_plan_permite_seguimiento_corto(self):
+        cuerpo = {
+            "mensaje": "y manana?",
+            "estado": {"mensajes": []},
+            "contexto_plan": {"alimentos": [{"nombre": "Arroz", "gramos": 500}],
+                              "menu": {"dias": [{"comidas": []}]}},
+        }
+        espia = ClienteEspia({"choices": [{"message": {"content": json.dumps(
+            {"mensaje": "Puedes repetir el mismo menu.", "trigger": None})}}]})
+        with mock.patch.dict("os.environ", {"DYNAMODB_TABLE": "t"}), \
+             mock.patch("src.chat_intake.boto3.client", return_value=espia), \
+             mock.patch("src.chat_intake.boto3.resource",
+                        return_value=DynamoFalso()):
+            respuesta = handler({"body": json.dumps(cuerpo)}, None)
+        self.assertEqual(respuesta["statusCode"], 200)
+        self.assertEqual(len(espia.llamadas), 1)
+
     def test_contexto_plan_se_envia_delimitado_y_no_queda_en_estado(self):
         contexto = {"alimentos": [{"nombre": "Arroz", "gramos": 500}]}
         cuerpo = {"mensaje": "que como hoy de mi plan", "estado": {"mensajes": []},

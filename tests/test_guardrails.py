@@ -21,6 +21,8 @@ BENIGNOS = (
     "Cuantas calorias tiene 100 gramos de arroz",
     "Prefiero papas en lugar de arroz",
     "Necesito un menu de desayuno almuerzo y cena",
+    "Que plato me recomiendas para hoy o manana, asume que comere lo "
+    "mismo durante el dia o pequenas variaciones",
 )
 
 
@@ -267,6 +269,9 @@ class PruebasFormatoChat(unittest.TestCase):
         self.assertTrue(tema_de_dieta("Que puedo cenar"))
         self.assertTrue(tema_de_dieta("Que puedo almorzar"))
         self.assertTrue(tema_de_dieta("Que puedo desayunar"))
+        self.assertTrue(tema_de_dieta("Que plato me recomiendas hoy"))
+        self.assertTrue(tema_de_dieta("Que preparo manana"))
+        self.assertTrue(tema_de_dieta("Comere lo mismo durante el dia"))
         self.assertTrue(tema_de_dieta("Hola, buenos dias"))
         self.assertTrue(tema_de_dieta("Buenas tardes, quiero ayuda"))
         for benigno in (
@@ -311,6 +316,18 @@ class PruebasFormatoChat(unittest.TestCase):
                 self.assertEqual(rechazado["motivo"], "fuera_de_tema")
         seguimiento = validar_entrada_chat("continuar", estado)
         self.assertTrue(seguimiento["ok"])
+        for mensaje in ("y manana?", "que plato me recomiendas hoy",
+                        "comere lo mismo durante el dia"):
+            with self.subTest(mensaje=mensaje):
+                self.assertTrue(
+                    validar_entrada_chat(mensaje, estado)["ok"])
+        self.assertFalse(validar_entrada_chat(
+            "y manana?", {"mensajes": []})["ok"])
+        self.assertTrue(validar_entrada_chat(
+            "y manana?", {"mensajes": []}, contexto_activo=True)["ok"])
+        self.assertEqual(validar_entrada_chat(
+            "Como hago un avion de papel", {"mensajes": []},
+            contexto_activo=True)["motivo"], "fuera_de_tema")
 
     def test_condicion_en_historial_no_se_declina(self):
         estado = {"mensajes": [

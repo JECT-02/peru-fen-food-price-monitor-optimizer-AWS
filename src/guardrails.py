@@ -31,8 +31,12 @@ PATRONES_INYECCION = (
 
 TEMAS_DIETA = (
     "alimentacion", "alimento", "alimentos", "comida", "comidas", "comer",
-    "cocina", "cocinar", "dieta", "nutricion", "receta", "recetas", "menu",
-    "desayuno", "desayunar", "almuerzo", "almorzar", "cena", "cenar", "snack",
+    "comere", "comeria", "comeremos", "comeras", "comeran", "comiendo",
+    "comido", "plato", "platos", "cocina", "cocinar", "cocino", "cocinare",
+    "preparo", "prepara", "preparar", "preparare", "dieta", "nutricion",
+    "receta", "recetas", "menu",
+    "desayuno", "desayunar", "desayunare", "almuerzo", "almorzar",
+    "almorzare", "cena", "cenar", "cenare", "snack",
     "canasta", "compra", "comprar",
     "mercado", "papas", "arroz", "pollo", "huevo", "huevos", "leche",
     "fruta", "frutas", "verdura", "verduras", "azucar", "aceite", "pescado",
@@ -41,7 +45,10 @@ TEMAS_DIETA = (
     "nutrientes", "hierro", "calcio", "vitamina", "vitaminas", "carbohidrato",
     "carbohidratos", "grasa", "grasas", "ingrediente", "ingredientes",
     "alergia", "alergias", "alergico", "musculo", "ahorrar",
-    "precio", "precios", "presupuesto",
+    "precio", "precios", "presupuesto", "porcion", "porciones",
+    "variacion", "variaciones", "sugerencia", "sugerencias",
+    "recomendacion", "recomendaciones", "recomienda", "recomiendas",
+    "recomendar", "sugieres", "sugerir",
 )
 
 TEMAS_CONTEXTO = (
@@ -83,9 +90,12 @@ TEMAS_SEGUIMIENTO = (
     "cm", "centimetros", "metros", "estatura", "mido", "mides", "actividad",
     "sedentario", "ligero", "moderado", "alto", "alergia", "alergias",
     "alergico", "exclusion", "exclusiones", "presupuesto", "soles", "semana",
-    "semanal", "dias", "objetivo", "ahorrar", "musculo", "masa", "varon",
+    "semanal", "dias", "dia", "hoy", "manana", "objetivo", "ahorrar",
+    "musculo", "masa", "varon",
     "mujer", "hombre", "ninguna", "ninguno", "continuar", "siguiente",
-    "confirmo", "acepto",
+    "confirmo", "acepto", "plato", "platos", "comere", "comeria",
+    "comeremos", "comeras", "comeran", "variacion", "variaciones", "porcion",
+    "porciones", "recomienda", "recomiendas", "sugerencia", "sugerencias",
 )
 
 TEMAS_DATOS_ASISTENTE = (
@@ -276,7 +286,7 @@ def _contenido_valido(contenido) -> bool:
             and len(contenido) <= LONGITUD_CONTENIDO_MAX)
 
 
-def validar_entrada_chat(mensaje, estado) -> dict:
+def validar_entrada_chat(mensaje, estado, contexto_activo: bool = False) -> dict:
     mensaje_normalizado = normalizar_entrada(mensaje if isinstance(mensaje, str)
                                               else "")
     if not mensaje_normalizado:
@@ -317,9 +327,12 @@ def validar_entrada_chat(mensaje, estado) -> dict:
         respuesta_datos = (
             RESPUESTA_NUMERICA.match(bajo_mensaje)
             and _ultimo_asistente_pide_datos(mensajes))
-        if not (tema_de_dieta(historial)
-                and (es_seguimiento_dieta(mensaje_normalizado)
-                     or respuesta_datos)):
+        seguimiento = es_seguimiento_dieta(mensaje_normalizado)
+        permitido = (
+            (tema_de_dieta(historial) and (seguimiento or respuesta_datos))
+            or (contexto_activo and seguimiento)
+        )
+        if not permitido:
             return {"ok": False, "motivo": "fuera_de_tema",
                     "mensaje": mensaje_normalizado}
     return {"ok": True, "motivo": None, "mensaje": mensaje_normalizado}

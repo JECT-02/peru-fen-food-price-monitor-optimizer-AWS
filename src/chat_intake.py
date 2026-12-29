@@ -269,7 +269,11 @@ def handler(evento, contexto) -> dict:
             {"error": "nombre y apellido requeridos"})}
     ilimitado = es_titular(nombre, apellido)
     estado = cuerpo.get("estado") or {}
-    revision_entrada = validar_entrada_chat(cuerpo.get("mensaje"), estado)
+    contexto_activo = any(
+        isinstance(cuerpo.get(clave), (dict, list)) and bool(cuerpo.get(clave))
+        for clave in ("contexto_plan", "contexto_borrador"))
+    revision_entrada = validar_entrada_chat(
+        cuerpo.get("mensaje"), estado, contexto_activo=contexto_activo)
     if not revision_entrada["ok"]:
         print(json.dumps({"evento": "guardrail_rechazo",
                           "motivo": revision_entrada["motivo"]}))
