@@ -78,6 +78,18 @@ class PruebasPresentaciones(unittest.TestCase):
         self.assertEqual(resultado["peso"], 1.0)
         self.assertEqual(resultado["unidad_peso"], "kg")
 
+    def test_prefijos_twopack_tripack_y_duopack(self):
+        for texto, esperado in (
+            ("Twopack Aceite Vegetal Primor 900ml", 1.8),
+            ("Tripack Aceite Vegetal Primor Botella 900ml", 2.7),
+            ("Avena SANTA CATALINA Duopack Bolsa 900g", 1.8),
+            ("Twopack Fideo Tallar?n Nicolini 1kg", 2.0),
+        ):
+            with self.subTest(texto=texto):
+                resultado = clasificar(texto, "")
+                self.assertAlmostEqual(resultado["peso"], esperado, places=3)
+                self.assertEqual(resultado["tipo"], "paquete")
+
     def test_paquete_por_unidades_multiplica_peso(self):
         for texto in ("Aceite vegetal 1 L x 6 un",
                       "Aceite vegetal 1 L x 6 unidades"):

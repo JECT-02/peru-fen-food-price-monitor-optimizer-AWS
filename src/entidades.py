@@ -26,7 +26,7 @@ EXCLUIDOS = (
     "pastel", "piqueo", "turron", "crunch", "chocopop", "granola",
     "chips", "pasta de", "stevia", "liofilizad", "salmuera", "salad",
     "frito", "frita", "ahumad", "vegano", "claras de huevo", "frozen",
-    "barra", "preparad", "aderezad", "listas para comer", "milanesa",
+    "barra", "preparad", "aderezad", "lista para comer", "milanesa",
     "dedito", "empanizad", "brownie", "torta", "queque", "mezcla",
     "palito",
 )
@@ -82,7 +82,7 @@ EXCLUSIONES_POR_CANONICO = {
     "Leche evaporada": ("condensada",),
     "Leche fresca": ("chocolate",),
     "Lenteja": ("spaghetti", "pasta", "fideo", "harina", "chocopop",
-                "preparad", "aderezad", "listas para comer"),
+                "preparad", "aderezad", "lista para comer"),
     "Limon": ("dulce",),
     "Pan frances": ("pan pita", "pan fuente", "pan de molde",
                     "oregano", "mini francesitos", "precocid",

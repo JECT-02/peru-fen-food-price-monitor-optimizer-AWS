@@ -19,6 +19,14 @@ PATRON_CUENTA = re.compile(
 PATRON_UNIDAD = re.compile(
     r"\bx\s*(?:unidades|unidad|unid|und|un)\b", re.IGNORECASE)
 PATRON_ATADO = re.compile(r"\batado\b", re.IGNORECASE)
+PATRON_PREFIJO_PACK = re.compile(
+    r"\b(twopack|tripack|duopack|sixpack)\b", re.IGNORECASE)
+MULTIPLICADOR_PACK = {
+    "twopack": 2,
+    "duopack": 2,
+    "tripack": 3,
+    "sixpack": 6,
+}
 
 
 def extraer_peso(texto: str) -> tuple:
@@ -117,6 +125,13 @@ def clasificar(nombre: str, presentacion: str,
         }
     texto = f"{nombre} {presentacion or ''}"
     peso, unidad = extraer_peso(texto)
+    prefijo = PATRON_PREFIJO_PACK.search(texto)
+    multiplicador_pack = (
+        MULTIPLICADOR_PACK[prefijo.group(1).lower()]
+        if prefijo else None
+    )
+    if peso is not None and multiplicador_pack:
+        peso = round(peso * multiplicador_pack, 3)
     paquete = extraer_paquete(texto)
     numero, clase_unidad = extraer_unidades(texto)
     es_atado = bool(PATRON_ATADO.search(texto))
@@ -126,7 +141,12 @@ def clasificar(nombre: str, presentacion: str,
         tipo = "paquete"
         numero = unidades
     elif peso is not None:
-        tipo = "a_granel" if PATRON_GRANEL.search(texto) else "peso_fijo"
+        if multiplicador_pack:
+            tipo = "paquete"
+        elif PATRON_GRANEL.search(texto):
+            tipo = "a_granel"
+        else:
+            tipo = "peso_fijo"
     elif es_atado:
         tipo = "atado"
         numero, clase_unidad = None, None
