@@ -190,6 +190,12 @@ class PruebasChatIntake(unittest.TestCase):
         self.assertIn("<contexto_plan>", INSTRUCCIONES)
         self.assertIn("<contexto_borrador>", INSTRUCCIONES)
         self.assertIn("REGLA DE AMBITO IMPERATIVA", INSTRUCCIONES)
+        self.assertIn("REGLA DE METAS DERIVADAS", INSTRUCCIONES)
+        self.assertIn("nunca pidas al usuario valores numericos de metas",
+                      INSTRUCCIONES)
+        self.assertIn('y metas: []', INSTRUCCIONES)
+        self.assertIn("usa alergias: [] y exclusiones: []", INSTRUCCIONES)
+        self.assertIn("usa dias: 7", INSTRUCCIONES)
         self.assertIn("Puedo ayudarte solo con tu plan de alimentacion.",
                       INSTRUCCIONES)
         self.assertIn("No incluyas URLs", INSTRUCCIONES)

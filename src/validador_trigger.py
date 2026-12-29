@@ -9,6 +9,16 @@ from src.solver import OBJETIVOS, OBJETIVOS_MAX, OBJETIVOS_MIN
 
 ACTIVIDADES = ("sedentario", "ligero", "moderado", "alto")
 SEXOS = ("varon", "mujer")
+ALIAS_SEXO = {
+    "hombre": "varon", "varon": "varon", "varón": "varon",
+    "masculino": "varon", "mujer": "mujer", "femenino": "mujer",
+}
+ALIAS_ACTIVIDAD = {
+    "sedentario": "sedentario", "sedentaria": "sedentario",
+    "ligero": "ligero", "ligera": "ligero",
+    "moderado": "moderado", "moderada": "moderado",
+    "alto": "alto", "alta": "alto",
+}
 OPERADORES = (">=", "<=")
 BASES = ("g_por_kg_peso", "absoluto")
 META_NUTRIENTES = ("kcal", "proteina", "grasa", "carbohidrato", "hierro",
@@ -23,6 +33,12 @@ DIAS_RANGO = (1, 14)
 
 def rechazo(estado: str, motivo: str) -> dict:
     return {"estado": estado, "motivo": motivo}
+
+
+def _normalizar_alias(valor, alias: dict):
+    if not isinstance(valor, str):
+        return valor
+    return alias.get(valor.strip().lower(), valor)
 
 
 def revisar_persona(persona: dict) -> dict | None:
@@ -44,9 +60,10 @@ def revisar_persona(persona: dict) -> dict | None:
             return rechazo(
                 "invalido",
                 f"{campo} fuera del rango plausible {minimo}-{maximo}")
-    if persona.get("sexo") not in SEXOS:
+    if _normalizar_alias(persona.get("sexo"), ALIAS_SEXO) not in SEXOS:
         return rechazo("invalido", "sexo fuera de la lista permitida")
-    if persona.get("actividad") not in ACTIVIDADES:
+    if _normalizar_alias(persona.get("actividad"),
+                         ALIAS_ACTIVIDAD) not in ACTIVIDADES:
         return rechazo("invalido", "actividad fuera de la lista permitida")
     return None
 
@@ -138,7 +155,9 @@ def operadores_de_objetivos(objetivos: list) -> dict:
 
 def validar_metas(cuerpo: dict, objetivos: list, persona: dict,
                   requerimientos: dict, config: dict) -> dict | str:
-    metas_brutas = cuerpo.get("metas", [])
+    metas_brutas = cuerpo.get("metas")
+    if metas_brutas is None:
+        metas_brutas = []
     if not isinstance(metas_brutas, list):
         return "metas debe ser una lista"
     operadores = operadores_de_objetivos(objetivos)
@@ -213,10 +232,11 @@ def validar(cuerpo: dict) -> dict:
         return rechazo("invalido", motivo)
     persona_normalizada = {
         "edad": int(persona["edad"]),
-        "sexo": persona["sexo"],
+        "sexo": _normalizar_alias(persona["sexo"], ALIAS_SEXO),
         "peso_kg": float(persona["peso_kg"]),
         "estatura_cm": float(persona["estatura_cm"]),
-        "actividad": persona["actividad"],
+        "actividad": _normalizar_alias(persona["actividad"],
+                                       ALIAS_ACTIVIDAD),
     }
     if "min_calorias" in objetivos and persona_normalizada["edad"] < 18:
         return rechazo("invalido", "deficit calorico solo para adultos")
@@ -240,8 +260,12 @@ def validar(cuerpo: dict) -> dict:
     dias = int(dias_num)
     if dias < DIAS_RANGO[0] or dias > DIAS_RANGO[1]:
         return rechazo("invalido", "dias fuera del rango permitido")
-    alergias_brutas = cuerpo.get("alergias", [])
-    exclusiones_brutas = cuerpo.get("exclusiones", [])
+    alergias_brutas = cuerpo.get("alergias")
+    exclusiones_brutas = cuerpo.get("exclusiones")
+    if alergias_brutas is None:
+        alergias_brutas = []
+    if exclusiones_brutas is None:
+        exclusiones_brutas = []
     if not isinstance(alergias_brutas, list):
         return rechazo("invalido", "alergias debe ser una lista")
     if not isinstance(exclusiones_brutas, list):

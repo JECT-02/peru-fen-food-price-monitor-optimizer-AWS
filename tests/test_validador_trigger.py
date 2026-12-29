@@ -157,6 +157,30 @@ class PruebasValidadorTrigger(unittest.TestCase):
         self.assertEqual(resultado["estado"], "valido")
         self.assertEqual(resultado["objetivo"], "min_costo")
 
+    def test_alias_comunes_de_sexo_y_actividad_se_normalizan(self):
+        datos = base_con(persona={
+            "edad": 34, "sexo": "hombre", "peso_kg": 74.8,
+            "estatura_cm": 173.0, "actividad": "moderada"})
+        resultado = validar(datos)
+        self.assertEqual(resultado["estado"], "valido")
+        self.assertEqual(resultado["persona"]["sexo"], "varon")
+        self.assertEqual(resultado["persona"]["actividad"], "moderado")
+        invalido = base_con(persona={
+            "edad": 34, "sexo": "otro", "peso_kg": 74.8,
+            "estatura_cm": 173.0, "actividad": "moderada"})
+        self.assertEqual(validar(invalido)["estado"], "invalido")
+
+    def test_metas_alergias_y_exclusiones_nulas_se_aceptan(self):
+        datos = base_con(
+            objetivo={"tipo": "min_costo",
+                      "tipos": ["min_costo", "max_proteina"]},
+            metas=None, alergias=None, exclusiones=None)
+        resultado = validar(datos)
+        self.assertEqual(resultado["estado"], "valido")
+        self.assertEqual(resultado["alergias"], [])
+        self.assertAlmostEqual(resultado["metas"]["proteina"]["valor_dia"],
+                               140.0, places=1)
+
     def test_presupuesto_no_numerico_se_ignora(self):
         datos = base_con(objetivo={"tipo": "max_proteina"},
                          presupuesto_semanal="abc")
