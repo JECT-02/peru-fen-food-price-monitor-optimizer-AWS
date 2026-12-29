@@ -215,6 +215,29 @@ def marcar_atipicos(df: pl.DataFrame, columna: str, factor_iqr: float,
     ).drop("piso", "techo", "muestras")
 
 
+def _historial_dataframe(historial: list, texto: list,
+                         numericas: list) -> pl.DataFrame:
+    filas = []
+    for registro in historial:
+        if not isinstance(registro, dict):
+            continue
+        fila = {}
+        for columna in texto:
+            valor = registro.get(columna)
+            fila[columna] = str(valor) if valor is not None else None
+        for columna in numericas:
+            valor = registro.get(columna)
+            try:
+                fila[columna] = (float(valor)
+                                 if valor not in (None, "") else None)
+            except (TypeError, ValueError):
+                fila[columna] = None
+        filas.append(fila)
+    esquema = {columna: pl.String for columna in texto}
+    esquema.update({columna: pl.Float64 for columna in numericas})
+    return pl.DataFrame(filas, schema=esquema, strict=False)
+
+
 def _precio_normalizado(df: pl.DataFrame) -> pl.DataFrame:
     return df.with_columns(
         pl.coalesce(pl.col("precio_por_kg"), pl.col("precio_por_l"))
@@ -258,9 +281,13 @@ def validar(registros: list, factor_iqr: float = FACTOR_IQR,
         )
         contexto = None
         if historial:
-            hist = pl.DataFrame(historial)
+            claves = set().union(*(
+                r.keys() for r in historial if isinstance(r, dict)))
             if {"canonical_food_id", "precio_por_kg",
-                    "precio_por_l"} <= set(hist.columns):
+                    "precio_por_l"} <= claves:
+                hist = _historial_dataframe(
+                    historial, ["canonical_food_id"],
+                    ["precio_por_kg", "precio_por_l"])
                 hist_norm = _precio_normalizado(hist).filter(
                     pl.col("precio_normalizado").is_not_null()
                 ).with_columns(
@@ -318,12 +345,12 @@ def validar_mayorista(registros: list, factor_iqr: float = FACTOR_IQR,
     if validos.height:
         contexto = None
         if historial:
-            hist = pl.DataFrame(historial)
-            if {"precio_min", "producto_sisap"} <= set(hist.columns):
-                context_cols = ["producto_sisap", "precio_min"]
-                if "variedad" in hist.columns:
-                    context_cols.append("variedad")
-                hist = hist.select(*context_cols)
+            claves = set().union(*(
+                r.keys() for r in historial if isinstance(r, dict)))
+            if {"precio_min", "producto_sisap"} <= claves:
+                hist = _historial_dataframe(
+                    historial, ["producto_sisap", "variedad"],
+                    ["precio_min"])
                 contexto = _grupo_mayorista(hist).select(
                     "grupo_mayorista", "precio_min")
         marcado = marcar_atipicos(

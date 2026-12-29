@@ -313,6 +313,26 @@ class PruebasSilverLambda(unittest.TestCase):
         self.assertEqual(len(versiones), 1)
         self.assertNotIn("expires_at", versiones[0])
 
+    def test_historial_con_tipos_mixtos_no_rompe_validar(self):
+        base = {
+            "canonical_food_id": "Arroz grano blanco",
+            "producto_encontrado": "Arroz extra 5 kg",
+            "fuente": "VTEX", "tienda": "metro",
+            "fecha_ingesta": "2026-12-29T00:00:00+00:00",
+            "precio_actual": 20.0, "precio_normal": None,
+            "precio_por_kg": 4.0, "precio_por_l": None,
+            "tipo_presentacion": "peso", "moneda": "PEN",
+            "presentacion": "Bolsa 5 kg", "sku": "1", "ean": None,
+            "disponible": True,
+        }
+        historial = [
+            {**base, "precio_por_kg": None, "precio_por_l": None},
+            {**base, "precio_por_kg": 27.2222},
+        ]
+        validos, cuarentena = validar([base], historial=historial)
+        self.assertEqual(validos.height, 1)
+        self.assertEqual(cuarentena.height, 0)
+
     def test_alerta_de_cuarentena_es_una_por_corrida(self):
         _, particion = dia_actual()
         llave1 = f"bronze/vtex-plazavea/{particion}/1.json"
