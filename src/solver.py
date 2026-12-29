@@ -10,6 +10,8 @@ NUTRIENTES = (
     "vitamina_a",
     "vitamina_c",
 )
+MICRONUTRIENTES = ("hierro", "calcio", "vitamina_a", "vitamina_c")
+COBERTURA_MINIMA_MICRONUTRIENTES = 0.90
 TOLERANCIA_BAJA = 0.90
 TOLERANCIA_ALTA = 1.10
 GRUPOS_PROTEINA_DEFAULT = ("Carnes y pescados", "Lacteos y huevos", "Legumbres")
@@ -147,15 +149,23 @@ def construir_base(alimentos, requerimientos, perfil, presupuesto,
     ) >= DIVERSIDAD_VERDURA_DEFAULT
 
     for ranura in ranuras or []:
-        suma = pulp.lpSum(x[a["id"]] for a in alimentos
-                          if a["id"] in ranura["ids"])
+        en_ranura = [a for a in alimentos if a["id"] in ranura["ids"]]
+        suma = pulp.lpSum(x[a["id"]] for a in en_ranura)
         problema += suma >= ranura["min_g_semana"] * escala_hogar
         problema += suma <= ranura["max_g_semana"] * escala_hogar
-        for a in alimentos:
-            if a["id"] in ranura["ids"]:
-                problema += x[a["id"]] <= (
-                    ranura["max_individual_g"] * escala_hogar
-                    * y[a["id"]])
+        maximo_distintos = ranura.get("max_distintos")
+        if maximo_distintos is not None:
+            problema += pulp.lpSum(
+                y[a["id"]] for a in en_ranura
+            ) <= int(maximo_distintos)
+        minimo_individual = float(
+            ranura.get("min_individual_g_semana") or 0.0)
+        for a in en_ranura:
+            problema += x[a["id"]] <= (
+                ranura["max_individual_g"] * escala_hogar * y[a["id"]])
+            if minimo_individual > 0:
+                problema += x[a["id"]] >= (
+                    minimo_individual * escala_hogar * y[a["id"]])
 
     costo = pulp.lpSum(a["precio_por_gramo"] * x[a["id"]] for a in alimentos)
     if presupuesto is not None:
@@ -241,6 +251,8 @@ def _escalar_ranuras(ranuras, requerimientos: dict,
         "min_g_semana": ranura["min_g_semana"] * factor_minimo,
         "max_g_semana": ranura["max_g_semana"] * factor_energia,
         "max_individual_g": ranura["max_individual_g"] * factor_energia,
+        "min_individual_g_semana": float(
+            ranura.get("min_individual_g_semana") or 0.0) * factor_minimo,
     } for ranura in ranuras]
 
 
@@ -390,6 +402,94 @@ def resolver_mga(alimentos, requerimientos, perfil, presupuesto, alergias,
                             perfil, f"alternativa_{paso}")
 
 
+def cobertura_micronutrientes(solucion: dict,
+                              requerimientos: dict) -> dict:
+    cobertura = {}
+    for nutriente in MICRONUTRIENTES:
+        requerido = float(requerimientos.get(nutriente) or 0.0)
+        if requerido <= 0:
+            continue
+        aporte = float(
+            (solucion.get("nutrientes") or {}).get(nutriente) or 0.0)
+        cobertura[nutriente] = round(aporte / requerido, 4)
+    return cobertura
+
+
+def anotar_cobertura_micronutrientes(solucion: dict,
+                                     requerimientos: dict) -> dict:
+    cobertura = cobertura_micronutrientes(solucion, requerimientos)
+    solucion["cobertura_micronutrientes"] = cobertura
+    solucion["nutrientes_relajados"] = [
+        nutriente for nutriente, ratio in cobertura.items()
+        if ratio < COBERTURA_MINIMA_MICRONUTRIENTES - 0.001
+    ]
+    return solucion
+
+
+def _bandas_micro_relajadas(bandas_seguras, techos, requerimientos,
+                            nivel_cobertura):
+    bandas = dict(bandas_seguras or {})
+    for nutriente in MICRONUTRIENTES:
+        requerido = float(requerimientos.get(nutriente) or 0.0)
+        if requerido <= 0:
+            continue
+        banda_actual = bandas.get(nutriente)
+        techo = (banda_actual[1] if banda_actual
+                 else (techos or {}).get(nutriente))
+        if techo is None:
+            techo = max(1e12, requerido * 100.0)
+        piso_original = float(banda_actual[0]) if banda_actual else 0.0
+        piso_relajado = float(nivel_cobertura) * requerido * 0.999
+        bandas[nutriente] = (
+            max(0.0, min(piso_original, piso_relajado)), techo)
+    return bandas
+
+
+def _resolver_relajando_micronutrientes(
+        alimentos, requerimientos, perfil, presupuesto, alergias,
+        margen_abarrote, grupos_proteina, grupos_verdura, escala_hogar,
+        objetivo, metas, pisos_minimos, techos, ranuras, bandas_seguras):
+    bandas_busqueda = dict(bandas_seguras or {})
+    for nutriente in MICRONUTRIENTES:
+        banda_actual = bandas_busqueda.get(nutriente)
+        techo = (banda_actual[1] if banda_actual
+                 else (techos or {}).get(nutriente))
+        requerido = float(requerimientos.get(nutriente) or 0.0)
+        if techo is None:
+            techo = max(1e12, requerido * 100.0)
+        bandas_busqueda[nutriente] = (0.0, techo)
+    problema, x, y, costo = construir_base(
+        alimentos, requerimientos, perfil, presupuesto, alergias,
+        grupos_proteina, grupos_verdura, escala_hogar, metas,
+        pisos_minimos, techos, ranuras=ranuras,
+        bandas_seguras=bandas_busqueda)
+    cobertura_minima = pulp.LpVariable("cobertura_minima", lowBound=0)
+    for nutriente in MICRONUTRIENTES:
+        requerido = float(requerimientos.get(nutriente) or 0.0)
+        if requerido <= 0:
+            continue
+        problema += (aporte_nutriente(alimentos, nutriente, x)
+                     >= cobertura_minima * requerido)
+    problema.sense = pulp.LpMaximize
+    problema.setObjective(cobertura_minima)
+    problema.solve(pulp.HiGHS(msg=False))
+    if pulp.LpStatus[problema.status] != "Optimal":
+        return None
+    nivel = float(cobertura_minima.value() or 0.0)
+    if nivel <= 0.0:
+        return None
+    bandas_relajadas = _bandas_micro_relajadas(
+        bandas_seguras, techos, requerimientos, nivel)
+    solucion = resolver(
+        alimentos, requerimientos, perfil, presupuesto, alergias,
+        margen_abarrote, grupos_proteina, grupos_verdura, escala_hogar,
+        objetivo, metas, pisos_minimos, techos, ranuras,
+        bandas_seguras=bandas_relajadas)
+    if not str(solucion["estado"]).startswith("optimo"):
+        return None
+    return solucion, bandas_relajadas
+
+
 def resolver_alternativas(alimentos, requerimientos, perfil, presupuesto=None,
                           alergias=(), margen_abarrote=0.0,
                           grupos_proteina=GRUPOS_PROTEINA_DEFAULT,
@@ -400,11 +500,24 @@ def resolver_alternativas(alimentos, requerimientos, perfil, presupuesto=None,
                           bandas_seguras=None):
     ranuras_efectivas = _escalar_ranuras(
         ranuras, requerimientos, escala_hogar, alimentos)
+    bandas_efectivas = bandas_seguras
     base = resolver(alimentos, requerimientos, perfil, presupuesto, alergias,
                     margen_abarrote, grupos_proteina, grupos_verdura,
                     escala_hogar, objetivo, metas, pisos_minimos, techos,
-                    ranuras, bandas_seguras=bandas_seguras)
+                    ranuras, bandas_seguras=bandas_efectivas)
+    relajada = False
+    if base["estado"] == "infactible":
+        resultado = _resolver_relajando_micronutrientes(
+            alimentos, requerimientos, perfil, presupuesto, alergias,
+            margen_abarrote, grupos_proteina, grupos_verdura, escala_hogar,
+            objetivo, metas, pisos_minimos, techos, ranuras_efectivas,
+            bandas_efectivas)
+        if resultado is not None:
+            base, bandas_efectivas = resultado
+            relajada = True
     if not str(base["estado"]).startswith("optimo") or K <= 1:
+        if relajada:
+            anotar_cobertura_micronutrientes(base, requerimientos)
         return [base]
     previas = [base]
     alternativas = [base]
@@ -414,10 +527,13 @@ def resolver_alternativas(alimentos, requerimientos, perfil, presupuesto=None,
             margen_abarrote, grupos_proteina, grupos_verdura,
             escala_hogar, metas, pisos_minimos, techos, ranuras_efectivas,
             base, paso, previas, delta, objetivo,
-            bandas_seguras=bandas_seguras,
+            bandas_seguras=bandas_efectivas,
         )
         if alternativa is None:
             break
         alternativas.append(alternativa)
         previas.append(alternativa)
+    if relajada:
+        for alternativa in alternativas:
+            anotar_cobertura_micronutrientes(alternativa, requerimientos)
     return alternativas

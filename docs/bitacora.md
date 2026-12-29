@@ -2,6 +2,13 @@
 
 Registro de corridas y decisiones de la rama `ingesta-local`.
 
+## 2026-12-29. Canasta simple, reparto de comidas y política de micronutrientes
+
+- Se agregó `max_distintos` (1 alimento por familia y 3 verduras) y `min_individual_g_semana` en `data/grupos_intercambio.json` y el solver, con estado `propuesto` pendiente de revisión nutricional. Se añadió `src/reparto_comidas.py` para asignar los alimentos diarios a desayuno, almuerzo y cena con máximo un almidón y una proteína por comida, hasta dos verduras y cinco alimentos; el modelo narrador solo nombra platos y escribe pasos sobre esa asignación exacta.
+- El validador de menú exige coincidencia exacta de comidas, ingredientes y gramos cuando recibe `reparto`, y el respaldo determinista genera un menú simple con la misma asignación en lugar de devolver el plan sin narrativa. Se actualizó `menu_sistema` en `data/prompts.json`.
+- Micronutrientes: el techo de hierro, calcio, vitamina A y vitamina C usa el límite superior de seguridad en vez del 110 %; el piso se mantiene en 90 %. Si el piso es infactible, el solver maximiza la cobertura mínima, relaja los pisos al nivel alcanzado sin superar los techos seguros y reporta `cobertura_micronutrientes` y `nutrientes_relajados` por alternativa; el frontend muestra el aviso correspondiente. La clave de caché incluye las bandas efectivas para invalidar planes del esquema anterior. Decisión aprobada por el usuario el 2026-12-29, pendiente de revisión nutricional.
+- Verificación local: 394 pruebas en verde y build estático de Next.js correcto. `planes.zip` quedó en 35.2 MB comprimido y 98.4 MB sin comprimir. Desplegado `aws_lambda_function.planes` en `prod`; `/planes` con `min_costo + max_proteina + min_calorias` respondió 200 en 21.63 s, estado `optimo`, 11 alimentos y menú de 7 días en 3 comidas simples (desayuno 3 alimentos, almuerzo 4, cena 4, un almidón por comida). El intento de narrativa rechazó por abarrotes de 140 g sobre el tope de 100 g y el respaldo determinista sirvió el menú simple.
+
 ## 2026-12-29. Planificador multiobjetivo, sin presupuesto ni datos médicos
 
 - Se quitó presupuesto semanal de UI, API, prompt, validador, clave de caché y conflictos; el optimizador siempre minimiza costo. Se quitaron embarazo, lactancia y condiciones médicas del formulario, prompt, contrato del trigger y validaciones; la detección determinista de esos términos quedó desactivada y el pie de página conserva solo el descargo de orientación no médica.

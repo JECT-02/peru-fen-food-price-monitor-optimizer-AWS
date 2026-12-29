@@ -121,6 +121,26 @@ class PruebasRanuras(unittest.TestCase):
         self.assertEqual(sin_candidatos, ["frutos_del_mar"])
         self.assertEqual(efectivas, [])
 
+    def test_tope_de_un_alimento_y_minimo_practico_por_ranura(self):
+        alimentos = alimentos_con_tuberculo_extra()
+        papa_ids = {a["id"] for a in alimentos if "Papa" in a["nombre"]}
+        ranura = dict(RANURA_TUBERCULOS)
+        ranura["ids"] = list(papa_ids) + [20]
+        ranura["max_distintos"] = 1
+        ranura["min_individual_g_semana"] = 200
+        ranura["max_individual_g"] = 3000
+        solucion = resolver_alternativas(
+            alimentos, REQUERIMIENTO, "balanceado", margen_abarrote=5.0,
+            grupos_proteina=GRUPOS_PROTEINA, grupos_verdura=GRUPOS_VERDURA,
+            K=1, delta=0.10, ranuras=[ranura])[0]
+        self.assertTrue(str(solucion["estado"]).startswith("optimo"))
+        elegidos = [
+            a for a in solucion["alimentos"]
+            if a["id"] in ranura["ids"] and a["gramos"] > 0
+        ]
+        self.assertEqual(len(elegidos), 1)
+        self.assertGreaterEqual(elegidos[0]["gramos"], 200 - 0.1)
+
     def test_mga_respeta_las_ranuras(self):
         alimentos = alimentos_con_tuberculo_extra()
         papa_ids = {a["id"] for a in alimentos if "Papa" in a["nombre"]}

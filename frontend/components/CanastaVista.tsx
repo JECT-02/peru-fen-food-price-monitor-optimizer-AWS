@@ -50,6 +50,8 @@ export type PlanCanasta = {
   };
   nota_hash?: string;
   ranuras_sin_candidatos?: string[];
+  cobertura_micronutrientes?: Record<string, number>;
+  nutrientes_relajados?: string[];
 };
 
 const NUTRIENTES_VISIBLES: { clave: string; etiqueta: string; unidad: string }[] = [
@@ -261,6 +263,32 @@ export default function CanastaVista({ plan }: { plan: PlanCanasta }) {
             Ranuras sin candidatos disponibles:{" "}
             {(plan.ranuras_sin_candidatos ?? []).join(", ")}.
           </p>
+        </div>
+      )}
+
+      {(plan.nutrientes_relajados ?? []).length > 0 && (
+        <div className="aviso aviso-advertencia" role="status">
+          <p>
+            Con los objetivos elegidos no se alcanzo el 90 % de estos
+            micronutrientes; se priorizo la mayor cobertura posible:
+          </p>
+          <ul className="lista-simple">
+            {(plan.nutrientes_relajados ?? []).map((nutriente) => {
+              const cobertura =
+                plan.cobertura_micronutrientes?.[nutriente];
+              const etiqueta =
+                NUTRIENTES_VISIBLES.find((item) => item.clave === nutriente)
+                  ?.etiqueta ?? nutriente;
+              return (
+                <li key={nutriente}>
+                  {etiqueta}:{" "}
+                  {typeof cobertura === "number"
+                    ? `${Math.round(cobertura * 100)} % del requerimiento`
+                    : "cobertura parcial"}
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
 

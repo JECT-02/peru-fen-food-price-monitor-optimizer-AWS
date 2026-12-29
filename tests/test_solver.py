@@ -135,6 +135,31 @@ class PruebasSolver(unittest.TestCase):
         nueva = [a["id"] for a in alternativas[1]["alimentos"]]
         self.assertNotEqual(tuple(nueva), tuple(seleccion))
 
+    def test_piso_micronutrientes_infactible_relaja_a_cobertura_minima(self):
+        requerimientos = dict(REQUERIMIENTOS_ADULTO)
+        requerimientos["vitamina_c"] = 5000.0
+        bandas = {
+            nutriente: (
+                0.9 * requerimientos[nutriente],
+                1.1 * requerimientos[nutriente],
+            )
+            for nutriente in ("hierro", "calcio", "vitamina_a", "vitamina_c")
+        }
+        soluciones = resolver_alternativas(
+            ALIMENTOS, requerimientos, "balanceado", margen_abarrote=5.0,
+            grupos_proteina=GRUPOS_PROTEINA,
+            grupos_verdura=GRUPOS_VERDURA, K=2, delta=0.10,
+            bandas_seguras=bandas)
+        for solucion in soluciones:
+            self.assertTrue(str(solucion["estado"]).startswith(
+                ("optimo", "alternativa_")))
+            self.assertIn("cobertura_micronutrientes", solucion)
+            self.assertIn("nutrientes_relajados", solucion)
+        self.assertIn(
+            "vitamina_c", soluciones[0]["nutrientes_relajados"])
+        self.assertLess(
+            soluciones[0]["cobertura_micronutrientes"]["vitamina_c"], 0.9)
+
     def test_determinismo(self):
         primera = self.resolver_adulto()
         segunda = self.resolver_adulto()

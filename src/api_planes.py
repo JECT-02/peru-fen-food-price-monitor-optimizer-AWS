@@ -51,8 +51,10 @@ from src.requerimientos import (
     cargar_configuracion as cargar_configuracion_nutricional,
 )
 from src.prompts import MENU_SISTEMA
+from src.reparto_comidas import menu_determinista, repartir_comidas
 from src.retrieval import cargar_recetario, filtrar_por_ingredientes
 from src.solver import (
+    MICRONUTRIENTES,
     MGA_DELTA_DEFAULT,
     MGA_K_DEFAULT,
     cargar_ranuras,
@@ -71,20 +73,6 @@ TAMANO_LOTE_DYNAMO = 100
 REINTENTOS_LOTE_DYNAMO = 5
 ESPERA_REINTENTO_BASE = 0.05
 INSTRUCCIONES_MENU = MENU_SISTEMA
-
-
-def _asignacion_diaria(canasta: dict, dias_plantilla: int = 1) -> list:
-    dias_canasta = max(1, int(canasta.get("dias") or 7))
-    diario = {
-        alimento.get("nombre"): round(
-            float(alimento.get("gramos") or 0.0) / dias_canasta, 1)
-        for alimento in canasta.get("alimentos", [])
-        if isinstance(alimento, dict)
-    }
-    return [
-        {"dia": numero, "alimentos": dict(diario)}
-        for numero in range(1, max(1, dias_plantilla) + 1)
-    ]
 
 
 def hoy_utc() -> date:
@@ -380,30 +368,20 @@ def escala_temporal(dias: int) -> float:
     return dias / 7.0
 
 
-def _canasta_menu(canasta: dict) -> dict:
-    return {
-        "dias": canasta.get("dias"),
-        "alimentos": [
-            {"nombre": a.get("nombre"), "gramos": a.get("gramos")}
-            for a in canasta.get("alimentos", [])
-            if isinstance(a, dict)
-        ],
-    }
-
-
-def _mensajes_menu(canasta: dict, recetas: list,
-                   nota_redaccion: str) -> list:
+def _mensajes_menu(canasta: dict, recetas: list, nota_redaccion: str,
+                   reparto: list | None = None) -> list:
     preferencias = ""
     if nota_redaccion.strip():
         preferencias = ("<preferencia_usuario>"
                         + nota_redaccion.strip()
                         + "</preferencia_usuario>")
     dias = int(canasta.get("dias") or 7)
+    if reparto is None:
+        reparto = repartir_comidas(canasta)
     return [
         {"role": "system", "content": INSTRUCCIONES_MENU.format(dias=dias)},
         {"role": "user", "content": json.dumps({
-            "canasta": _canasta_menu(canasta),
-            "asignacion_objetivo": _asignacion_diaria(canasta, 1),
+            "reparto_comidas": reparto,
             "dias_plan": dias,
             "recetas": recetas[:10], "preferencia": preferencias})},
     ]
@@ -444,11 +422,12 @@ def redactar_menu(config: dict, canasta: dict, recetas: list,
                   on_uso=None, limite_segundos: float = LIMITE_SEGUNDOS_MENU
                   ) -> dict | None:
     inicio = time.monotonic()
+    reparto = repartir_comidas(canasta)
     for intento in range(1, INTENTOS_BEDROCK + 1):
         restante = limite_segundos - (time.monotonic() - inicio)
         if restante <= 2.0:
             break
-        mensajes = _mensajes_menu(canasta, recetas, nota_redaccion)
+        mensajes = _mensajes_menu(canasta, recetas, nota_redaccion, reparto)
         inicio_intento = time.monotonic()
         try:
             if on_uso is None:
@@ -498,7 +477,8 @@ def redactar_menu(config: dict, canasta: dict, recetas: list,
             candidatos.append(menu)
         validacion = None
         for candidato in candidatos:
-            validacion = validar_menu(candidato, canasta, recetas[:10])
+            validacion = validar_menu(
+                candidato, canasta, recetas[:10], reparto=reparto)
             if validacion["valido"]:
                 print(json.dumps({"evento": "narrativa_intento",
                                   "intento": intento,
@@ -864,6 +844,11 @@ def plan(evento, contexto) -> dict:
     pisos, techos = derivar_pisos_y_techos(
         requerimientos_dia_bucket, config, dias,
         holgura_proteina_g_dia=holgura_proteina)
+    for nutriente in MICRONUTRIENTES:
+        techo = techos.get(nutriente)
+        if techo is not None and nutriente in bandas_seguras:
+            bandas_seguras[nutriente] = (
+                bandas_seguras[nutriente][0], techo)
     metas_bucket = {
         n: bucket_meta_segura(n, m, requerimientos_bucket, pisos, techos)
         for n, m in metas.items()
@@ -883,7 +868,8 @@ def plan(evento, contexto) -> dict:
         ranuras=ranuras_catalogo, margen_abarrote=margen_abarrote,
         perfil="balanceado", pisos_minimos=pisos, techos=techos,
         version_ingesta=version_ingesta,
-        exclusiones=tuple(revision["exclusiones"]))
+        exclusiones=tuple(revision["exclusiones"]),
+        bandas=bandas_seguras)
     cacheada = tabla.get_item(Key={"pk": f"CACHE#{clave}",
                                    "fecha": "actual"}).get("Item")
     ahora = int(time.time())
@@ -1061,11 +1047,7 @@ def plan(evento, contexto) -> dict:
             revertir(reserva_menu)
             raise
     if menu is None:
-        canasta["menu"] = {
-            "nota": "plan sin narrativa: los intentos de redaccion no "
-                    "pasaron la validacion",
-            "recetas_sugeridas": [r["nombre"] for r in recetas[:10]],
-        }
+        canasta["menu"] = menu_determinista(canasta)
     else:
         canasta["menu"] = menu
 
@@ -1135,11 +1117,7 @@ def renarrar_alternativa(config: dict, tabla, clave: str, cacheada: dict,
                 dynamodb, config["DYNAMODB_TABLE"], fecha, alpha_hash,
                 reserva_menu)
             raise
-    elegida["menu"] = menu or {
-        "nota": "plan sin narrativa: los intentos de redaccion no "
-                "pasaron la validacion",
-        "recetas_sugeridas": [r["nombre"] for r in recetas[:10]],
-    }
+    elegida["menu"] = menu or menu_determinista(elegida)
     todas[narrar_alternativa] = elegida
     plan_cacheado["todas"] = todas
     plan_cacheado["narrada"] = narrar_alternativa
@@ -1158,5 +1136,10 @@ def renarrar_alternativa(config: dict, tabla, clave: str, cacheada: dict,
         "margen_abarrote": elegida.get("margen_abarrote"),
         "menu": elegida["menu"],
     })
+    for campo in ("cobertura_micronutrientes", "nutrientes_relajados"):
+        if campo in elegida:
+            plan_cacheado[campo] = elegida[campo]
+        else:
+            plan_cacheado.pop(campo, None)
     tabla.put_item(Item=item_cache(clave, plan_cacheado))
     return {"statusCode": 200, "body": json.dumps(plan_cacheado)}

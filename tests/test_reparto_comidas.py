@@ -1,0 +1,109 @@
+import unittest
+
+from src.reparto_comidas import (
+    cargar_familias,
+    menu_determinista,
+    normalizar,
+    repartir_comidas,
+)
+from src.validador_menu import validar_menu
+
+CANASTA = {
+    "dias": 7,
+    "alimentos": [
+        {"nombre": "Papa blanca", "gramos": 1600.0},
+        {"nombre": "Pan de molde", "gramos": 1500.0},
+        {"nombre": "Frejol castilla", "gramos": 700.0},
+        {"nombre": "Pechuga de pollo", "gramos": 2200.0},
+        {"nombre": "Queso fresco", "gramos": 560.0},
+        {"nombre": "Sandia", "gramos": 1000.0},
+        {"nombre": "Tomate", "gramos": 400.0},
+        {"nombre": "Zanahoria", "gramos": 200.0},
+        {"nombre": "Brocoli", "gramos": 200.0},
+        {"nombre": "Azucar comercial", "gramos": 100.0},
+    ],
+}
+
+
+class PruebasRepartoComidas(unittest.TestCase):
+    def test_reparto_simple_por_familia_y_suma_diaria(self):
+        familias = cargar_familias()
+        comidas = repartir_comidas(CANASTA, familias)
+        self.assertEqual([c["nombre"] for c in comidas],
+                         ["Desayuno", "Almuerzo", "Cena"])
+        for comida in comidas:
+            self.assertLessEqual(len(comida["ingredientes"]), 5)
+            familias_comida = [
+                familias.get(normalizar(nombre))
+                for nombre in comida["ingredientes"]
+            ]
+            almidones = [f for f in familias_comida
+                         if f in ("tuberculos", "cereales")]
+            self.assertLessEqual(len(almidones), 1, comida["nombre"])
+            proteinas = [f for f in familias_comida
+                         if f in ("proteina_animal", "lacteos_huevos",
+                                  "legumbres")]
+            self.assertLessEqual(len(proteinas), 1, comida["nombre"])
+        diarios = {}
+        for comida in comidas:
+            for nombre, gramos in comida["ingredientes"].items():
+                self.assertNotIn(nombre, diarios)
+                diarios[nombre] = gramos
+        for alimento in CANASTA["alimentos"]:
+            self.assertEqual(
+                diarios[alimento["nombre"]],
+                round(alimento["gramos"] / 7, 1))
+
+    def test_familias_cubren_alimentos_fuera_de_ranuras(self):
+        familias = cargar_familias()
+        self.assertEqual(familias.get(normalizar("Palta fuerte")), "frutas")
+        self.assertEqual(
+            familias.get(normalizar("Pescado bonito")), "proteina_animal")
+        self.assertEqual(familias.get(normalizar("Huevos")), "lacteos_huevos")
+        self.assertEqual(familias.get(normalizar("Azucar rubia")),
+                         "grasas_azucares")
+
+    def test_menu_determinista_pasa_validacion_con_reparto(self):
+        reparto = repartir_comidas(CANASTA)
+        menu = menu_determinista(CANASTA, reparto)
+        self.assertEqual(len(menu["dias"]), 7)
+        revision = validar_menu(
+            menu, CANASTA, [], reparto=reparto)
+        self.assertTrue(revision["valido"], revision["problemas"])
+
+    def test_validador_rechaza_comida_fuera_del_reparto(self):
+        reparto = repartir_comidas(CANASTA)
+        menu = menu_determinista(CANASTA, reparto)
+        for dia in menu["dias"]:
+            comidas = dia["comidas"]
+            nombre = next(iter(comidas[0]["ingredientes"]))
+            gramos = comidas[0]["ingredientes"].pop(nombre)
+            comidas[1]["ingredientes"][nombre] = gramos
+        revision = validar_menu(menu, CANASTA, [], reparto=reparto)
+        self.assertFalse(revision["valido"])
+        self.assertTrue(any("reparto" in p for p in revision["problemas"]))
+
+    def test_validador_rechaza_gramos_por_comida_distintos(self):
+        reparto = repartir_comidas(CANASTA)
+        menu = menu_determinista(CANASTA, reparto)
+        for dia in menu["dias"]:
+            ingredientes = dia["comidas"][0]["ingredientes"]
+            nombre = next(iter(ingredientes))
+            ingredientes[nombre] = round(ingredientes[nombre] + 20.0, 1)
+        revision = validar_menu(menu, CANASTA, [], reparto=reparto)
+        self.assertFalse(revision["valido"])
+
+    def test_validador_rechaza_mas_de_cuatro_pasos(self):
+        reparto = repartir_comidas(CANASTA)
+        menu = menu_determinista(CANASTA, reparto)
+        for dia in menu["dias"]:
+            dia["comidas"][0]["pasos"] = [
+                "Paso uno", "Paso dos", "Paso tres", "Paso cuatro",
+                "Paso cinco",
+            ]
+        revision = validar_menu(menu, CANASTA, [], reparto=reparto)
+        self.assertFalse(revision["valido"])
+
+
+if __name__ == "__main__":
+    unittest.main()

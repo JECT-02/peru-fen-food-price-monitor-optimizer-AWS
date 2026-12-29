@@ -4,6 +4,7 @@ import unicodedata
 
 MARGEN_TOLERANCIA = 0.02
 PESO_ABARROTE_MAX = 100
+MAX_PASOS_COMIDA = 4
 
 ABARROTES = (
     "sal", "pimienta", "comino", "oregano", "orégano", "vinagre",
@@ -53,8 +54,81 @@ def _claves_no_permitidas(datos: dict, permitidas: tuple) -> list:
     return [clave for clave in datos if clave not in permitidas]
 
 
+def _ingredientes_de_canasta(ingredientes: dict) -> dict:
+    resultado = {}
+    if not isinstance(ingredientes, dict):
+        return resultado
+    for nombre, gramos in ingredientes.items():
+        if es_abarrote(nombre):
+            continue
+        if (isinstance(gramos, bool)
+                or not isinstance(gramos, (int, float))
+                or not math.isfinite(gramos)):
+            continue
+        resultado[normalizar_nombre(nombre)] = float(gramos)
+    return resultado
+
+
+def _validar_reparto(menu: dict, reparto: list) -> list:
+    problemas = []
+    esperadas = []
+    for comida in reparto:
+        if not isinstance(comida, dict):
+            continue
+        esperadas.append({
+            "nombre": normalizar_nombre(comida.get("nombre")),
+            "ingredientes": {
+                normalizar_nombre(nombre): float(gramos)
+                for nombre, gramos in (comida.get("ingredientes") or {}).items()
+                if isinstance(nombre, str)
+            },
+        })
+    if not esperadas:
+        return problemas
+    for numero_dia, dia in enumerate(menu.get("dias", []), start=1):
+        if not isinstance(dia, dict):
+            continue
+        comidas = dia.get("comidas")
+        if not isinstance(comidas, list):
+            continue
+        if len(comidas) != len(esperadas):
+            problemas.append(
+                f"dia {numero_dia}: el menu tiene {len(comidas)} comidas y "
+                f"el reparto pide {len(esperadas)}")
+        usadas = set()
+        for comida in comidas:
+            if not isinstance(comida, dict):
+                continue
+            actuales = _ingredientes_de_canasta(comida.get("ingredientes"))
+            indice_correcto = None
+            for indice, esperada in enumerate(esperadas):
+                if indice in usadas:
+                    continue
+                if (set(actuales) == set(esperada["ingredientes"])
+                        and all(
+                            abs(actuales[nombre] - gramos)
+                            <= max(1.0, gramos * MARGEN_TOLERANCIA)
+                            for nombre, gramos in esperada[
+                                "ingredientes"].items())):
+                    indice_correcto = indice
+                    break
+            if indice_correcto is None:
+                problemas.append(
+                    f"dia {numero_dia}: la comida "
+                    f"{comida.get('nombre')} no coincide con el reparto "
+                    f"asignado")
+                continue
+            usadas.add(indice_correcto)
+        for indice, esperada in enumerate(esperadas):
+            if indice not in usadas:
+                problemas.append(
+                    f"dia {numero_dia}: falta la comida asignada "
+                    f"{esperada['nombre']}")
+    return problemas
+
+
 def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
-                 dias: int | None = None) -> dict:
+                 dias: int | None = None, reparto: list | None = None) -> dict:
     problemas = []
     if not isinstance(menu, dict) or not isinstance(menu.get("dias"), list):
         return {"valido": False, "problemas": ["menu sin dias"]}
@@ -91,6 +165,7 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
                     f"dia {numero_dia}: el modelo invento {inventado}")
             pasos = comida.get("pasos")
             if not (isinstance(pasos, list) and pasos
+                    and len(pasos) <= MAX_PASOS_COMIDA
                     and all(isinstance(p, str) and p.strip() for p in pasos)):
                 problemas.append(
                     f"dia {numero_dia}: pasos de preparacion invalidos")
@@ -145,6 +220,8 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
             problemas.append(
                 f"{alimento['nombre']}: el menu usa {usado} g y excede "
                 f"{objetivo} g de la canasta")
+    if reparto:
+        problemas.extend(_validar_reparto(menu, reparto))
     for receta in recetas_usadas:
         if not receta_usada(receta, nombres_comidas):
             continue

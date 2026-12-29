@@ -233,7 +233,7 @@ def clave_plan(requerimientos: dict, objetivo: str, metas: dict,
                dias: int = 7, ranuras=None, margen_abarrote: float = 0.0,
                perfil: str = "balanceado", pisos_minimos=None,
                techos=None, version_ingesta: str = "",
-               exclusiones: tuple = ()) -> str:
+               exclusiones: tuple = (), bandas=None) -> str:
     horizonte = dias if dias else 1
     requerimientos_bucket = {
         n: round(bucket_requerimiento(v / horizonte) * horizonte, 2)
@@ -262,6 +262,10 @@ def clave_plan(requerimientos: dict, objetivo: str, metas: dict,
         "techos": {
             n: round(float(v), 4)
             for n, v in (techos or {}).items()
+        },
+        "bandas": {
+            n: [round(float(par[0]), 4), round(float(par[1]), 4)]
+            for n, par in (bandas or {}).items()
         },
     }
     serializado = json.dumps(datos, sort_keys=True, ensure_ascii=False)

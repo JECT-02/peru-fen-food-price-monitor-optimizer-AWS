@@ -7,6 +7,8 @@
       "min_g_semana": 3000,
       "max_g_semana": 14000,
       "max_individual_g": 8000,
+      "max_distintos": 1,
+      "min_individual_g_semana": 1000,
       "candidatos": [
         "Papa amarilla",
         "Papa blanca",
@@ -23,6 +25,8 @@
       "min_g_semana": 1500,
       "max_g_semana": 8000,
       "max_individual_g": 5000,
+      "max_distintos": 1,
+      "min_individual_g_semana": 500,
       "candidatos": [
         "Arroz grano blanco",
         "Fideos tallarin",
@@ -39,6 +43,8 @@
       "min_g_semana": 400,
       "max_g_semana": 2500,
       "max_individual_g": 1500,
+      "max_distintos": 1,
+      "min_individual_g_semana": 200,
       "candidatos": [
         "Frijol grano seco",
         "Lenteja",
@@ -56,6 +62,8 @@
       "min_g_semana": 600,
       "max_g_semana": 4000,
       "max_individual_g": 2500,
+      "max_distintos": 1,
+      "min_individual_g_semana": 300,
       "candidatos": [
         "Pollo entero",
         "Pechuga de pollo",
@@ -70,6 +78,8 @@
       "min_g_semana": 400,
       "max_g_semana": 3500,
       "max_individual_g": 2500,
+      "max_distintos": 1,
+      "min_individual_g_semana": 250,
       "candidatos": [
         "Leche en polvo",
         "Leche fresca",
@@ -81,6 +91,8 @@
       "min_g_semana": 1000,
       "max_g_semana": 6000,
       "max_individual_g": 3000,
+      "max_distintos": 1,
+      "min_individual_g_semana": 500,
       "candidatos": [
         "Platano",
         "Naranja",
@@ -98,6 +110,8 @@
       "min_g_semana": 500,
       "max_g_semana": 3500,
       "max_individual_g": 2000,
+      "max_distintos": 3,
+      "min_individual_g_semana": 150,
       "candidatos": [
         "Tomate",
         "Zanahoria",
@@ -120,6 +134,8 @@
       "min_g_semana": 100,
       "max_g_semana": 800,
       "max_individual_g": 700,
+      "max_distintos": 1,
+      "min_individual_g_semana": 100,
       "candidatos": [
         "Aceite vegetal",
         "Aceite de girasol",
@@ -127,5 +143,9 @@
         "Azucar comercial"
       ]
     }
-  ]
+  ],
+  "reglas_simplicidad": {
+    "estado": "propuesto",
+    "fuente": "Decision de producto para canastas simples: un alimento por familia salvo diversidad de verduras; minimos practicos de compra semanal pendientes de validacion nutricional"
+  }
 }

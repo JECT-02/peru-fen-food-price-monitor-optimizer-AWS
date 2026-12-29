@@ -489,6 +489,10 @@ class PruebasPlanCompleto(unittest.TestCase):
         llamada = resolver.call_args
         self.assertIsNone(llamada.kwargs["presupuesto"])
         self.assertIn("bandas_seguras", llamada.kwargs)
+        for micro in ("hierro", "calcio", "vitamina_a", "vitamina_c"):
+            self.assertEqual(
+                llamada.kwargs["bandas_seguras"][micro][1],
+                llamada.kwargs["techos"][micro])
 
     def test_redactar_menu_repite_plantilla_de_un_dia(self):
         canasta = {
@@ -666,10 +670,15 @@ class PruebasPlanCompleto(unittest.TestCase):
 
     def test_plan_con_bedrock_caido_devuelve_canasta_sin_narrativa(self):
         dynamo = DynamoFalsoPlan()
+        gramos = 4000.0
+        costo_alimentos = round(gramos * ALIMENTO_PLAN["precio_por_gramo"], 2)
+        kcal = round(358.0 * gramos / 100.0, 2)
         alternativa = {
             "estado": "optimo", "objetivo": "min_costo",
-            "costo_alimentos": 10.0, "costo_total": 12.0,
-            "alimentos": [ALIMENTO_PLAN], "nutrientes": {"kcal": 14000.0},
+            "costo_alimentos": costo_alimentos,
+            "costo_total": round(costo_alimentos + 2.0, 2),
+            "alimentos": [dict(ALIMENTO_PLAN, gramos=gramos)],
+            "nutrientes": {"kcal": kcal},
             "margen_abarrote": 2.0,
         }
 
@@ -699,7 +708,11 @@ class PruebasPlanCompleto(unittest.TestCase):
             respuesta = api.plan(evento, None)
         self.assertEqual(respuesta["statusCode"], 200)
         cuerpo = json.loads(respuesta["body"])
-        self.assertIn("plan sin narrativa", cuerpo["menu"]["nota"])
+        self.assertEqual(len(cuerpo["menu"]["dias"]), 7)
+        self.assertTrue(cuerpo["menu"]["dias"][0]["comidas"])
+        self.assertTrue(api.validar_menu(
+            cuerpo["menu"], cuerpo, [],
+            reparto=api.repartir_comidas(cuerpo))["valido"])
 
     def test_cargar_catalogo_alimentos_lee_nutri_por_lote_y_completo(self):
         base = api.cargar_catalogo_alimentos()
@@ -986,6 +999,11 @@ class PruebasPlanCompleto(unittest.TestCase):
             clave_plan(base, alergias=("gluten",), **argumentos),
             clave_plan(base, alergias=(), exclusiones=("gluten",),
                        **argumentos))
+        self.assertNotEqual(
+            clave_plan(base, alergias=(),
+                       bandas={"hierro": (0.9, 45.0)}, **argumentos),
+            clave_plan(base, alergias=(),
+                       bandas={"hierro": (0.9, 27.0)}, **argumentos))
 
 
 class PruebasBedrockGuardrail(unittest.TestCase):
