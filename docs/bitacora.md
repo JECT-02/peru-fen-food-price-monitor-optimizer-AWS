@@ -2,6 +2,14 @@
 
 Registro de corridas y decisiones de la rama `ingesta-local`.
 
+## 2026-12-29. Falla de la corrida programada en `prod` y recuperación
+
+- Corrida de 05:00 Lima (10:00 UTC): VTEX escribió 72/72 en las tres tiendas; SISAP falló por `Connection timed out` hacia `sistemas.midagri.gob.pe`; Athena rechazó `MERGE INTO silver_precios` con `MERGE_TARGET_ROW_MULTIPLE_MATCHES`.
+- Causa del MERGE: Silver reprocesaba todo Bronze del día UTC y escribía nuevos Parquet bajo la hora de procesamiento; además los ítems VTEX reales no traen `referenceCode` y varios productos compartían la misma clave nula de SKU. La primera corrida insertó filas duplicadas y la segunda encontró múltiples origen por fila destino.
+- Corrección: Silver particiona staging y cuarentena con la partición de la llave Bronze, usa `itemId` como SKU cuando `referenceCode` falta y el MERGE deduplica el origen con `ROW_NUMBER()` antes del upsert. El estado `FalloPipeline` ahora es `Fail` para que la ejecución quede en `FAILED` y dispare la regla EventBridge a SNS. Timeout de Silver subido de 300 a 600 s.
+- Recuperación: se limpiaron staging, `silver_precios` y `gold_metricas_diarias` del día, se cargó el HTML SISAP del 28/12/2026 en Bronze desde red local y se relanzó el pipeline. Resultado: 2,812 filas Silver sin claves duplicadas, 41 filas mayoristas, 66 filas Gold con 20 brechas mayoristas, DynamoDB actualizado y `GET /precios` sirviendo las cuatro fuentes con frescura del 2026-12-29.
+- Bloqueo vigente: la Lambda SISAP no obtiene respuesta TCP desde AWS hacia `200.115.22.248:80` (misma URL responde 200 en 1.5 s desde Lima). Requiere decisión de ruta alterna o Plan B.
+
 ## 2026-12-21. Fase 3: requerimientos reales del INS cargados y canasta real del hogar
 
 - Fuente oficial de requerimientos identificada y descargada: Informe Técnico "Requerimiento de energía para la población peruana" (CENAN-INS 2013/2015), vía las páginas oficiales `alimentacionsaludable.ins.gob.pe` (niños y adultos).

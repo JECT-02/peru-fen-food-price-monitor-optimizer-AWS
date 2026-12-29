@@ -495,14 +495,9 @@
       "End": true
     },
     "FalloPipeline": {
-      "Type": "Task",
-      "Resource": "arn:aws:states:::sns:publish",
-      "ResultPath": null,
-      "Parameters": {
-        "TopicArn.$": "$.topicos.alertas",
-        "Message.$": "States.JsonToString($.error)"
-      },
-      "End": true
+      "Type": "Fail",
+      "Error": "PipelineFailed",
+      "Cause": "Una etapa del pipeline fallo. Revisar el historial de ejecucion."
     }
   }
 }

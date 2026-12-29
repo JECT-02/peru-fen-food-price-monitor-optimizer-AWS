@@ -32,6 +32,24 @@ class PruebasContratosInfra(unittest.TestCase):
         self.assertIn("MSCK REPAIR TABLE staging_precios", asl)
         self.assertIn("MSCK REPAIR TABLE staging_mayorista", asl)
 
+    def test_pipeline_falla_la_ejecucion_ante_error(self):
+        asl = leer("infra/stepfunctions.asl.json")
+        bloque = asl.split('"FalloPipeline": {')[1]
+        self.assertIn('"Type": "Fail"', bloque)
+        self.assertNotIn("sns:publish", bloque)
+
+    def test_sisap_usa_workflow_sin_aws_lambda_en_el_map(self):
+        workflow = leer(".github/workflows/ingesta-sisap.yml")
+        self.assertIn("cron:", workflow)
+        self.assertIn("workflow_dispatch", workflow)
+        self.assertIn("src.scraper_sisap", workflow)
+        self.assertIn("AWS_SISAP_ROLE_ARN", workflow)
+        lakehouse = leer("infra/lakehouse.tf")
+        self.assertNotIn('fuente  = "sisap"', lakehouse)
+        iam = leer("infra/iam.tf")
+        self.assertIn('resource "aws_iam_role" "sisap_github"', iam)
+        self.assertIn("token.actions.githubusercontent.com:sub", iam)
+
     def test_staging_escrito_por_silver_es_hive_bajo_staging(self):
         silver = leer("src/silver_lambda.py")
         self.assertIn('f"{carpeta}/{particion}/{fuente}-"', silver)

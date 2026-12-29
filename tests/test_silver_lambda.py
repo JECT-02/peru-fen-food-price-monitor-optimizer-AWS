@@ -102,6 +102,26 @@ class PruebasSilverLambda(unittest.TestCase):
         self.assertEqual(len(s3.get_calls), 1)
         self.assertTrue(any("staging/" in k for k in s3.put_calls))
 
+    def test_reprocesar_mismo_bronze_escribe_la_misma_clave_staging(self):
+        s3 = s3_de_ejemplo()
+        with patch("src.silver_lambda.boto3.client", return_value=s3), \
+             patch.dict("os.environ", {"BRONZE_BUCKET": "b",
+                                       "STAGING_BUCKET": "s"}):
+            handler({}, None)
+            primeras = list(s3.put_calls)
+            s3.put_calls.clear()
+            handler({}, None)
+        self.assertEqual(primeras, s3.put_calls)
+        self.assertTrue(all("/hour=" in clave for clave in primeras))
+
+    def test_sku_usa_item_id_cuando_reference_code_vacio(self):
+        producto = json.loads(CUERPO_VTEX)
+        item = producto[0]["items"][0]
+        item.pop("referenceCode")
+        item["itemId"] = "10350"
+        registros = normalizar_vtex(producto, "plazavea")
+        self.assertEqual(registros[0]["sku"], "10350")
+
     def test_handler_sisap_escribe_staging_mayorista(self):
         _, particion = dia_actual()
         hoy = datetime.now(timezone.utc)

@@ -1,0 +1,41 @@
+name: Ingesta SISAP
+
+on:
+  schedule:
+    - cron: "40 1,9 * * *"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  sisap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: pip install httpx==0.29.0 boto3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_SISAP_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Consultar SISAP y escribir Bronze
+        env:
+          PARAM_ROOT: /fen-monitor/prod
+          BRONZE_BUCKET: fen-monitor-prod-bronze
+          ALERTS_TOPIC_ARN: arn:aws:sns:us-east-1:978557329166:fen-monitor-prod-alertas
+          AWS_LAMBDA_FUNCTION_NAME: github-actions
+        run: |
+          python - <<'PY'
+          import json
+          from src.scraper_sisap import handler
+          resultado = handler({}, None)
+          print(json.dumps(resultado, ensure_ascii=False))
+          if resultado.get("fallos") or resultado.get("descartados") or not resultado.get("escritos"):
+              raise SystemExit(1)
+          PY

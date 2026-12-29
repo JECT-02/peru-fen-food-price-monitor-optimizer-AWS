@@ -62,6 +62,14 @@ def en_clase(producto: dict, canonico: str) -> bool:
     return any(por_clase.get(clase, False) for clase in clases)
 
 
+def _sku_de_item(item: dict):
+    referencia = item.get("referenceCode")
+    if referencia:
+        return str(referencia)
+    identificador = item.get("itemId")
+    return str(identificador) if identificador is not None else None
+
+
 def _registro_vtex_invalido(titulo: str, tienda: str,
                             ahora: str, item: dict | None = None) -> dict:
     item = item if isinstance(item, dict) else {}
@@ -78,7 +86,7 @@ def _registro_vtex_invalido(titulo: str, tienda: str,
         "tipo_presentacion": None,
         "moneda": "PEN",
         "presentacion": item.get("name"),
-        "sku": item.get("referenceCode"),
+        "sku": _sku_de_item(item),
         "ean": item.get("ean"),
         "disponible": False,
     }
@@ -161,7 +169,7 @@ def normalizar_vtex(entrada: dict, tienda: str,
                 "tipo_presentacion": presentacion["tipo"],
                 "moneda": "PEN",
                 "presentacion": item.get("name"),
-                "sku": item.get("referenceCode"),
+                "sku": _sku_de_item(item),
                 "ean": item.get("ean"),
                 "disponible": es_disponible(oferta),
             })
@@ -420,6 +428,17 @@ def fecha_de_particion(llave: str):
     return date(anio, mes, dia)
 
 
+def particion_de_llave(llave: str) -> str:
+    coincidencia = re.search(
+        r"year=(\d{4})/month=(\d{2})/day=(\d{2})/hour=(\d{2})/", llave)
+    if coincidencia:
+        anio, mes, dia, hora = coincidencia.groups()
+        return (f"year={anio}/month={mes}/day={dia}/hour={hora}")
+    ahora = datetime.now(timezone.utc)
+    return (f"year={ahora.year}/month={ahora.month:02d}/"
+            f"day={ahora.day:02d}/hour={ahora.hour:02d}")
+
+
 def leer_historial(s3, staging: str, carpeta: str, fuente: str, hoy: date,
                    dias: int) -> list:
     limite = hoy - timedelta(days=dias)
@@ -477,11 +496,7 @@ def handler(evento, contexto) -> dict:
             continue
         cuerpo = s3.get_object(Bucket=bucket, Key=clave)["Body"].read()
         fuente = clave.split("/")[1]
-        fecha = datetime.now(timezone.utc).strftime("%Y/%m/%d/%H")
-        particion = (f"year={datetime.now(timezone.utc).year}/"
-                     f"month={datetime.now(timezone.utc).month:02d}/"
-                     f"day={datetime.now(timezone.utc).day:02d}/"
-                     f"hour={datetime.now(timezone.utc).hour:02d}")
+        particion = particion_de_llave(clave)
         fecha_ingesta = fecha_de_particion(clave)
         ahora_ingesta = metadata.get("ingested-at")
         if not ahora_ingesta:
@@ -548,7 +563,7 @@ def handler(evento, contexto) -> dict:
             cuerpo_cuarentena = parquet_en_memoria(cuarentena)
             s3.put_object(
                 Bucket=staging,
-                Key=(f"quarantine/{fuente}/{fecha}/"
+                Key=(f"quarantine/{fuente}/{particion}/"
                      f"{hashlib.sha256(cuerpo_cuarentena).hexdigest()}.parquet"),
                 Body=cuerpo_cuarentena,
             )

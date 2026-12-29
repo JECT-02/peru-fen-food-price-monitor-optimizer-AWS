@@ -219,7 +219,7 @@ resource "aws_lambda_function" "silver" {
   runtime       = "python3.12"
   architectures = [var.lambda_architecture]
   memory_size   = 1024
-  timeout       = 300
+  timeout       = 600
 
   environment {
     variables = {
@@ -263,19 +263,12 @@ resource "aws_s3_bucket_public_access_block" "staging" {
 
 locals {
   pipeline_input = {
-    fuentes = concat(
-      [for tienda in split(",", replace(lookup(var.config, "INGESTA_TIENDAS", "plazavea,wong,metro"), " ", "")) : {
-        fuente  = "vtex-${tienda}"
-        tienda  = tienda
-        funcion = aws_lambda_function.scraper_vtex.function_name
-        topicos = { alertas = aws_sns_topic.alertas.arn }
-      }],
-      [{
-        fuente  = "sisap"
-        funcion = aws_lambda_function.scraper_sisap.function_name
-        topicos = { alertas = aws_sns_topic.alertas.arn }
-      }]
-    )
+    fuentes = [for tienda in split(",", replace(lookup(var.config, "INGESTA_TIENDAS", "plazavea,wong,metro"), " ", "")) : {
+      fuente  = "vtex-${tienda}"
+      tienda  = tienda
+      funcion = aws_lambda_function.scraper_vtex.function_name
+      topicos = { alertas = aws_sns_topic.alertas.arn }
+    }]
     topicos = { alertas = aws_sns_topic.alertas.arn }
     athena  = { workgroup = aws_athena_workgroup.principal.id }
     funciones = {

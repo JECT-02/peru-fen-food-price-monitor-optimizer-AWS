@@ -87,6 +87,8 @@ class PruebasSqlLakehouse(unittest.TestCase):
         self.assertIn("MERGE INTO silver_precios", sql)
         self.assertIn("current_date", sql)
         self.assertIn("from_iso8601_timestamp", sql)
+        self.assertIn("ROW_NUMBER() OVER", sql)
+        self.assertIn("WHERE fila = 1", sql)
 
     def test_merge_mayorista_y_brecha_con_mapeo(self):
         sql = leer("silver_merge_mayorista.sql")
