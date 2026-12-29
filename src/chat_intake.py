@@ -7,6 +7,7 @@ import boto3
 from src.guardrails import (
     normalizar_entrada,
     validar_entrada_chat,
+    validar_nota_redaccion,
     validar_salida_mensaje,
 )
 from src.prompts import CHAT_SISTEMA, RESPUESTA_SEGURA
@@ -335,6 +336,7 @@ def handler(evento, contexto) -> dict:
                 dynamodb, config, fecha_hoy, huella_alpha, reserva_tokens)
             raise
     sobre = extraer_json(texto or "")
+    preferencia = ""
     if intervenido:
         respuesta = RESPUESTA_SEGURA
         trigger = None
@@ -342,6 +344,7 @@ def handler(evento, contexto) -> dict:
         respuesta = sobre["mensaje"]
         trigger = (sobre.get("trigger")
                    if isinstance(sobre.get("trigger"), dict) else None)
+        preferencia = validar_nota_redaccion(sobre.get("preferencia"))
     else:
         respuesta = texto or "No pude procesar tu mensaje, intenta de nuevo."
         trigger = None
@@ -384,6 +387,7 @@ def handler(evento, contexto) -> dict:
     return {"statusCode": 200, "body": json.dumps({
         "respuesta": respuesta,
         "trigger": trigger_entregable,
+        "preferencia": preferencia,
         "revision": revision,
         "turnos": turnos,
         "estado": {"mensajes": mensajes_estado[-MAX_MENSAJES_EN_ESTADO:]},

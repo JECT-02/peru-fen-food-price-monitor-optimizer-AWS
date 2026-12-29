@@ -19,4 +19,11 @@ def filtrar_por_ingredientes(recetas: list, canasta: list,
         )
         if coincidencias >= minimo:
             resultado.append({**receta, "coincidencias": coincidencias})
-    return sorted(resultado, key=lambda r: -r["coincidencias"])
+    def orden(receta):
+        pasos = receta.get("pasos")
+        tiene_pasos = bool(
+            pasos.strip() if isinstance(pasos, str)
+            else isinstance(pasos, list) and any(pasos))
+        return (-receta["coincidencias"], not tiene_pasos)
+
+    return sorted(resultado, key=orden)

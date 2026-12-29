@@ -37,6 +37,28 @@ class PruebasProducto(unittest.TestCase):
     def test_retrieval_sin_coincidencias(self):
         self.assertEqual(filtrar_por_ingredientes(RECETAS, [], minimo=1), [])
 
+    def test_retrieval_prioriza_recetas_con_pasos(self):
+        recetas = [
+            {"nombre": "Sin pasos", "ingredientes": {
+                "Arroz grano blanco": 500, "Pollo entero": 300}},
+            {"nombre": "Con pasos", "pasos": "Cocer arroz y dorar pollo.",
+             "ingredientes": {
+                "Arroz grano blanco": 500, "Pollo entero": 300}},
+        ]
+        resultado = filtrar_por_ingredientes(
+            recetas, CANASTA["alimentos"], minimo=2)
+        self.assertEqual([r["nombre"] for r in resultado],
+                         ["Con pasos", "Sin pasos"])
+
+    def test_prompt_de_menu_exige_pasos_concretos_y_margen(self):
+        from src.prompts import MENU_SISTEMA
+        self.assertIn("nombre real del plato", MENU_SISTEMA)
+        self.assertIn("No agregues sal, ajo, aceite", MENU_SISTEMA)
+        self.assertIn("sin anadirlos a 'ingredientes'", MENU_SISTEMA)
+        self.assertIn("maximo 3 pasos por comida", MENU_SISTEMA)
+        self.assertIn("pasos genericos", MENU_SISTEMA)
+        self.assertIn("Sancochar", MENU_SISTEMA)
+
     def test_bucket_redondea_y_difiere_del_valor_exacto(self):
         valuado = bucket(50022.0, 0.07)
         self.assertNotEqual(valuado, 50022.0)
@@ -301,6 +323,22 @@ class PruebasProducto(unittest.TestCase):
             "Arroz grano blanco": 1000, "sal": True})]}]}
         revision = validar_menu(menu, canasta, [])
         self.assertFalse(revision["valido"])
+
+    def test_validador_rechaza_nombre_de_plato_vacio(self):
+        canasta = {
+            "costo_alimentos": 4.0, "nutrientes": {},
+            "alimentos": [
+                {"nombre": "Arroz grano blanco", "gramos": 1000,
+                 "precio_por_gramo": 0.004, "nutrientes": {},
+                 "desperdicio": 0.0},
+            ],
+        }
+        menu = {"dias": [{"comidas": [plato(" ", {
+            "Arroz grano blanco": 1000})]}]}
+        revision = validar_menu(menu, canasta, [])
+        self.assertFalse(revision["valido"])
+        self.assertTrue(any("nombre de plato" in p
+                            for p in revision["problemas"]))
 
     def test_validador_rechaza_pasos_invalidos_o_ausentes(self):
         canasta = {

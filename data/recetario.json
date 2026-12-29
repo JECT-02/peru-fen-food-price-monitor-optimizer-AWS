@@ -21,7 +21,7 @@
     "Aceite vegetal": 30,
     "Lenteja": 500
    },
-   "pasos": "Remojar lentejas; sofrie`r ajo y cebolla; cocinar con tomate y agua; servir."
+   "pasos": "Remojar lentejas; sofreir ajo y cebolla; cocinar con tomate y agua; servir."
   },
   {
    "nombre": "Arroz con platano frito",
@@ -30,7 +30,7 @@
     "Platano": 300,
     "Aceite vegetal": 40
    },
-   "pasos": "Preparar arroz; freir huevos y platanos en tajadas; servir junto."
+   "pasos": "Cocer arroz; freir platanos en tajadas; servir junto."
   },
   {
    "nombre": "Sopa de camote y zanahoria",
@@ -51,7 +51,7 @@
     "Ajo": 10,
     "Aceite vegetal": 30
    },
-   "pasos": "Cocinar frejoles remojados; sofrie`r aderezo; mezclar; servir con arroz."
+   "pasos": "Cocinar frejoles; sofreir aderezo; mezclar; servir con arroz."
   },
   {
    "nombre": "Tallarines con pollo y tomate",
@@ -61,7 +61,7 @@
     "Tomate": 200,
     "Aceite vegetal": 30
    },
-   "pasos": "Cocinar fideos; desmenuzar bonito sancochado; mezclar con salsa de tomate."
+   "pasos": "Cocinar fideos; dorar pollo en cubos con tomate; mezclar y servir."
   },
   {
    "nombre": "Papa a la huancaina sencilla",
@@ -70,7 +70,7 @@
     "Queso fresco": 200,
     "Aji fresco": 30
    },
-   "pasos": "Sancochar papas; licuar queso con aji y leche; servir baado."
+   "pasos": "Sancochar papas; licuar queso con aji y un poco de agua; servir sobre las papas."
   },
   {
    "nombre": "Olluco saltado",
@@ -80,7 +80,7 @@
     "Aceite vegetal": 25,
     "Aji fresco": 20
    },
-   "pasos": "Cortar olluco en juliana; saltar con cebolla y aj; servir."
+   "pasos": "Cortar olluco en juliana; saltear con cebolla y aji; servir."
   },
   {
    "nombre": "Ensalada de beterraga",
@@ -89,7 +89,7 @@
     "Aceite vegetal": 15,
     "Limon": 30
    },
-   "pasos": "Sancochar beterragas; cortar; aderezar con limn y aceite."
+   "pasos": "Sancochar beterraga; cortar; aderezar con limon y aceite."
   },
   {
    "nombre": "Choclo con queso",
@@ -115,7 +115,7 @@
     "Cebolla de cabeza": 100,
     "Aceite vegetal": 25
    },
-   "pasos": "Guisar habas con aderezo; servir con arroz."
+   "pasos": "Guisar habas con aderezo y agua; servir."
   },
   {
    "nombre": "Pur de zapallo",
@@ -123,7 +123,7 @@
     "Zapallo macre": 600,
     "Aceite vegetal": 30
    },
-   "pasos": "Hervir zapallo; hacer pure con leche; servir."
+   "pasos": "Hervir zapallo; hacer pure con un poco de agua; servir."
   },
   {
    "nombre": "Palta rellena con verduras",
@@ -159,7 +159,7 @@
     "Pan frances": 300,
     "Palta fuerte": 200
    },
-   "pasos": "Tostar pan; untar palta; cubrir con huevo."
+   "pasos": "Tostar pan; untar palta; servir."
   },
   {
    "nombre": "Quinua con platano",
@@ -168,7 +168,7 @@
     "Platano": 300,
     "Azucar comercial": 50
    },
-   "pasos": "Cocinar quinua; agregar leche y azcar; servir."
+   "pasos": "Cocinar quinua; agregar platano en rodajas y azucar; servir."
   },
   {
    "nombre": "Naranjada casera",

@@ -35,11 +35,22 @@ type RespuestaChat = {
   respuesta?: string;
   rechazado?: boolean;
   trigger?: Trigger | null;
+  preferencia?: string;
   revision?: Revision | null;
   turnos?: number;
   estado?: { mensajes?: MensajeChat[] };
   error?: string;
 };
+
+function combinarNota(nota: string, preferencia: string): string {
+  const partes = [nota.trim(), preferencia.trim()]
+    .filter(Boolean)
+    .filter((valor, indice, lista) =>
+      lista.findIndex((otro) => otro.toLowerCase() === valor.toLowerCase())
+      === indice
+    );
+  return partes.join(". ");
+}
 
 type ResultadoSolicitud = {
   ok: boolean;
@@ -161,6 +172,7 @@ export default function Planificador() {
   const [triggerActivo, setTriggerActivo] = useState<Trigger | null>(null);
   const [revision, setRevision] = useState<Revision | null>(null);
   const [nota, setNota] = useState("");
+  const [preferenciaChat, setPreferenciaChat] = useState("");
   const [triggerEdicion, setTriggerEdicion] = useState<Trigger | null>(null);
   const [edicionId, setEdicionId] = useState(0);
 
@@ -341,6 +353,12 @@ export default function Planificador() {
             dias: borrador.dias,
           };
         }
+        if (preferenciaChat) {
+          cuerpo.contexto_borrador = {
+            ...((cuerpo.contexto_borrador as Record<string, unknown>) ?? {}),
+            preferencia: preferenciaChat,
+          };
+        }
         const respuesta = await fetch(`${API}/conversacion`, {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -388,6 +406,9 @@ export default function Planificador() {
             { role: "assistant", content: datos.respuesta ?? "" },
           ]);
         }
+        if (typeof datos.preferencia === "string" && datos.preferencia.trim()) {
+          setPreferenciaChat(datos.preferencia.trim());
+        }
         if (typeof datos.turnos === "number") {
           setTurnos(datos.turnos);
         } else if (mensajesServidor) {
@@ -419,7 +440,7 @@ export default function Planificador() {
       }
     },
     [mensajes, plan, revisarTrigger, revision, nombre, apellido, idAnonimo,
-     triggerActivo, triggerEdicion, triggerPlan]
+     triggerActivo, triggerEdicion, triggerPlan, preferenciaChat]
   );
 
   const optimizar = useCallback(async () => {
@@ -429,8 +450,9 @@ export default function Planificador() {
     setEnviandoPlan(true);
     setErrorPlan(null);
     setErrorResultado(null);
+    const notaEfectiva = combinarNota(nota, preferenciaChat);
     const resultado = await solicitarPlan(triggerActivo, {
-      nota_redaccion: nota,
+      nota_redaccion: notaEfectiva,
     });
     setEnviandoPlan(false);
     if (!resultado.ok || !resultado.datos) {
@@ -439,13 +461,13 @@ export default function Planificador() {
     }
     setPlan(resultado.datos);
     setTriggerPlan(triggerActivo);
-    setNotaPlan(nota);
+    setNotaPlan(notaEfectiva);
     setPestana("canasta");
     setDesplazarResultado(true);
     setTriggerActivo(null);
     setRevision(null);
     setNota("");
-  }, [enviandoPlan, nota, solicitarPlan, triggerActivo]);
+  }, [enviandoPlan, nota, preferenciaChat, solicitarPlan, triggerActivo]);
 
   function volverAEditar() {
     if (triggerActivo) {
@@ -463,6 +485,7 @@ export default function Planificador() {
       setTriggerEdicion(triggerPlan);
       setEdicionId((valor) => valor + 1);
       setNota(notaPlan);
+      setPreferenciaChat("");
     }
     setErrorResultado(null);
   }
@@ -709,6 +732,7 @@ export default function Planificador() {
             trigger={triggerActivo}
             revision={revision}
             nota={nota}
+            preferenciaChat={preferenciaChat}
             onNota={setNota}
             onConfirmar={() => void optimizar()}
             onVolver={volverAEditar}

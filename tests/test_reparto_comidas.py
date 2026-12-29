@@ -2,6 +2,7 @@ import unittest
 
 from src.reparto_comidas import (
     cargar_familias,
+    es_preferencia_rapida,
     menu_determinista,
     normalizar,
     repartir_comidas,
@@ -103,6 +104,42 @@ class PruebasRepartoComidas(unittest.TestCase):
             ]
         revision = validar_menu(menu, CANASTA, [], reparto=reparto)
         self.assertFalse(revision["valido"])
+
+    def test_menu_determinista_usa_platos_y_pasos_concretos(self):
+        menu = menu_determinista(CANASTA)
+        comidas = menu["dias"][0]["comidas"]
+        nombres = [comida["nombre"] for comida in comidas]
+        for nombre in nombres:
+            self.assertNotIn(nombre, {"Desayuno", "Almuerzo", "Cena"})
+            self.assertIn(" con ", nombre)
+        texto = " ".join(
+            paso for comida in comidas for paso in comida["pasos"]
+        ).lower()
+        for tecnica in ("sancochar", "tostar", "cocer"):
+            self.assertIn(tecnica, texto)
+        self.assertNotIn("preparar ", texto)
+        self.assertIn("desmenuzar", texto)
+        for comida in comidas:
+            pasos = " ".join(comida["pasos"]).lower()
+            self.assertTrue(
+                any(nombre.lower() in pasos
+                    for nombre in comida["ingredientes"]),
+                comida["pasos"])
+            self.assertLessEqual(len(comida["pasos"]), 4)
+            for paso in comida["pasos"]:
+                self.assertNotEqual(paso.strip().lower(), "servir.")
+
+    def test_preferencia_rapida_limita_pasos_en_respaldo(self):
+        self.assertTrue(es_preferencia_rapida("comidas muy rapidas"))
+        self.assertTrue(es_preferencia_rapida("lo mas simple posible"))
+        self.assertFalse(es_preferencia_rapida("sin picante"))
+        reparto = repartir_comidas(CANASTA)
+        menu = menu_determinista(
+            CANASTA, reparto, nota_redaccion="muy rapido y simple")
+        for comida in menu["dias"][0]["comidas"]:
+            self.assertLessEqual(len(comida["pasos"]), 3)
+        revision = validar_menu(menu, CANASTA, [], reparto=reparto)
+        self.assertTrue(revision["valido"], revision["problemas"])
 
 
 if __name__ == "__main__":

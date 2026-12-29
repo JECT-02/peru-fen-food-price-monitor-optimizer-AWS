@@ -163,10 +163,17 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
             for inventado in _claves_no_permitidas(comida, CLAVES_COMIDA):
                 problemas.append(
                     f"dia {numero_dia}: el modelo invento {inventado}")
+            nombre_plato = comida.get("nombre")
+            if (not isinstance(nombre_plato, str)
+                    or not nombre_plato.strip()
+                    or len(nombre_plato.strip()) > 120):
+                problemas.append(
+                    f"dia {numero_dia}: nombre de plato invalido")
             pasos = comida.get("pasos")
             if not (isinstance(pasos, list) and pasos
                     and len(pasos) <= MAX_PASOS_COMIDA
-                    and all(isinstance(p, str) and p.strip() for p in pasos)):
+                    and all(isinstance(p, str) and p.strip()
+                            and len(p.strip()) <= 240 for p in pasos)):
                 problemas.append(
                     f"dia {numero_dia}: pasos de preparacion invalidos")
             ingredientes = comida["ingredientes"]

@@ -1047,7 +1047,8 @@ def plan(evento, contexto) -> dict:
             revertir(reserva_menu)
             raise
     if menu is None:
-        canasta["menu"] = menu_determinista(canasta)
+        canasta["menu"] = menu_determinista(
+            canasta, nota_redaccion=nota_redaccion)
     else:
         canasta["menu"] = menu
 
@@ -1117,7 +1118,8 @@ def renarrar_alternativa(config: dict, tabla, clave: str, cacheada: dict,
                 dynamodb, config["DYNAMODB_TABLE"], fecha, alpha_hash,
                 reserva_menu)
             raise
-    elegida["menu"] = menu or menu_determinista(elegida)
+    elegida["menu"] = menu or menu_determinista(
+        elegida, nota_redaccion=nota_redaccion)
     todas[narrar_alternativa] = elegida
     plan_cacheado["todas"] = todas
     plan_cacheado["narrada"] = narrar_alternativa

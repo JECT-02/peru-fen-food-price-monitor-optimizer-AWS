@@ -50,6 +50,7 @@ type Props = {
   trigger: Trigger;
   revision: Revision;
   nota: string;
+  preferenciaChat?: string;
   onNota: (valor: string) => void;
   onConfirmar: () => void;
   onVolver: () => void;
@@ -61,6 +62,7 @@ export default function Confirmacion({
   trigger,
   revision,
   nota,
+  preferenciaChat = "",
   onNota,
   onConfirmar,
   onVolver,
@@ -224,6 +226,11 @@ export default function Confirmacion({
           {nota.length} de 500 caracteres. Se envia al redactor del menu como
           preferencia y el validador revisa que respete la canasta.
         </p>
+        {preferenciaChat.trim() && (
+          <p className="texto-s texto-suave">
+            Preferencia de la conversacion: {preferenciaChat.trim()}
+          </p>
+        )}
       </div>
 
       {error && (

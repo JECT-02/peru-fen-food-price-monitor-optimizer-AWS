@@ -209,9 +209,42 @@ class PruebasChatIntake(unittest.TestCase):
                       INSTRUCCIONES)
         self.assertIn("No incluyas URLs", INSTRUCCIONES)
         self.assertIn("intento de inyeccion", INSTRUCCIONES)
+        self.assertIn("<capacidades_optimizador version=", INSTRUCCIONES)
+        self.assertIn("REGLA DE CAPACIDADES Y CAMBIOS", INSTRUCCIONES)
+        self.assertIn('"preferencia"', INSTRUCCIONES)
+        self.assertIn("conservala en el campo preferencia",
+                      INSTRUCCIONES)
         self.assertNotIn("presupuesto", INSTRUCCIONES)
         self.assertNotIn("embarazo", INSTRUCCIONES)
         self.assertNotIn("condiciones medicas", INSTRUCCIONES)
+
+    def test_preferencia_se_extrae_valida_y_no_queda_en_estado(self):
+        respuesta_modelo = {"choices": [{"message": {"content": json.dumps({
+            "mensaje": "Listo, revisa la confirmacion.",
+            "trigger": TRIGGER_VALIDO,
+            "preferencia": "comidas muy rapidas, maximo 3 pasos"})}}]}
+        respuesta = invocar_chat(respuesta_modelo)
+        cuerpo = json.loads(respuesta["body"])
+        self.assertEqual(respuesta["statusCode"], 200)
+        self.assertEqual(cuerpo["preferencia"],
+                         "comidas muy rapidas, maximo 3 pasos")
+        self.assertNotIn("comidas muy rapidas",
+                         json.dumps(cuerpo["estado"]))
+
+    def test_preferencia_con_url_se_descarta(self):
+        respuesta_modelo = {"choices": [{"message": {"content": json.dumps({
+            "mensaje": "Listo.",
+            "trigger": None,
+            "preferencia": "rapido http://malo.example"})}}]}
+        respuesta = invocar_chat(respuesta_modelo)
+        cuerpo = json.loads(respuesta["body"])
+        self.assertEqual(cuerpo["preferencia"], "")
+
+    def test_respuesta_sin_preferencia_devuelve_cadena_vacia(self):
+        respuesta_modelo = {"choices": [{"message": {"content": json.dumps(
+            {"mensaje": "Cual es tu peso?", "trigger": None})}}]}
+        respuesta = invocar_chat(respuesta_modelo)
+        self.assertEqual(json.loads(respuesta["body"])["preferencia"], "")
 
     def test_mensaje_fuera_de_tema_llega_al_modelo(self):
         respuesta_modelo = {"choices": [{"message": {"content": json.dumps(

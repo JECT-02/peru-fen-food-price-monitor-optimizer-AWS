@@ -494,6 +494,41 @@ class PruebasPlanCompleto(unittest.TestCase):
                 llamada.kwargs["bandas_seguras"][micro][1],
                 llamada.kwargs["techos"][micro])
 
+    def test_respaldo_determinista_recibe_preferencia(self):
+        dynamo = DynamoFalsoPlan()
+        alternativa = {
+            "estado": "optimo", "objetivo": "min_costo",
+            "costo_alimentos": 10.0, "costo_total": 12.0,
+            "alimentos": [ALIMENTO_PLAN], "nutrientes": {"kcal": 14000.0},
+            "margen_abarrote": 2.0, "dias": 7,
+        }
+        evento = {"body": json.dumps({
+            **TRIGGER_PLAN, "nota_redaccion": "muy rapido y simple"})}
+        with mock.patch("src.api_planes.cargar_configuracion",
+                        return_value=CONFIG_PLAN), \
+             mock.patch("src.api_planes.boto3.resource",
+                        return_value=dynamo), \
+             mock.patch("src.api_planes.contador_quota", return_value=True), \
+             mock.patch("src.api_planes.construir_alimentos",
+                        return_value=([ALIMENTO_PLAN], [], 0)), \
+             mock.patch("src.api_planes.cargar_ranuras", return_value={}), \
+             mock.patch("src.api_planes.ranuras_del_catalogo",
+                        return_value=({}, [])), \
+             mock.patch("src.api_planes.resolver_alternativas",
+                        return_value=[alternativa]), \
+             mock.patch("src.api_planes.recetario_ambiente", return_value=[]), \
+             mock.patch("src.api_planes.filtrar_por_ingredientes",
+                        return_value=[]), \
+             mock.patch("src.api_planes.redactar_menu", return_value=None), \
+             mock.patch("src.api_planes.menu_determinista",
+                        return_value={"dias": []}) as determinista:
+            respuesta = api.plan(evento, None)
+        self.assertEqual(respuesta["statusCode"], 200)
+        determinista.assert_called_once()
+        self.assertEqual(
+            determinista.call_args.kwargs["nota_redaccion"],
+            "muy rapido y simple")
+
     def test_redactar_menu_repite_plantilla_de_un_dia(self):
         canasta = {
             "dias": 7,
