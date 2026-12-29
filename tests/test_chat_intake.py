@@ -191,6 +191,15 @@ class PruebasChatIntake(unittest.TestCase):
         self.assertIn("<contexto_borrador>", INSTRUCCIONES)
         self.assertIn("REGLA DE AMBITO IMPERATIVA", INSTRUCCIONES)
         self.assertIn("REGLA DE METAS DERIVADAS", INSTRUCCIONES)
+        self.assertIn("REGLA DE MENU ACTIVO Y PETICIONES DE PLATOS",
+                      INSTRUCCIONES)
+        self.assertIn("menu.dias[0].comidas", INSTRUCCIONES)
+        self.assertIn("Solo puedes recomendar platos concretos cuando exista",
+                      INSTRUCCIONES)
+        self.assertIn("devuelve el trigger completo en este turno",
+                      INSTRUCCIONES)
+        self.assertIn("nunca digas que el plan ya esta calculado",
+                      INSTRUCCIONES)
         self.assertIn("nunca pidas al usuario valores numericos de metas",
                       INSTRUCCIONES)
         self.assertIn('y metas: []', INSTRUCCIONES)

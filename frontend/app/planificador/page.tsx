@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import Alternativas from "../../components/Alternativas";
@@ -175,6 +175,10 @@ export default function Planificador() {
     null
   );
   const [reintentandoNarrativa, setReintentandoNarrativa] = useState(false);
+  const [desplazarConfirmacion, setDesplazarConfirmacion] = useState(false);
+  const [desplazarResultado, setDesplazarResultado] = useState(false);
+  const confirmacionRef = useRef<HTMLDivElement | null>(null);
+  const resultadoRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     let valor = "";
@@ -393,12 +397,16 @@ export default function Planificador() {
           );
         }
         if (datos.trigger && typeof datos.trigger === "object") {
+          setDesplazarConfirmacion(true);
           void revisarTrigger(datos.trigger);
         } else if (datos.revision && datos.revision.estado !== "valido") {
           setAvisoChat(
             datos.revision.motivo ??
               "El asistente no pudo preparar un plan valido con esos datos. Ajusta la informacion en la conversacion."
           );
+        }
+        if (triggerActivo && revision?.estado === "valido") {
+          setDesplazarConfirmacion(true);
         }
         return true;
       } catch {
@@ -410,7 +418,7 @@ export default function Planificador() {
         setEnviandoChat(false);
       }
     },
-    [mensajes, plan, revisarTrigger, nombre, apellido, idAnonimo,
+    [mensajes, plan, revisarTrigger, revision, nombre, apellido, idAnonimo,
      triggerActivo, triggerEdicion, triggerPlan]
   );
 
@@ -433,6 +441,7 @@ export default function Planificador() {
     setTriggerPlan(triggerActivo);
     setNotaPlan(nota);
     setPestana("canasta");
+    setDesplazarResultado(true);
     setTriggerActivo(null);
     setRevision(null);
     setNota("");
@@ -561,6 +570,29 @@ export default function Planificador() {
   const accionesPlanOcupadas =
     cargandoAlternativa !== null || reintentandoNarrativa;
 
+  useEffect(() => {
+    if (!desplazarConfirmacion || !revision) {
+      return;
+    }
+    if (confirmaTrigger) {
+      confirmacionRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+    setDesplazarConfirmacion(false);
+  }, [confirmacionRef, confirmaTrigger, desplazarConfirmacion, revision]);
+
+  useEffect(() => {
+    if (desplazarResultado && plan && !enviandoPlan) {
+      resultadoRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+      setDesplazarResultado(false);
+    }
+  }, [desplazarResultado, enviandoPlan, plan, resultadoRef]);
+
   if (!accesoConfirmado) {
     return (
       <main id="contenido" className="contenedor pagina">
@@ -672,16 +704,18 @@ export default function Planificador() {
       )}
 
       {!revisando && confirmaTrigger && triggerActivo && revision && (
-        <Confirmacion
-          trigger={triggerActivo}
-          revision={revision}
-          nota={nota}
-          onNota={setNota}
-          onConfirmar={() => void optimizar()}
-          onVolver={volverAEditar}
-          enviando={enviandoPlan}
-          error={errorPlan}
-        />
+        <div ref={confirmacionRef}>
+          <Confirmacion
+            trigger={triggerActivo}
+            revision={revision}
+            nota={nota}
+            onNota={setNota}
+            onConfirmar={() => void optimizar()}
+            onVolver={volverAEditar}
+            enviando={enviandoPlan}
+            error={errorPlan}
+          />
+        </div>
       )}
 
       {!revisando && rechazoTrigger && revision && (
@@ -744,7 +778,11 @@ export default function Planificador() {
       )}
 
       {plan && !enviandoPlan && (
-        <section className="panel-resultado" aria-label="Resultado del plan">
+        <section
+          ref={resultadoRef}
+          className="panel-resultado"
+          aria-label="Resultado del plan"
+        >
           <div className="tarjeta">
             <div className="seccion-encabezado">
               <p className="sobrelinea">Resultado</p>
