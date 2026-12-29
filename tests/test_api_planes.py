@@ -484,6 +484,7 @@ class PruebasPlanCompleto(unittest.TestCase):
         self.assertEqual(respuesta["statusCode"], 200)
         cuerpo = json.loads(respuesta["body"])
         self.assertEqual(cuerpo["estado"], "optimo")
+        self.assertEqual(cuerpo["base_peso"], "crudo")
         self.assertEqual(len(dynamo.tabla.items), 1)
         self.assertIn("expires_at", dynamo.tabla.items[0])
         llamada = resolver.call_args

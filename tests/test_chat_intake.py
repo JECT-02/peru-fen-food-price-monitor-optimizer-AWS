@@ -214,6 +214,7 @@ class PruebasChatIntake(unittest.TestCase):
         self.assertIn('"preferencia"', INSTRUCCIONES)
         self.assertIn("conservala en el campo preferencia",
                       INSTRUCCIONES)
+        self.assertIn("peso en crudo", INSTRUCCIONES)
         self.assertNotIn("presupuesto", INSTRUCCIONES)
         self.assertNotIn("embarazo", INSTRUCCIONES)
         self.assertNotIn("condiciones medicas", INSTRUCCIONES)

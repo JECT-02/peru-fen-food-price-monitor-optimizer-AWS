@@ -342,12 +342,15 @@ def _pasos_deterministas(comida: dict, familias: dict,
     acciones.sort()
     frases = [frase for _, _, frase in acciones]
     if not frases:
-        return ["Servir el plato."]
+        frases = ["Servir el plato."]
     limite = 3 if rapida else 4
     if len(frases) <= limite:
-        return frases
-    pasos = frases[:limite - 1]
-    pasos.append(" ".join(frases[limite - 1:]))
+        pasos = frases
+    else:
+        pasos = frases[:limite - 1]
+        pasos.append(" ".join(frases[limite - 1:]))
+    pasos[0] = ("Pesar los ingredientes en crudo antes de cocinar. "
+                + pasos[0])
     return pasos
 
 

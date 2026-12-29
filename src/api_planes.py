@@ -709,6 +709,7 @@ def canasta_sin_ranuras(sin_candidatos: list, revision: dict,
     return {
         "estado": "infactible",
         "objetivo": revision["objetivo"],
+        "base_peso": "crudo",
         "costo_alimentos": None,
         "alimentos": [],
         "nutrientes": {},
@@ -957,6 +958,7 @@ def plan(evento, contexto) -> dict:
     for alternativa in alternativas:
         alternativa["objetivo"] = revision["objetivo"]
         alternativa["objetivos"] = objetivos
+        alternativa["base_peso"] = "crudo"
     narrada = min(narrar_alternativa, len(alternativas) - 1)
     canasta = dict(alternativas[narrada])
     canasta["todas"] = alternativas
@@ -1065,6 +1067,7 @@ def renarrar_alternativa(config: dict, tabla, clave: str, cacheada: dict,
     if narrar_alternativa >= len(todas):
         return {"statusCode": 200, "body": cacheada["canasta"]}
     elegida = dict(todas[narrar_alternativa])
+    elegida["base_peso"] = "crudo"
     elegida["dias"] = plan_cacheado.get("dias", 7)
     elegida["objetivos"] = plan_cacheado.get("objetivos", [])
     recetas = filtrar_por_ingredientes(
@@ -1122,6 +1125,7 @@ def renarrar_alternativa(config: dict, tabla, clave: str, cacheada: dict,
         elegida, nota_redaccion=nota_redaccion)
     todas[narrar_alternativa] = elegida
     plan_cacheado["todas"] = todas
+    plan_cacheado["base_peso"] = "crudo"
     plan_cacheado["narrada"] = narrar_alternativa
     plan_cacheado["nota_hash"] = nota_hash
     plan_cacheado["alternativas"] = [
@@ -1130,6 +1134,7 @@ def renarrar_alternativa(config: dict, tabla, clave: str, cacheada: dict,
     plan_cacheado.update({
         "estado": elegida["estado"],
         "objetivo": elegida.get("objetivo"),
+        "base_peso": "crudo",
         "dias": elegida.get("dias", plan_cacheado.get("dias", 7)),
         "costo_alimentos": elegida.get("costo_alimentos"),
         "costo_total": elegida.get("costo_total"),

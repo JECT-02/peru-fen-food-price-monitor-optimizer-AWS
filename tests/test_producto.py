@@ -56,6 +56,11 @@ class PruebasProducto(unittest.TestCase):
         self.assertIn("No agregues sal, ajo, aceite", MENU_SISTEMA)
         self.assertIn("sin anadirlos a 'ingredientes'", MENU_SISTEMA)
         self.assertIn("maximo 3 pasos por comida", MENU_SISTEMA)
+        self.assertIn("peso en crudo", MENU_SISTEMA)
+        self.assertIn("nunca los conviertas ni los presentes como peso cocido",
+                      MENU_SISTEMA)
+        self.assertIn("primer paso de cada comida debe indicar que los "
+                      "ingredientes se pesan en crudo", MENU_SISTEMA)
         self.assertIn("pasos genericos", MENU_SISTEMA)
         self.assertIn("Sancochar", MENU_SISTEMA)
 

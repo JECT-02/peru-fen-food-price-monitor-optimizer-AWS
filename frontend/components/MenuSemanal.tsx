@@ -27,7 +27,7 @@ type Props = {
 function formatearGramos(valor: number): string {
   return `${valor.toLocaleString("es-PE", {
     maximumFractionDigits: 1,
-  })} g`;
+  })} g (crudo)`;
 }
 
 export default function MenuSemanal({
@@ -49,7 +49,7 @@ export default function MenuSemanal({
         <h2 id={tituloId}>Menu semanal</h2>
         <p className="texto-s texto-suave">
           Preparaciones armadas solo con los ingredientes y gramos de la
-          canasta.
+          canasta. Todos los gramos son peso en crudo (antes de cocinar).
         </p>
       </div>
 
@@ -107,7 +107,7 @@ export default function MenuSemanal({
                       {ingredientes.length > 0 ? (
                         <ul
                           className="lista-ingredientes"
-                          aria-label="Ingredientes y gramos"
+                          aria-label="Ingredientes y gramos en crudo"
                         >
                           {ingredientes.map(([nombre, cantidad]) => (
                             <li key={nombre}>

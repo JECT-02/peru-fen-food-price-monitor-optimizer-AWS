@@ -107,6 +107,7 @@ function contextoDelPlan(plan: PlanCanasta): Record<string, unknown> | null {
   const completo: Record<string, unknown> = {
     estado: plan.estado,
     objetivo: plan.objetivo,
+    base_peso: plan.base_peso ?? "crudo",
     costo_alimentos: plan.costo_alimentos,
     costo_total: plan.costo_total,
     rango_costo: plan.rango_costo,

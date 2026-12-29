@@ -107,11 +107,15 @@ Pantalla de confirmacion unificada (chat y mosaico y formulario):
 - Botones: "Optimizar" (primario) y "Volver" (editar datos).
 
 Resultado con pestañas: **Canasta** / **Menú** / **Alternativas**.
-- Canasta: lista con gramos, costo y kcal por alimento (del `kcal_aporte` del
-  solver), rango de gasto semanal, excluidos, aviso de edad de datos.
+- Canasta: lista con gramos en crudo (peso comprado antes de cocinar), costo y
+  kcal por alimento (del `kcal_aporte` del solver), rango de gasto semanal,
+  excluidos, aviso de edad de datos. La cabecera de gramos indica `crudo` y el
+  aporte nutricional usa la composicion del alimento en crudo y su parte
+  comestible.
 - Menu semanal: para cada dia del `menu.dias`, sus comidas con ingredientes y
-  gramos; si el plan vino sin narrativa, mostrar las recetas sugeridas y el
-  boton "Reintentar narrativa".
+  gramos en crudo (etiquetados `g (crudo)`); los pasos indican pesar en crudo
+  antes de cocinar. Si el plan vino sin narrativa, mostrar las recetas
+  sugeridas y el boton "Reintentar narrativa".
 - Alternativas: tarjetas por alternativa con costo, nº alimentos y las
   diferencias clave vs la elegida (lista corta de alimentos que entran/salen);
   boton "Usar esta canasta" que llama `/planes` con `narrar_alternativa`.

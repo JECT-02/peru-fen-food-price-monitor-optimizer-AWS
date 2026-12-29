@@ -29,6 +29,7 @@ export type PlanCanasta = {
   estado: string;
   objetivo?: string;
   objetivos?: string[];
+  base_peso?: string;
   costo_alimentos?: number | null;
   costo_total?: number | null;
   margen_abarrote?: number | null;
@@ -132,8 +133,8 @@ export default function CanastaVista({ plan }: { plan: PlanCanasta }) {
         <div className="seccion-encabezado">
           <h2>Lista de compras</h2>
           <p className="texto-s texto-suave">
-            Gramos, costo y aporte calorico por alimento seleccionado por el
-            optimizador.
+            Gramos en crudo (peso comprado antes de cocinar), costo y aporte
+            calorico por alimento seleccionado por el optimizador.
           </p>
         </div>
 
@@ -148,13 +149,14 @@ export default function CanastaVista({ plan }: { plan: PlanCanasta }) {
           >
             <table>
               <caption className="sr-only">
-                Alimentos de la canasta con gramos, costo y aporte calorico
+                Alimentos de la canasta con gramos en crudo, costo y aporte
+                calorico
               </caption>
               <thead>
                 <tr>
                   <th scope="col">Alimento</th>
                   <th scope="col" className="th-numerica">
-                    Gramos
+                    Gramos (crudo)
                   </th>
                   <th scope="col" className="th-numerica">
                     Antiguedad
@@ -224,7 +226,8 @@ export default function CanastaVista({ plan }: { plan: PlanCanasta }) {
             <h2>Aporte nutricional de la canasta</h2>
             <p className="texto-s texto-suave">
               Totales semanales del horizonte evaluado, calculados por el
-              optimizador.
+              optimizador con el peso en crudo y la parte comestible del
+              catalogo.
             </p>
           </div>
           <dl className="datos-lista">

@@ -264,12 +264,14 @@ def resolver(alimentos, requerimientos, perfil, presupuesto=None, alergias=(),
              ranuras=None, bandas_seguras=None):
     if objetivo not in OBJETIVOS:
         return {"estado": "objetivo_invalido", "objetivo": objetivo,
+                "base_peso": "crudo",
                 "alimentos": [], "nutrientes": {},
                 "margen_abarrote": margen_abarrote, "costo_total": None,
                 "perfil": perfil}
     if objetivo in OBJETIVOS_MAX and presupuesto is None:
         return {"estado": "objetivo_requiere_presupuesto",
-                "objetivo": objetivo, "alimentos": [], "nutrientes": {},
+                "objetivo": objetivo, "base_peso": "crudo",
+                "alimentos": [], "nutrientes": {},
                 "margen_abarrote": margen_abarrote, "costo_total": None,
                 "perfil": perfil}
     ranuras_efectivas = _escalar_ranuras(
@@ -315,6 +317,7 @@ def resolver_con_presupuesto(alimentos, requerimientos, perfil, presupuesto,
         return {
             "estado": "infactible",
             "objetivo": objetivo,
+            "base_peso": "crudo",
             "alimentos": [],
             "nutrientes": {},
             "margen_abarrote": margen_abarrote,
@@ -360,6 +363,7 @@ def extraer_solucion(x, alimentos, objetivo, margen_abarrote, perfil,
     return {
         "estado": estado,
         "objetivo": objetivo,
+        "base_peso": "crudo",
         "costo_alimentos": costo_alimentos,
         "alimentos": seleccion,
         "nutrientes": nutrientes,

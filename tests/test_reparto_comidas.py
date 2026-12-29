@@ -125,9 +125,20 @@ class PruebasRepartoComidas(unittest.TestCase):
                 any(nombre.lower() in pasos
                     for nombre in comida["ingredientes"]),
                 comida["pasos"])
+            self.assertTrue(comida["pasos"][0].startswith(
+                "Pesar los ingredientes en crudo antes de cocinar."))
             self.assertLessEqual(len(comida["pasos"]), 4)
             for paso in comida["pasos"]:
                 self.assertNotEqual(paso.strip().lower(), "servir.")
+
+    def test_validador_acepta_pasos_del_respaldo_con_peso_crudo(self):
+        reparto = repartir_comidas(CANASTA)
+        menu = menu_determinista(CANASTA, reparto)
+        revision = validar_menu(menu, CANASTA, [], reparto=reparto)
+        self.assertTrue(revision["valido"], revision["problemas"])
+        for comida in menu["dias"][0]["comidas"]:
+            for paso in comida["pasos"]:
+                self.assertLessEqual(len(paso.strip()), 240)
 
     def test_preferencia_rapida_limita_pasos_en_respaldo(self):
         self.assertTrue(es_preferencia_rapida("comidas muy rapidas"))
@@ -138,6 +149,7 @@ class PruebasRepartoComidas(unittest.TestCase):
             CANASTA, reparto, nota_redaccion="muy rapido y simple")
         for comida in menu["dias"][0]["comidas"]:
             self.assertLessEqual(len(comida["pasos"]), 3)
+            self.assertIn("en crudo", comida["pasos"][0].lower())
         revision = validar_menu(menu, CANASTA, [], reparto=reparto)
         self.assertTrue(revision["valido"], revision["problemas"])
 

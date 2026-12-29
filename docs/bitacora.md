@@ -2,6 +2,13 @@
 
 Registro de corridas y decisiones de la rama `ingesta-local`.
 
+## 2026-12-29. Estandarizacion a peso crudo
+
+- Se estandarizo todo el plan a peso en crudo (peso comprado antes de cocinar): el solver mantiene variables de gramos comprados con composicion del catalogo en crudo y factor de desperdicio, y las respuestas incluyen `base_peso: "crudo"` (solver, alternativas, planes infactibles y narrativa). El rendimiento de coccion queda solo como referencia y no se usa para convertir gramos mostrados.
+- `menu_sistema` prohibe convertir o presentar los gramos como peso cocido y exige que el primer paso de cada comida indique que se pesa en crudo; el respaldo determinista antepone la misma indicacion y el chat aclara que los gramos son en crudo si el usuario pregunta por porciones o calorias.
+- El frontend etiqueta la lista de compras y el menu como gramos en crudo (`Gramos (crudo)`, `g (crudo)`), y el aporte nutricional indica que usa el peso en crudo y la parte comestible del catalogo. Se actualizaron `Architecture.md` (ADR de peso crudo) y `docs/frontend_especificacion.md`.
+- Verificacion local: 407 pruebas en verde y build estatico de Next.js correcto; `planes.zip` y `chat.zip` en 35.2 MB comprimido (98.4 MB y 98.3 MB sin comprimir). Desplegados `chat` y `planes` en `prod`; `/planes` con nota de comida rapida respondio 200 en 7.27 s con `base_peso = "crudo"`, narrativa valida y tres pasos por comida iniciando con "Pesar en crudo...".
+
 ## 2026-12-29. Recetas concretas, preferencia de preparacion y catalogo de capacidades
 
 - Se agrego `data/capacidades_optimizador.json` y `src/capacidades.py` para inyectar en el prompt del chat el catalogo versionado de objetivos, operaciones y reglas de metas que el asistente puede reflejar en el trigger; el prompt indica declinar en una oracion lo que quede fuera del catalogo y ofrece la alternativa mas cercana.
