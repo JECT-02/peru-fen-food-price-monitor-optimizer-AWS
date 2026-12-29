@@ -89,12 +89,36 @@ EXCLUSIONES_POR_CANONICO = {
                     "congelad", "refrigerad"),
     "Pan de molde": ("camote", "brioche", "multisemillas", "multigran",
                      "miel", "hierbas", "yema"),
-    "Pollo eviscerado": (
-        "pechuga", "pierna", "muslo", "alita", "pescuezo", "filete",
-        "higado", "molida", "jamon", "chicharron", "apanad", "nugget",
-        "salchicha", "chorizo", "pavo", "pavita", "corte", "presas",
-        "pata", "alas", "sasami", "suprema", "rollito", "strip",
-        "milanesa", "dedito", "empanizad", "hamburguesa", "muslito",
+    "Pollo entero": (
+        "pechuga", "pierna", "muslo", "alita", "alas", "pescuezo",
+        "filete", "higado", "corazon", "molleja", "molida", "jamon",
+        "jamonada", "chicharron", "apanad", "nugget", "salchicha",
+        "chorizo", "pavo", "pavita", "corte", "presas", "pata", "sasami",
+        "suprema", "rollito", "strip", "milanesa", "dedito", "empanizad",
+        "empanada", "hamburguesa", "muslito", "drumett", "piernita",
+        "pollada", "brasa", "asado", "rostizad", "broaster", "hornead", "horno",
+        "plancha", "parrilla", "parrillero", "caldo", "sopa",
+        "sazonador", "sazonad", "marinad", "macerad", "aderezad", "sabor",
+        "preparad", "elaborad", "trozad", "piezas", "cuartos",
+        "alimento para", "comida para", "gato", "perro", "mascota",
+        "galleta", "disfraz", "aderezo", "aji de pollo", "empanada",
+        "croissant", "sandwich", "tamal", "wantan", "tipakay",
+        "estofado", "guiso", "arroz con pollo", "ensalada",
+    ),
+    "Pechuga de pollo": (
+        "pierna", "muslo", "alita", "alas", "pescuezo", "higado",
+        "corazon", "molleja", "menudencia", "molida", "jamon",
+        "jamonada", "chicharron", "apanad", "nugget", "salchicha",
+        "chorizo", "pavo", "pavita", "corte", "presas", "pata",
+        "rollito", "strip", "milanesa", "dedito", "empanizad",
+        "hamburguesa", "muslito", "pollada", "brasa", "asado",
+        "rostizad", "hornead", "horno", "plancha", "parrilla",
+        "parrillero", "caldo", "sopa", "sazonador", "sazonad",
+        "marinad", "macerad", "aderezad", "sabor", "preparad",
+        "elaborad", "rellen", "alimento para", "comida para", "gato",
+        "perro", "mascota", "galleta", "disfraz", "aderezo", "empanada",
+        "croissant", "sandwich", "tamal", "wantan", "tipakay",
+        "estofado", "guiso", "ensalada",
     ),
     "Pescado bonito": ("lata", "aceite", "conserva", "filete",
                        "porcion"),
@@ -152,6 +176,7 @@ ALIAS_EXTRA = {
     "Frejol castilla": ("frijol castilla",),
     "Frejol negro": ("frijol negro",),
     "Frejol california": ("frijol california",),
+    "Pechuga de pollo": ("pechuga", "suprema de pollo", "suprema"),
 }
 
 
@@ -196,12 +221,29 @@ def _permitido(canonico: str, objetivo: str) -> bool:
     return not any(excluido in objetivo for excluido in exclusiones)
 
 
+def _menciona_pollo(objetivo: str) -> bool:
+    return any(
+        re.search(r"(?<![a-z0-9])" + palabra + r"(?:s|es)?(?![a-z0-9])",
+                  objetivo)
+        for palabra in ("pollo", "pechuga", "suprema")
+    )
+
+
+def _resolver_pollo(objetivo: str) -> str | None:
+    es_pechuga = bool(re.search(
+        r"(?<![a-z0-9])(pechuga|suprema)(?:s|es)?(?![a-z0-9])", objetivo))
+    canonico = "Pechuga de pollo" if es_pechuga else "Pollo entero"
+    return canonico if _permitido(canonico, objetivo) else None
+
+
 def resolver_entidad(nombre: str) -> str | None:
     objetivo = normalizar(nombre)
     if not objetivo:
         return None
     if any(excluido in objetivo for excluido in EXCLUIDOS):
         return None
+    if _menciona_pollo(objetivo) and "higado" not in objetivo:
+        return _resolver_pollo(objetivo)
     candidatos = []
     for canonico, alias in ALIAS.items():
         if not _permitido(canonico, objetivo):

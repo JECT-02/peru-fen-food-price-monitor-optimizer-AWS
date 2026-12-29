@@ -48,7 +48,9 @@ class PruebasDesperdicio(unittest.TestCase):
         self.assertAlmostEqual(
             float(catalogo["Aji fresco"]["desperdicio"]), 0.21, places=4)
         self.assertAlmostEqual(
-            float(catalogo["Pollo eviscerado"]["desperdicio"]), 0.34, places=4)
+            float(catalogo["Pollo entero"]["desperdicio"]), 0.34, places=4)
+        self.assertAlmostEqual(
+            float(catalogo["Pechuga de pollo"]["desperdicio"]), 0.0, places=4)
         self.assertAlmostEqual(
             float(catalogo["Limon"]["desperdicio"]), 0.52, places=4)
         self.assertAlmostEqual(

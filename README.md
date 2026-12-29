@@ -118,7 +118,7 @@ Convencion temporal: todas las fechas del pipeline son UTC. Las corridas de 02:0
 
 ### Composicion de alimentos y recetario
 
-- Composicion: Tablas Peruanas de Composicion de Alimentos CENAN/INS. El catalogo versionado contiene 72 alimentos con los ocho nutrientes del MVP, factor de desperdicio TAFERA por fila, grupo, limites de porcion y rendimiento de coccion como referencia. Los alimentos con composicion incompleta quedan fuera del optimizador con motivo explicito.
+- Composicion: Tablas Peruanas de Composicion de Alimentos CENAN/INS. El catalogo versionado contiene 73 alimentos con los ocho nutrientes del MVP, factor de desperdicio TAFERA por fila, grupo, limites de porcion y rendimiento de coccion como referencia. Los alimentos con composicion incompleta quedan fuera del optimizador con motivo explicito.
 - Nutrientes del MVP: kcal, proteina, grasa, carbohidrato, hierro, calcio, vitamina A y vitamina C.
 - Desperdicio: factores TAFERA aplicados por fila en el modelo; 24 alimentos de canasta tienen factor real y algunos quedan en cero por no tener unidad de consumo en la fuente.
 - Recetario: 116 recetas en archivo versionado, recuperables por ingredientes de la canasta mediante filtro determinista.

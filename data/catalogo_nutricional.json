@@ -605,7 +605,7 @@
   },
   {
    "id": 31,
-   "nombre": "Pollo eviscerado",
+   "nombre": "Pollo entero",
    "grupo": "Carnes y pescados",
    "nutrientes": {
     "calcio": 12.0,
@@ -1436,6 +1436,26 @@
     "proteina": 0.0,
     "vitamina_a": 0.0,
     "vitamina_c": 0.0
+   },
+   "desperdicio": 0.0,
+   "rendimiento_coccion": null,
+   "porcion_minima_g": 50.0,
+   "porcion_maxima_g": 3500.0,
+   "estado_limites": "propuesto"
+  },
+  {
+   "id": 73,
+   "nombre": "Pechuga de pollo",
+   "grupo": "Carnes y pescados",
+   "nutrientes": {
+    "calcio": 5.0,
+    "carbohidrato": 0.0,
+    "grasa": 2.9,
+    "hierro": 0.8,
+    "kcal": 108.0,
+    "proteina": 19.2,
+    "vitamina_a": 52.0,
+    "vitamina_c": 4.4
    },
    "desperdicio": 0.0,
    "rendimiento_coccion": null,

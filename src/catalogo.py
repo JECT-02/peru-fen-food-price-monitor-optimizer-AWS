@@ -48,7 +48,8 @@ TERMINOS = {
     "Naranja": "naranja",
     "Palta fuerte": "palta",
     "Mango": "mango",
-    "Pollo eviscerado": "pollo",
+    "Pollo entero": "pollo",
+    "Pechuga de pollo": "pechuga de pollo",
     "Pescado bonito": "bonito",
     "Huevos": "huevos",
     "Leche evaporada": "leche evaporada",
@@ -95,7 +96,8 @@ TERMINOS = {
 FALLBACKS = {
     "Papa huayro": "papa huayro",
     "Aji fresco": "aji",
-    "Pollo eviscerado": "pollo entero",
+    "Pollo entero": "pollo entero",
+    "Pechuga de pollo": "pechuga de pollo",
     "Haba grano verde": "haba",
     "Cebolla de cabeza": "cebolla roja",
     "Cafe": "cafe molido",
@@ -106,6 +108,22 @@ UNIDAD_ESPERADA = {
     "Aceite de girasol": "L",
     "Aceite de maiz": "L",
     "Leche fresca": "L",
+}
+
+CATEGORIAS_REQUERIDAS = {
+    "Pollo entero": ("pollo entero",),
+    "Pechuga de pollo": ("cortes y filetes de pollo",),
+}
+
+CATEGORIAS_EXCLUIDAS = {
+    "Pollo entero": (
+        "preparados de pollo", "elaborados de pollo", "menudencias de pollo",
+        "cortes y filetes de pollo", "hamburguesas y apanados", "congelados",
+    ),
+    "Pechuga de pollo": (
+        "preparados de pollo", "elaborados de pollo", "hamburguesas y apanados",
+        "congelados", "milanesa y apanados",
+    ),
 }
 
 PRODUCTO_CLASE = {
@@ -139,7 +157,8 @@ PRODUCTO_CLASE = {
     "Naranja": ["FRESCOS"],
     "Palta fuerte": ["FRESCOS"],
     "Mango": ["FRESCOS"],
-    "Pollo eviscerado": ["CARNES"],
+    "Pollo entero": ["CARNES"],
+    "Pechuga de pollo": ["CARNES"],
     "Pescado bonito": ["CARNES"],
     "Huevos": ["LACTEOS"],
     "Leche evaporada": ["DESPENSA", "LACTEOS"],

@@ -4,7 +4,7 @@
    "nombre": "Guiso de papa con pollo",
    "ingredientes": {
     "Arroz grano blanco": 500,
-    "Pollo eviscerado": 600,
+    "Pollo entero": 600,
     "Papa blanca": 800,
     "Cebolla de cabeza": 150,
     "Tomate": 150,
@@ -57,7 +57,7 @@
    "nombre": "Tallarines con pollo y tomate",
    "ingredientes": {
     "Fideos tallarin": 400,
-    "Pollo eviscerado": 300,
+    "Pollo entero": 300,
     "Tomate": 200,
     "Aceite vegetal": 30
    },
@@ -362,7 +362,7 @@
    "nombre": "Arroz con pollo criollo",
    "ingredientes": {
     "Arroz grano blanco": 500,
-    "Pollo eviscerado": 600,
+    "Pollo entero": 600,
     "Cebolla de cabeza": 150,
     "Tomate": 200,
     "Aji fresco": 30,
@@ -373,7 +373,7 @@
   {
    "nombre": "Seco de pollo con yuca",
    "ingredientes": {
-    "Pollo eviscerado": 700,
+    "Pollo entero": 700,
     "Yuca": 500,
     "Cebolla de cabeza": 150,
     "Aji fresco": 40,
@@ -385,7 +385,7 @@
   {
    "nombre": "Aji de gallina sin leche",
    "ingredientes": {
-    "Pollo eviscerado": 600,
+    "Pollo entero": 600,
     "Pan frances": 200,
     "Cebolla de cabeza": 150,
     "Aji fresco": 50,
@@ -397,7 +397,7 @@
   {
    "nombre": "Escabeche de pollo",
    "ingredientes": {
-    "Pollo eviscerado": 600,
+    "Pollo entero": 600,
     "Cebolla de cabeza": 250,
     "Aji fresco": 30,
     "Zanahoria": 200,
@@ -519,7 +519,7 @@
   {
    "nombre": "Anticuchos de corazon con papas",
    "ingredientes": {
-    "Pollo eviscerado": 700,
+    "Pollo entero": 700,
     "Papa blanca": 600,
     "Aji fresco": 40,
     "Ajo": 20,
@@ -530,7 +530,7 @@
   {
    "nombre": "Pollo al ajo con arroz",
    "ingredientes": {
-    "Pollo eviscerado": 700,
+    "Pollo entero": 700,
     "Arroz grano blanco": 400,
     "Ajo": 30,
     "Limon": 40,
@@ -540,7 +540,7 @@
   {
    "nombre": "Pollo en salsa de tomate",
    "ingredientes": {
-    "Pollo eviscerado": 700,
+    "Pollo entero": 700,
     "Tomate": 300,
     "Cebolla de cabeza": 150,
     "Ajo": 15,
@@ -551,7 +551,7 @@
   {
    "nombre": "Fricase de pollo con zapallo",
    "ingredientes": {
-    "Pollo eviscerado": 700,
+    "Pollo entero": 700,
     "Zapallo macre": 400,
     "Papa amarilla": 400,
     "Cebolla de cabeza": 150,
@@ -562,7 +562,7 @@
   {
    "nombre": "Pollo guisado con vainitas",
    "ingredientes": {
-    "Pollo eviscerado": 700,
+    "Pollo entero": 700,
     "Vainita": 400,
     "Papa blanca": 400,
     "Cebolla de cabeza": 150,
@@ -976,7 +976,7 @@
   {
    "nombre": "Pollo con quinua y verduras",
    "ingredientes": {
-    "Pollo eviscerado": 700,
+    "Pollo entero": 700,
     "Quinua": 300,
     "Zanahoria": 200,
     "Vainita": 200,
@@ -987,7 +987,7 @@
   {
    "nombre": "Pollo a la brasa casero con camote",
    "ingredientes": {
-    "Pollo eviscerado": 800,
+    "Pollo entero": 800,
     "Camote": 500,
     "Papa amarilla": 400,
     "Ajo": 25,
@@ -998,7 +998,7 @@
   {
    "nombre": "Cau cau de pollo sin leche",
    "ingredientes": {
-    "Pollo eviscerado": 600,
+    "Pollo entero": 600,
     "Papa amarilla": 500,
     "Palta fuerte": 150,
     "Aji fresco": 40,

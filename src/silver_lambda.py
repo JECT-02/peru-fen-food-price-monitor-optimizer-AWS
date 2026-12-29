@@ -10,7 +10,13 @@ from datetime import date, datetime, timedelta, timezone
 import boto3
 import polars as pl
 
-from src.catalogo import CLASE_CATEGORIAS, PRODUCTO_CLASE, UNIDAD_ESPERADA
+from src.catalogo import (
+    CATEGORIAS_EXCLUIDAS,
+    CATEGORIAS_REQUERIDAS,
+    CLASE_CATEGORIAS,
+    PRODUCTO_CLASE,
+    UNIDAD_ESPERADA,
+)
 from src.entidades import normalizar, resolver_entidad
 from src.presentaciones import clasificar
 from src.sisap_core import esquema_inesperado, parsear_tabla
@@ -47,6 +53,12 @@ def en_clase(producto: dict, canonico: str) -> bool:
         return True
     categorias = normalizar(" ".join(categorias_raw))
     if any(palabra in categorias for palabra in CATEGORIAS_RECHAZADAS):
+        return False
+    requeridas = CATEGORIAS_REQUERIDAS.get(canonico, ())
+    if requeridas and not all(palabra in categorias for palabra in requeridas):
+        return False
+    excluidas = CATEGORIAS_EXCLUIDAS.get(canonico, ())
+    if any(palabra in categorias for palabra in excluidas):
         return False
     genericas = {"frescos"}
     por_clase = {

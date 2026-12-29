@@ -377,6 +377,29 @@ class PruebasSilverLambda(unittest.TestCase):
         producto[0]["categories"] = ["/Abarrotes/Alimentos en Conserva/Menestras en Conserva/"]
         self.assertEqual(normalizar_vtex(producto, "plazavea"), [])
 
+    def test_pollo_entero_y_pechuga_usan_su_categoria_especifica(self):
+        entero = json.loads(CUERPO_VTEX)
+        entero[0]["productName"] = "Pollo Entero con Menudencia Metro x kg"
+        entero[0]["categories"] = [
+            "/Carnes, Aves y Pescados/Aves y Huevos/Pollo Entero/"]
+        entero[0]["items"][0]["sellers"][0]["commertialOffer"]["Price"] = 8.2
+        registros = normalizar_vtex(entero, "metro")
+        self.assertEqual(registros[0]["canonical_food_id"], "Pollo entero")
+
+        pechuga = json.loads(CUERPO_VTEX)
+        pechuga[0]["productName"] = "Pechuga Entera de Pollo x kg"
+        pechuga[0]["categories"] = [
+            "/Carnes, Aves y Pescados/Pollo/Cortes y Filetes de Pollo/"]
+        pechuga[0]["items"][0]["sellers"][0]["commertialOffer"]["Price"] = 18.9
+        registros = normalizar_vtex(pechuga, "metro")
+        self.assertEqual(registros[0]["canonical_food_id"], "Pechuga de pollo")
+
+        suprema_congelada = json.loads(CUERPO_VTEX)
+        suprema_congelada[0]["productName"] = "Suprema de Pollo AVINKA Bolsa 4un"
+        suprema_congelada[0]["categories"] = [
+            "/Congelados/Hamburguesas, Nuggets y Apanados/"]
+        self.assertEqual(normalizar_vtex(suprema_congelada, "metro"), [])
+
     def test_alerta_de_cuarentena_es_una_por_corrida(self):
         _, particion = dia_actual()
         llave1 = f"bronze/vtex-plazavea/{particion}/1.json"

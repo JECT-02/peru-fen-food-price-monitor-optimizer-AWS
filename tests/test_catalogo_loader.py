@@ -16,7 +16,7 @@ class TablaFalsa:
 class PruebasCatalogoLoader(unittest.TestCase):
     def test_carga_catalogo_versionado_si_no_viene_en_evento(self):
         catalogo = cargar_catalogo({})
-        self.assertEqual(len(catalogo["alimentos"]), 72)
+        self.assertEqual(len(catalogo["alimentos"]), 73)
 
     def test_handler_usa_catalogo_versionado_y_tabla_del_evento(self):
         tabla = TablaFalsa()
@@ -28,8 +28,8 @@ class PruebasCatalogoLoader(unittest.TestCase):
         with mock.patch("src.catalogo_loader.boto3.resource",
                         return_value=DynFalsa()):
             resultado = handler({"tabla": "t"}, None)
-        self.assertEqual(resultado["escritos"], 72)
-        self.assertEqual(len(tabla.items), 72)
+        self.assertEqual(resultado["escritos"], 73)
+        self.assertEqual(len(tabla.items), 73)
         self.assertTrue(all(i["pk"].startswith("NUTRI#")
                             for i in tabla.items))
         self.assertTrue(all(i["fecha"] == "actual" for i in tabla.items))

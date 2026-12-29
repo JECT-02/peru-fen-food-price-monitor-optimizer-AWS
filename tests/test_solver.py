@@ -14,7 +14,7 @@ ALIMENTOS = [
      "precio_por_gramo": 0.006, "desperdicio": 0.0, "m_gramos": 100, "M_gramos": 2500,
      "nutrientes": {"kcal": 371, "proteina": 12, "grasa": 1.5, "carbohidrato": 74,
                     "hierro": 1.3, "calcio": 20, "vitamina_a": 0, "vitamina_c": 0}},
-    {"id": 3, "nombre": "Pollo eviscerado", "grupo": "Carnes y pescados",
+    {"id": 3, "nombre": "Pollo entero", "grupo": "Carnes y pescados",
      "precio_por_gramo": 0.012, "desperdicio": 0.0, "m_gramos": 200, "M_gramos": 3000,
      "nutrientes": {"kcal": 195, "proteina": 29, "grasa": 8.5, "carbohidrato": 0,
                     "hierro": 0.9, "calcio": 14, "vitamina_a": 25, "vitamina_c": 0}},

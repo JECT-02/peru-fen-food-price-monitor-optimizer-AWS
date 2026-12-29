@@ -135,7 +135,7 @@ class PruebasApiPlanes(unittest.TestCase):
         self.assertEqual(ids_excluidos(alimentos, ("huevo",), ()), (5,))
         self.assertEqual(ids_excluidos(alimentos, ("carnes",), ()), ())
         otros = [
-            {"id": 1, "nombre": "Pollo eviscerado", "grupo": "Carnes y pescados"},
+            {"id": 1, "nombre": "Pollo entero", "grupo": "Carnes y pescados"},
             {"id": 2, "nombre": "Arroz grano blanco", "grupo": "Cereales y derivados"},
             {"id": 3, "nombre": "Zanahoria", "grupo": "Hortalizas"},
             {"id": 4, "nombre": "Manzana", "grupo": "Frutas"},
@@ -144,7 +144,7 @@ class PruebasApiPlanes(unittest.TestCase):
         ]
         self.assertEqual(ids_excluidos(otros, ("carnes",), ()), (1,))
         carnes = [
-            {"id": 1, "nombre": "Pollo eviscerado", "grupo": "Carnes y pescados"},
+            {"id": 1, "nombre": "Pollo entero", "grupo": "Carnes y pescados"},
             {"id": 2, "nombre": "Pescado bonito", "grupo": "Carnes y pescados"},
             {"id": 3, "nombre": "Res", "grupo": "Carnes y pescados"},
             {"id": 4, "nombre": "Cerdo", "grupo": "Carnes y pescados"},
@@ -163,7 +163,7 @@ class PruebasApiPlanes(unittest.TestCase):
         alimentos = [
             {"id": 1, "nombre": "Huevos", "grupo": "Lacteos y huevos"},
             {"id": 2, "nombre": "Leche fresca", "grupo": "Lacteos y huevos"},
-            {"id": 3, "nombre": "Pollo eviscerado", "grupo": "Carnes y pescados"},
+            {"id": 3, "nombre": "Pollo entero", "grupo": "Carnes y pescados"},
             {"id": 4, "nombre": "Pescado bonito", "grupo": "Carnes y pescados"},
             {"id": 5, "nombre": "Pan frances", "grupo": "Panaderia"},
             {"id": 6, "nombre": "Fideos tallarin", "grupo": "Cereales y derivados"},

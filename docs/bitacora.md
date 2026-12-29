@@ -2,6 +2,12 @@
 
 Registro de corridas y decisiones de la rama `ingesta-local`.
 
+## 2026-12-29. Reclasificación de pollo en dos canónicos
+
+- Se retiró `Pollo eviscerado` y se creó `Pollo entero` (CENAN F26, desperdicio TAFERA 0.34) y `Pechuga de pollo` (CENAN F20, desperdicio TAFERA 0.00).
+- La clasificación usa reglas específicas de título y categoría VTEX: `Pollo entero` solo acepta categoría `Pollo Entero`; `Pechuga de pollo` solo acepta `Cortes y Filetes de Pollo`. Pollada, rostizados, preparados, menudencias, piezas, derivados, mascotas y productos congelados/apanados quedan fuera de ambos canónicos.
+- Se actualizaron catálogo, alias, términos de búsqueda, ranuras, recetario y pruebas. Se eliminaron de Silver, Gold y DynamoDB las filas del canónico anterior y se reprocesó Bronze. Resultado: 67 alimentos con precio, `Pollo entero` S/ 8.20 a S/ 19.50/kg y `Pechuga de pollo` S/ 13.50 a S/ 14.50/kg, sin `Pollo eviscerado` y sin pollada en el catálogo.
+
 ## 2026-12-29. Falla de la corrida programada en `prod` y recuperación
 
 - Corrida de 05:00 Lima (10:00 UTC): VTEX escribió 72/72 en las tres tiendas; SISAP falló por `Connection timed out` hacia `sistemas.midagri.gob.pe`; Athena rechazó `MERGE INTO silver_precios` con `MERGE_TARGET_ROW_MULTIPLE_MATCHES`.

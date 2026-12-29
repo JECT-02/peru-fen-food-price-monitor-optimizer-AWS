@@ -178,7 +178,7 @@ class PruebasFlujoEndToEnd(unittest.TestCase):
                 {"routeKey": "GET /precios"}, None)
             self.assertEqual(respuesta_precios["statusCode"], 200)
             cuerpo_precios = json.loads(respuesta_precios["body"])
-            self.assertEqual(len(cuerpo_precios["precios"]), 72)
+            self.assertEqual(len(cuerpo_precios["precios"]), 73)
 
 
 if __name__ == "__main__":

@@ -23,7 +23,7 @@ def tabla_de_ejemplo() -> TablaFalsa:
         {"pk": "PRICE#Arroz grano blanco", "fecha": "2026-12-24",
          "precio_min": "4.20", "precio_max": "4.90",
          "precio_mediana": "4.50", "fuente": "plazavea"},
-        {"pk": "PRICE#Pollo eviscerado", "fecha": "2026-12-25",
+        {"pk": "PRICE#Pollo entero", "fecha": "2026-12-25",
          "precio_min": "8.10", "precio_max": "9.00",
          "precio_mediana": "8.50", "fuente": "metro"},
         {"pk": "PRICE#Tomate", "fecha": "2026-12-25",

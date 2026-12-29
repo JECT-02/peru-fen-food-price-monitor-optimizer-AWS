@@ -7,14 +7,14 @@ from src.validador_menu import validar_menu
 CANASTA = {
     "alimentos": [
         {"nombre": "Arroz grano blanco", "gramos": 1500},
-        {"nombre": "Pollo eviscerado", "gramos": 800},
+        {"nombre": "Pollo entero", "gramos": 800},
         {"nombre": "Zanahoria", "gramos": 400},
     ]
 }
 
 RECETAS = [
     {"nombre": "Arroz con pollo", "ingredientes": {
-        "Arroz grano blanco": 500, "Pollo eviscerado": 600}},
+        "Arroz grano blanco": 500, "Pollo entero": 600}},
     {"nombre": "Sopa extrana", "ingredientes": {
         "Chirimoya": 300, "Carambola": 200}},
 ]
@@ -67,28 +67,28 @@ class PruebasProducto(unittest.TestCase):
 
     def test_validador_rechaza_ingrediente_fuera_del_solver(self):
         menu = {"dias": [{"comidas": [plato("Arroz", {
-            "Arroz grano blanco": 1500, "Pollo eviscerado": 800,
+            "Arroz grano blanco": 1500, "Pollo entero": 800,
             "Zanahoria": 400, "Chirimoya": 100})]}]}
         revision = validar_menu(menu, CANASTA, [])
         self.assertFalse(revision["valido"])
 
     def test_validador_acepta_gramos_de_canasta(self):
         menu = {"dias": [{"comidas": [plato("Menu", {
-            "Arroz grano blanco": 1500, "Pollo eviscerado": 800,
+            "Arroz grano blanco": 1500, "Pollo entero": 800,
             "Zanahoria": 400})]}]}
         revision = validar_menu(menu, CANASTA, [])
         self.assertTrue(revision["valido"], revision["problemas"])
 
     def test_validador_rechaza_exceso_de_gramos(self):
         menu = {"dias": [{"comidas": [plato("Arroz", {
-            "Arroz grano blanco": 90000, "Pollo eviscerado": 800,
+            "Arroz grano blanco": 90000, "Pollo entero": 800,
             "Zanahoria": 400})]}]}
         revision = validar_menu(menu, CANASTA, [])
         self.assertFalse(revision["valido"])
 
     def test_validador_rechaza_omitir_gramos_de_la_canasta(self):
         menu = {"dias": [{"comidas": [plato("Menu", {
-            "Arroz grano blanco": 1500, "Pollo eviscerado": 800,
+            "Arroz grano blanco": 1500, "Pollo entero": 800,
             "Zanahoria": 200})]}]}
         revision = validar_menu(menu, CANASTA, [])
         self.assertFalse(revision["valido"])
@@ -212,14 +212,14 @@ class PruebasProducto(unittest.TestCase):
             "costo_alimentos": 10.0,
             "nutrientes": {"kcal": 660.0},
             "alimentos": [
-                {"nombre": "Pollo eviscerado", "gramos": 1000,
+                {"nombre": "Pollo entero", "gramos": 1000,
                  "precio_por_gramo": 0.01,
                  "nutrientes": {"kcal": 100},
                  "desperdicio": 0.34},
             ],
         }
         menu = {"dias": [{"comidas": [plato("Pollo", {
-            "Pollo eviscerado": 1000})]}]}
+            "Pollo entero": 1000})]}]}
         revision = validar_menu(menu, canasta, [])
         self.assertTrue(revision["valido"], revision["problemas"])
         self.assertAlmostEqual(revision["nutrientes_menu"]["kcal"], 660.0,
@@ -235,7 +235,7 @@ class PruebasProducto(unittest.TestCase):
             ],
         }
         receta = {"nombre": "Arroz con pollo",
-                  "ingredientes": ["Arroz grano blanco", "Pollo eviscerado"]}
+                  "ingredientes": ["Arroz grano blanco", "Pollo entero"]}
         menu = {"dias": [{"comidas": [plato("Arroz con pollo", {
             "Arroz grano blanco": 1000})]}]}
         usada = validar_menu(menu, canasta, [receta])
