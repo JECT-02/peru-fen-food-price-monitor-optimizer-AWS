@@ -167,17 +167,21 @@ class PruebasContratosInfra(unittest.TestCase):
                           "presupuesto_semanal"):
             self.assertNotIn(eliminado, mosaico)
         for esperado in ("tipos:", "min_calorias", "alternarObjetivo",
-                         "checkbox"):
+                         "aria-pressed={activo}", "Mis datos"):
             self.assertIn(esperado, mosaico)
+        self.assertNotIn("OBJETIVOS_FORMULARIO", mosaico)
         confirmacion = leer("frontend/components/Confirmacion.tsx")
         self.assertNotIn("Presupuesto semanal", confirmacion)
         self.assertIn("objetivos", confirmacion)
         pagina = leer("frontend/app/planificador/page.tsx")
         self.assertIn("contexto_borrador", pagina)
+        self.assertIn("una sola vez", pagina)
         chat = leer("frontend/components/Chat.tsx")
         self.assertNotIn("embarazo", chat)
         self.assertNotIn("condiciones_medicas", chat)
         self.assertNotIn("presupuesto_semanal", chat)
+        self.assertNotIn("onNombre", chat)
+        self.assertNotIn("chat-datos", chat)
 
     def test_frontend_muestra_antiguedad_y_alerta_salto(self):
         canasta = leer("frontend/components/CanastaVista.tsx")

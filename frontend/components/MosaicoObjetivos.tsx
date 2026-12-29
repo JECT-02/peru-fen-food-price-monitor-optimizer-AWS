@@ -58,23 +58,6 @@ const OBJETIVOS_MOSAICO: ObjetivoMosaico[] = [
   },
 ];
 
-type ObjetivoFormulario = {
-  valor: string;
-  etiqueta: string;
-};
-
-const OBJETIVOS_FORMULARIO: ObjetivoFormulario[] = [
-  { valor: "min_costo", etiqueta: "Ahorrar (minimo costo)" },
-  { valor: "max_proteina", etiqueta: "Mas proteina" },
-  { valor: "max_hierro", etiqueta: "Mas hierro" },
-  { valor: "max_calcio", etiqueta: "Mas calcio" },
-  { valor: "max_vitamina_a", etiqueta: "Mas vitamina A" },
-  { valor: "max_vitamina_c", etiqueta: "Mas vitamina C" },
-  { valor: "min_calorias", etiqueta: "Menos calorias" },
-  { valor: "min_carbohidrato", etiqueta: "Menos carbohidratos" },
-  { valor: "min_grasa", etiqueta: "Menos grasa" },
-];
-
 export function triggerDeMosaico(tipo: string | string[]): Trigger {
   const objetivos = (Array.isArray(tipo) ? tipo : [tipo]).filter(Boolean);
   const seleccion = objetivos.length > 0 ? objetivos : ["min_costo"];
@@ -241,27 +224,6 @@ export default function MosaicoObjetivos({
     }
   }
 
-  function alternarObjetivoFormulario(tipo: string) {
-    setCampos((previos) => ({
-      ...previos,
-      objetivos: previos.objetivos.includes(tipo)
-        ? previos.objetivos.filter((item) => item !== tipo)
-        : [...previos.objetivos, tipo],
-    }));
-    setSeleccionados((previos) => (
-      previos.includes(tipo)
-        ? previos.filter((item) => item !== tipo)
-        : [...previos, tipo]
-    ));
-    if (errores.objetivo) {
-      setErrores((previos) => {
-        const copia = { ...previos };
-        delete copia.objetivo;
-        return copia;
-      });
-    }
-  }
-
   function enviarAvanzado(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     setIntentoEnvio(true);
@@ -301,9 +263,10 @@ export default function MosaicoObjetivos({
         <p className="sobrelinea">Paso 1</p>
         <h2>Elige como optimizar tu canasta</h2>
         <p className="texto-s texto-suave">
-          Puedes combinar varios objetivos. El optimizador siempre minimiza el
-          costo y aplica tus metas nutricionales. El perfil inicial es editable:
-          30 anos, 70 kg, 170 cm y actividad moderada.
+          Elige uno o varios objetivos y pulsa revisar. El optimizador siempre
+          minimiza el costo y aplica tus metas nutricionales. Si quieres
+          cambiar el perfil inicial (30 anos, 70 kg, 170 cm y actividad
+          moderada), abre Mis datos.
         </p>
       </div>
 
@@ -350,12 +313,12 @@ export default function MosaicoObjetivos({
         open={abierto}
         onToggle={(evento) => setAbierto(evento.currentTarget.open)}
       >
-        <summary>Opcion avanzada: datos personales y objetivos</summary>
+        <summary>Mis datos (opcional: edad, sexo, peso, estatura y actividad)</summary>
         <form
           className="formulario-rejilla"
           onSubmit={enviarAvanzado}
           noValidate
-          aria-label="Formulario avanzado de datos y objetivo"
+          aria-label="Formulario de datos personales"
         >
           <div className="campo">
             <label htmlFor={`${idBase}-edad`}>Edad (anos)</label>
@@ -455,61 +418,49 @@ export default function MosaicoObjetivos({
             </select>
           </div>
 
-          <fieldset className="campo campo-ancho">
-            <legend>Objetivos (puedes elegir varios)</legend>
-            <div className="chips">
-              {OBJETIVOS_FORMULARIO.map((objetivo) => (
-                <label key={objetivo.valor} className="chip">
-                  <input
-                    type="checkbox"
-                    name="objetivos"
-                    value={objetivo.valor}
-                    checked={campos.objetivos.includes(objetivo.valor)}
-                    onChange={() => alternarObjetivoFormulario(objetivo.valor)}
-                    disabled={deshabilitado}
-                  />{" "}
-                  {objetivo.etiqueta}
+          <details className="avanzado campo-ancho">
+            <summary>Alergias o exclusiones (opcional)</summary>
+            <div className="formulario-rejilla">
+              <div className="campo campo-ancho">
+                <label htmlFor={`${idBase}-alergias`}>
+                  Alergias (separadas por coma)
                 </label>
-              ))}
+                <input
+                  id={`${idBase}-alergias`}
+                  name="alergias"
+                  type="text"
+                  value={campos.alergias}
+                  onChange={(evento) =>
+                    actualizar("alergias", evento.target.value)
+                  }
+                  placeholder="Ej. mani, mariscos"
+                  autoComplete="off"
+                  disabled={deshabilitado}
+                />
+              </div>
+              <div className="campo campo-ancho">
+                <label htmlFor={`${idBase}-exclusiones`}>
+                  Exclusiones (alimentos o grupos, separados por coma)
+                </label>
+                <input
+                  id={`${idBase}-exclusiones`}
+                  name="exclusiones"
+                  type="text"
+                  value={campos.exclusiones}
+                  onChange={(evento) =>
+                    actualizar("exclusiones", evento.target.value)
+                  }
+                  placeholder="Ej. cerdo, lacteos"
+                  autoComplete="off"
+                  disabled={deshabilitado}
+                />
+              </div>
             </div>
-            {mostrarError("objetivo")}
-          </fieldset>
+          </details>
 
-          <div className="campo campo-ancho">
-            <label htmlFor={`${idBase}-alergias`}>
-              Alergias (separadas por coma)
-            </label>
-            <input
-              id={`${idBase}-alergias`}
-              name="alergias"
-              type="text"
-              value={campos.alergias}
-              onChange={(evento) =>
-                actualizar("alergias", evento.target.value)
-              }
-              placeholder="Ej. mani, mariscos"
-              autoComplete="off"
-              disabled={deshabilitado}
-            />
-          </div>
-
-          <div className="campo campo-ancho">
-            <label htmlFor={`${idBase}-exclusiones`}>
-              Exclusiones (alimentos o grupos, separados por coma)
-            </label>
-            <input
-              id={`${idBase}-exclusiones`}
-              name="exclusiones"
-              type="text"
-              value={campos.exclusiones}
-              onChange={(evento) =>
-                actualizar("exclusiones", evento.target.value)
-              }
-              placeholder="Ej. cerdo, lacteos"
-              autoComplete="off"
-              disabled={deshabilitado}
-            />
-          </div>
+          {errores.objetivo && (
+            <div className="campo-ancho">{mostrarError("objetivo")}</div>
+          )}
 
           {intentoEnvio && Object.keys(errores).length > 0 && (
             <div className="campo-ancho">
@@ -526,19 +477,6 @@ export default function MosaicoObjetivos({
               disabled={deshabilitado}
             >
               Revisar datos
-            </button>
-            <button
-              type="button"
-              className="boton boton-secundario"
-              onClick={() => {
-                setCampos(CAMPOS_INICIALES);
-                setSeleccionados(["min_costo"]);
-                setErrores({});
-                setIntentoEnvio(false);
-              }}
-              disabled={deshabilitado}
-            >
-              Restablecer
             </button>
           </div>
         </form>

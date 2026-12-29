@@ -2,6 +2,12 @@
 
 Registro de corridas y decisiones de la rama `ingesta-local`.
 
+## 2026-12-29. Formulario del planificador simplificado mientras no hay cuentas
+
+- Se quitaron los campos duplicados de nombre y apellido dentro del chat: el nombre y apellido se piden una sola vez en la pantalla de acceso y siguen viviendo solo en memoria de la sesion, sin persistencia (las cuentas quedan en F5).
+- El mosaico conserva la seleccion multiple de objetivos y ya no repite nueve casillas de objetivos en el formulario. "Mis datos" reune solo los cinco campos personales (edad, sexo, peso, estatura y actividad); alergias y exclusiones quedan dentro de una seccion opcional desplegable y se elimino el boton Restablecer.
+- El contrato del trigger, el backend, la validacion y la privacidad no cambian. Se actualizaron `Architecture.md` (ADR de simplificacion), `docs/frontend_especificacion.md` y las pruebas de contrato del frontend. Verificacion: 407 pruebas en verde y build estatico de Next.js correcto.
+
 ## 2026-12-29. Estandarizacion a peso crudo
 
 - Se estandarizo todo el plan a peso en crudo (peso comprado antes de cocinar): el solver mantiene variables de gramos comprados con composicion del catalogo en crudo y factor de desperdicio, y las respuestas incluyen `base_peso: "crudo"` (solver, alternativas, planes infactibles y narrativa). El rendimiento de coccion queda solo como referencia y no se usa para convertir gramos mostrados.

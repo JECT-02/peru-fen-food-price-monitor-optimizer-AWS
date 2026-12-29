@@ -89,16 +89,18 @@ proteina a X g/kg...", "deficit seguro de 10 % y maximo 15 %"). Permite
 seleccionar varios objetivos a la vez con botones `aria-pressed`; el boton de
 revision se desactiva si no hay ninguno. En mobile: grid de 2 columnas.
 
-Paso 0b. Formulario avanzado (plegable, "opcion avanzada"): los 9 objetivos
-seleccionables con casillas, datos personales, alergias y exclusiones; no
-pide presupuesto, embarazo, lactancia ni condiciones medicas. Salida: misma
-tarjeta de confirmacion.
+Paso 0b. "Mis datos" (plegable opcional): solo edad, sexo, peso, estatura y
+actividad (5 campos). Alergias y exclusiones quedan dentro de una seccion
+opcional desplegable. Los objetivos se eligen solo en el mosaico (sin
+casillas duplicadas); no pide presupuesto, embarazo, lactancia ni condiciones
+medicas. Salida: misma tarjeta de confirmacion.
 
 Chat (siempre visible): burbujas user/assistant, input abajo, limite de turnos
-mostrado sutilmente (turnos usados). `contexto_plan` viaja en cada request
-mientras exista plan activo y `contexto_borrador` lleva el trigger actual del
-formulario para que el asistente no repita preguntas. Las respuestas son
-compactas por diseño del prompt; el frontend no agrega texto.
+mostrado sutilmente (turnos usados). Nombre y apellido se piden una sola vez en
+la pantalla de acceso y no se repiten en el chat. `contexto_plan` viaja en cada
+request mientras exista plan activo y `contexto_borrador` lleva el trigger
+actual del formulario para que el asistente no repita preguntas. Las respuestas
+son compactas por diseño del prompt; el frontend no agrega texto.
 
 Pantalla de confirmacion unificada (chat y mosaico y formulario):
 - Persona (edad, sexo, peso, estatura, actividad), objetivos seleccionados,

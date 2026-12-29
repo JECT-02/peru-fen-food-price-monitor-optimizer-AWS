@@ -625,8 +625,8 @@ export default function Planificador() {
             <p className="sobrelinea">Bienvenida</p>
             <h1>Antes de empezar</h1>
             <p className="texto-suave">
-              Ingresa tu nombre y apellido para usar el planificador. Se usan
-              solo en esta sesion y no se guardan.
+              Ingresa tu nombre y apellido una sola vez para usar el
+              planificador. Se usan solo en esta sesion y no se guardan.
             </p>
           </div>
           <form onSubmit={confirmarAcceso} noValidate>
@@ -789,11 +789,7 @@ export default function Planificador() {
         enviando={enviandoChat}
         error={errorChat}
         onEnviar={enviarMensaje}
-        nombre={nombre}
-        apellido={apellido}
         sinLimiteTurnos={esTitular(nombre, apellido)}
-        onNombre={setNombre}
-        onApellido={setApellido}
       />
 
       {avisoChat && (

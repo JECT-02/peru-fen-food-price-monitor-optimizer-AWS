@@ -60,11 +60,7 @@ type Props = {
   enviando: boolean;
   error: string | null;
   onEnviar: (texto: string) => Promise<boolean>;
-  nombre: string;
-  apellido: string;
   sinLimiteTurnos: boolean;
-  onNombre: (valor: string) => void;
-  onApellido: (valor: string) => void;
 };
 
 export default function Chat({
@@ -73,11 +69,7 @@ export default function Chat({
   enviando,
   error,
   onEnviar,
-  nombre,
-  apellido,
   sinLimiteTurnos,
-  onNombre,
-  onApellido,
 }: Props) {
   const idBase = useId();
   const entradaId = `${idBase}-entrada`;
@@ -100,10 +92,6 @@ export default function Chat({
   async function manejarEnvio(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     if (ocupado || limiteAlcanzado) {
-      return;
-    }
-    if (!nombre.trim() || !apellido.trim()) {
-      setErrorLocal("Nombre y apellido son obligatorios.");
       return;
     }
     const limpio = texto.trim();
@@ -140,37 +128,8 @@ export default function Chat({
       </div>
 
       <p className="chat-privacidad">
-        Tu nombre y apellido se usan solo durante esta conversacion y no se
-        guardan.
+        Esta conversacion vive solo en esta sesion y no se guarda.
       </p>
-      <div className="chat-datos">
-        <div className="campo">
-          <label htmlFor={`${idBase}-nombre`}>Nombre</label>
-          <input
-            id={`${idBase}-nombre`}
-            type="text"
-            value={nombre}
-            onChange={(evento) => onNombre(evento.target.value)}
-            maxLength={60}
-            autoComplete="off"
-            placeholder="Tu nombre"
-            disabled={ocupado}
-          />
-        </div>
-        <div className="campo">
-          <label htmlFor={`${idBase}-apellido`}>Apellido</label>
-          <input
-            id={`${idBase}-apellido`}
-            type="text"
-            value={apellido}
-            onChange={(evento) => onApellido(evento.target.value)}
-            maxLength={60}
-            autoComplete="off"
-            placeholder="Tu apellido"
-            disabled={ocupado}
-          />
-        </div>
-      </div>
 
       <div
         ref={listaMensajesRef}
