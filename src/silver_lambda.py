@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 import boto3
 import polars as pl
 
-from src.catalogo import CLASE_CATEGORIAS, PRODUCTO_CLASE
+from src.catalogo import CLASE_CATEGORIAS, PRODUCTO_CLASE, UNIDAD_ESPERADA
 from src.entidades import normalizar, resolver_entidad
 from src.presentaciones import clasificar
 from src.sisap_core import esquema_inesperado, parsear_tabla
@@ -32,6 +32,12 @@ def cargar_configuracion() -> dict:
     return configuracion
 
 
+CATEGORIAS_RECHAZADAS = (
+    "conserva", "enlatad", "golosina", "snack", "bebida", "jugo",
+    "nectar", "mermelada",
+)
+
+
 def en_clase(producto: dict, canonico: str) -> bool:
     clases = PRODUCTO_CLASE.get(canonico)
     if not clases:
@@ -40,6 +46,8 @@ def en_clase(producto: dict, canonico: str) -> bool:
     if not categorias_raw:
         return True
     categorias = normalizar(" ".join(categorias_raw))
+    if any(palabra in categorias for palabra in CATEGORIAS_RECHAZADAS):
+        return False
     genericas = {"frescos"}
     por_clase = {
         clase: any(
@@ -116,7 +124,9 @@ def normalizar_vtex(entrada: dict, tienda: str,
                 oferta = vendedor.get("commertialOffer") or {}
                 if not isinstance(oferta, dict):
                     raise TypeError("oferta invalida")
-                presentacion = clasificar(titulo, item.get("name") or "")
+                presentacion = clasificar(
+                    titulo, item.get("name") or "",
+                    item.get("measurementUnit"))
                 if oferta.get("Price") is None:
                     registros.append(_registro_vtex_invalido(
                         titulo, tienda, ahora, item))
@@ -126,6 +136,11 @@ def normalizar_vtex(entrada: dict, tienda: str,
                     raise ValueError("precio invalido")
                 precio_normal = _precio_normal_valido(oferta.get("ListPrice"))
                 precio_kg, precio_l = precio_por_medida(presentacion, precio)
+                unidad_esperada = UNIDAD_ESPERADA.get(canonico)
+                if unidad_esperada == "kg" and precio_kg is None:
+                    continue
+                if unidad_esperada == "L" and precio_l is None:
+                    continue
             except (TypeError, ValueError, IndexError, AttributeError,
                     KeyError, OverflowError):
                 registros.append(

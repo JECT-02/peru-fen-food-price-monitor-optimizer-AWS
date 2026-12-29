@@ -2,16 +2,157 @@ import difflib
 import re
 import unicodedata
 
-from src.catalogo import FALLBACKS, TERMINOS
+from src.catalogo import FALLBACKS, PRODUCTO_CLASE, TERMINOS
 
-UMBRAL_FUZZY = 0.6
+UMBRAL_FUZZY = 0.82
 
 EXCLUIDOS = (
     "atun", "jugo", "yogurt", "mermelada", "galleta",
     "crema de leche", "cebolla china", "zapallo italiano", "zapallo loche",
     "papa color", "papa huamantanga", "papa negra andina",
     "papa peruanita", "papa unica", "papa yungay",
+    "sin azucar", "sin azucares", "cero azucar", "zero azucar",
+    "vinagre", "salsa", "sopa", "instantane", "ramen", "ramyun",
+    "chapagetti", "ensalada", "hummus", "crema de", "pure de",
+    "germinado", "pitacrisps", "puffs", "snack", "chocolate",
+    "caramelo", "golosina", "bombon", "wafer", "oblea", "alfajor",
+    "hornead", "gragea", "spray", "aerosol", "corporal", "sabor",
+    "macerad", "rellen", "enrollad", "prefrit", "fortificante",
+    "punchao", "conserva", "enlatad", "refrit", "tocino", "jalapeno",
+    "mantequilla", "mixtura", "deshidratad", "parafinad", "cereal de",
+    "con cacao", "con maca", "con chocolate", "con canela",
+    "pack quaker", "agua de", "nectar de", "bebida de", "bebida",
+    "gaseosa", "codorniz", "pepinillo", "cherry", "nectar", "vaso",
+    "pastel", "piqueo", "turron", "crunch", "chocopop", "granola",
+    "chips", "pasta de", "stevia", "liofilizad", "salmuera", "salad",
+    "frito", "frita", "ahumad", "vegano", "claras de huevo", "frozen",
+    "barra", "preparad", "aderezad", "listas para comer", "milanesa",
+    "dedito", "empanizad", "brownie", "torta", "queque", "mezcla",
+    "palito",
 )
+
+EXCLUSIONES_FRESCOS = (
+    "pulpa", "concentrado", "jugo", "mix", "bandeja", "deshidratad",
+    "congelad", "precocid", "en trozos", "baby", "bebe", "baston",
+    "cubos", "rodajas", "desgranad", "desvainad", "partida", "picad",
+    "molido", "oregano",
+)
+
+EXCLUSIONES_POR_CANONICO = {
+    "Aceite vegetal": (
+        "oliva", "girasol", "maiz", "palta", "coco", "ajonjoli",
+        "sesamo", "cartamo", "arroz", "mezcla", "para freir",
+        "en aceite", "lata", "sardina", "anchoa", "filete",
+        "ajo picado", "canola", "c?rtamo",
+    ),
+    "Aceite de girasol": ("mezcla", "oliva", "palta", "coco"),
+    "Aceite de maiz": ("mezcla", "oliva", "palta", "coco"),
+    "Arroz grano blanco": ("con leche", "inflado", "tostado", "snack",
+                           "harina", "pastel", "pokki", "tortita",
+                           "penne", "spaghetti", "cereal", "pasta",
+                           "papel", "fideos"),
+    "Avena": ("maca", "canela", "berries", "vainilla", "proteina",
+              "mix", "sabor", "harina", "fitness", "salvado"),
+    "Azucar comercial": ("impalpable", "sirope", "ketchup", "stevia",
+                         "de coco", "light", "onza"),
+    "Azucar rubia": ("impalpable", "sirope", "ketchup", "stevia",
+                     "de coco", "light", "onza"),
+    "Cafe": ("instantane", "liofilizad", "soluble", "frasco"),
+    "Quinua": ("avena", "maca", "cacao", "mix", "hojuelas", "precocid",
+               "penne", "pasta", "spaghetti", "fideos", "harina", "chips",
+               "barra", "cereal", "galleta", "granola", "turron"),
+    "Fideos tallarin": ("salsa", "vaso", "bowl", "sabor", "arroz",
+                        "quinua", "lenteja", "garbanzo", "maiz",
+                        "integral?", "pappardelle"),
+    "Harina de trigo": (
+        "maiz", "soya", "maca", "avena", "semilla", "linaza", "salvado",
+        "arroz", "yuca", "coco", "lucuma", "canihua", "quinua",
+        "preparada", "alfajor", "proteina", "mix", "almendra", "nuez",
+        "mani", "pistacho", "avellana", "garbanzo", "lenteja", "arveja",
+        "haba", "tarhui", "palito", "brownie", "caramel", "duncan",
+        "torta", "queque", "mezcla",
+    ),
+    "Arveja grano verde": ("picante", "partida", "desvainad"),
+    "Ajo": ("picad", "molido", "pelad"),
+    "Garbanzo": ("cocid", "picante", "frito", "salado", "lata"),
+    "Haba grano verde": ("polvo", "piqueo", "salado", "saladas",
+                         "bandeja", "tostad"),
+    "Kiwicha": ("avena", "mix", "hojuelas", "precocid", "cereal",
+                "turron", "granola", "barra", "galleta"),
+    "Leche evaporada": ("condensada",),
+    "Leche fresca": ("chocolate",),
+    "Lenteja": ("spaghetti", "pasta", "fideo", "harina", "chocopop",
+                "preparad", "aderezad", "listas para comer"),
+    "Limon": ("dulce",),
+    "Pan frances": ("pan pita", "pan fuente", "pan de molde",
+                    "oregano", "mini francesitos", "precocid",
+                    "congelad", "refrigerad"),
+    "Pan de molde": ("camote", "brioche", "multisemillas", "multigran",
+                     "miel", "hierbas", "yema"),
+    "Pollo eviscerado": (
+        "pechuga", "pierna", "muslo", "alita", "pescuezo", "filete",
+        "higado", "molida", "jamon", "chicharron", "apanad", "nugget",
+        "salchicha", "chorizo", "pavo", "pavita", "corte", "presas",
+        "pata", "alas", "sasami", "suprema", "rollito", "strip",
+        "milanesa", "dedito", "empanizad", "hamburguesa", "muslito",
+    ),
+    "Pescado bonito": ("lata", "aceite", "conserva", "filete",
+                       "porcion"),
+    "Cerdo": ("cecina", "mixta", "mostaza", "miel", "jamon",
+              "salchicha", "chorizo", "hamburguesa", "apanad"),
+    "Pavo": ("pechuga", "vegano", "ahumad"),
+    "Res": ("ternero", "chanfainita"),
+    "Queso fresco": (
+        "edam", "belpaese", "andino", "mozzarella", "cottage", "oveja",
+        "cabra", "azul", "parmesano", "gouda", "manchego", "brie",
+        "camembert", "gruyere", "feta", "ricotta", "mascarpone",
+        "postre", "burrata", "grattigiato", "gorgonzola", "provolone",
+        "halloumi", "scamorza",
+    ),
+    "Palta fuerte": ("hass", "pasta", "smash", "guacamole", "aceite"),
+    "Frijol grano seco": ("salmuera", "pasta", "spaghetti",
+                          "fettuccine", "harina", "fideo"),
+    "Frejol castilla": ("salmuera", "pasta", "spaghetti",
+                        "fettuccine", "harina", "fideo", "lata"),
+    "Frejol negro": ("salmuera", "pasta", "spaghetti",
+                     "fettuccine", "harina", "fideo", "lata"),
+    "Frejol california": ("salmuera", "pasta", "spaghetti",
+                          "fettuccine", "harina", "fideo", "lata"),
+    "Col": ("mix",),
+    "Cebolla de cabeza": ("precocid", "picad", "aros"),
+    "Choclo": ("desgranad", "baby", "bandeja"),
+    "Espinaca": ("bebe", "baby"),
+    "Lechuga": ("mix", "baby", "bebe"),
+    "Acelga": ("precocid",),
+    "Coliflor": ("precocid", "congelad"),
+    "Brocoli": ("precocid", "congelad", "floretes"),
+    "Vainita": ("precocid", "frozen", "en trozos"),
+    "Yuca": ("precocid", "en trozos"),
+    "Zanahoria": ("precocid", "mix", "baston", "congelad", "baby"),
+    "Olluco": ("picad", "bandeja"),
+    "Tomate": ("cherry",),
+    "Pepino": ("pepinillo",),
+    "Melon": ("pulpa", "en trozos", "bandeja", "congelad"),
+    "Sandia": ("en trozos", "bandeja"),
+    "Pina": ("en trozos", "lata", "congelad", "bandeja", "rodajas"),
+    "Papaya": ("en trozos", "congelad", "mix", "fruta en trozos",
+               "bandeja"),
+    "Mango": ("en trozos", "congelad", "ensalada", "pulpa"),
+    "Manzana": ("pulpa", "concentrado"),
+    "Naranja": ("pure", "jugo", "nectar"),
+    "Zapallo macre": ("bebe",),
+}
+
+ALIAS_EXTRA = {
+    "Aceite vegetal": ("aceite de soya", "aceite vegetal de soya"),
+    "Aceite de girasol": ("aceite girasol",),
+    "Aceite de maiz": ("aceite maiz",),
+    "Leche evaporada": ("leche entera evaporada", "leche light evaporada"),
+    "Papa canchan": ("canchan",),
+    "Frejol castilla": ("frijol castilla",),
+    "Frejol negro": ("frijol negro",),
+    "Frejol california": ("frijol california",),
+}
 
 
 def normalizar(texto: str) -> str:
@@ -28,6 +169,9 @@ def _terminos() -> dict:
         terminos[canonico].add(canonico)
     for canonico, alternativa in FALLBACKS.items():
         terminos.setdefault(canonico, set()).add(alternativa)
+    for canonico, alternativas in ALIAS_EXTRA.items():
+        for alternativa in alternativas:
+            terminos.setdefault(canonico, set()).add(alternativa)
     expandido = {}
     for canonico, conjunto in terminos.items():
         variantes = set()
@@ -45,6 +189,13 @@ def _terminos() -> dict:
 ALIAS = _terminos()
 
 
+def _permitido(canonico: str, objetivo: str) -> bool:
+    exclusiones = EXCLUSIONES_POR_CANONICO.get(canonico, ())
+    if "FRESCOS" in PRODUCTO_CLASE.get(canonico, ()):
+        exclusiones = tuple(exclusiones) + EXCLUSIONES_FRESCOS
+    return not any(excluido in objetivo for excluido in exclusiones)
+
+
 def resolver_entidad(nombre: str) -> str | None:
     objetivo = normalizar(nombre)
     if not objetivo:
@@ -53,6 +204,8 @@ def resolver_entidad(nombre: str) -> str | None:
         return None
     candidatos = []
     for canonico, alias in ALIAS.items():
+        if not _permitido(canonico, objetivo):
+            continue
         for termino in alias:
             patron = (r"(?<![a-z0-9])" + re.escape(termino)
                       + r"(?:s|es)?(?![a-z0-9])")
@@ -61,11 +214,22 @@ def resolver_entidad(nombre: str) -> str | None:
     if candidatos:
         candidatos.sort(key=lambda c: (-c[0], c[1], c[2]))
         return candidatos[0][2]
+    tokens = [token for token in objetivo.split() if len(token) > 2]
     mejor = None
     puntaje = 0.0
     for canonico, alias in ALIAS.items():
+        if not _permitido(canonico, objetivo):
+            continue
         for termino in alias:
-            razon = difflib.SequenceMatcher(None, objetivo, termino).ratio()
+            partes = [parte for parte in termino.split() if len(parte) > 2]
+            if not partes:
+                continue
+            ratios = [
+                max((difflib.SequenceMatcher(None, parte, token).ratio()
+                     for token in tokens), default=0.0)
+                for parte in partes
+            ]
+            razon = min(ratios)
             if razon >= UMBRAL_FUZZY and razon > puntaje:
                 puntaje, mejor = razon, canonico
     return mejor

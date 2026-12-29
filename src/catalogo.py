@@ -58,7 +58,7 @@ TERMINOS = {
     "Garbanzo": "garbanzo",
     "Arveja grano verde": "arveja",
     "Haba grano verde": "haba",
-    "Aceite vegetal": "aceite",
+    "Aceite vegetal": "aceite vegetal",
     "Azucar comercial": "azucar",
     "Cafe": "cafe",
     "Papa canchan": "papa canchan",
@@ -93,17 +93,19 @@ TERMINOS = {
 }
 
 FALLBACKS = {
-    "Papa blanca": "papa",
-    "Papa amarilla": "papa",
     "Papa huayro": "papa huayro",
-    "Leche evaporada": "leche",
-    "Queso fresco": "queso",
-    "Pan frances": "pan",
     "Aji fresco": "aji",
     "Pollo eviscerado": "pollo entero",
     "Haba grano verde": "haba",
     "Cebolla de cabeza": "cebolla roja",
     "Cafe": "cafe molido",
+}
+
+UNIDAD_ESPERADA = {
+    "Aceite vegetal": "L",
+    "Aceite de girasol": "L",
+    "Aceite de maiz": "L",
+    "Leche fresca": "L",
 }
 
 PRODUCTO_CLASE = {

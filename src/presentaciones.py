@@ -96,7 +96,25 @@ def factor_conversion(nombre: str, tipo: str) -> dict | None:
     return None
 
 
-def clasificar(nombre: str, presentacion: str) -> dict:
+def clasificar(nombre: str, presentacion: str,
+               unidad_venta: str | None = None) -> dict:
+    unidad_venta = str(unidad_venta or "").strip().lower()
+    if unidad_venta in ("kg", "kgs", "kilo", "kilos"):
+        return {
+            "tipo": "a_granel",
+            "peso": 1.0,
+            "unidad_peso": "kg",
+            "numero_unidades": None,
+            "paquete": None,
+        }
+    if unidad_venta in ("l", "lt", "lts", "litro", "litros"):
+        return {
+            "tipo": "a_granel",
+            "peso": 1.0,
+            "unidad_peso": "L",
+            "numero_unidades": None,
+            "paquete": None,
+        }
     texto = f"{nombre} {presentacion or ''}"
     peso, unidad = extraer_peso(texto)
     paquete = extraer_paquete(texto)

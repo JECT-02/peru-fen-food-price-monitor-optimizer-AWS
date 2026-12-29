@@ -333,6 +333,30 @@ class PruebasSilverLambda(unittest.TestCase):
         self.assertEqual(validos.height, 1)
         self.assertEqual(cuarentena.height, 0)
 
+    def test_unidad_venta_kg_no_divide_precio_por_peso_del_titulo(self):
+        producto = json.loads(CUERPO_VTEX)
+        producto[0]["productName"] = "Arveja Pack x 250g aprox."
+        producto[0]["items"][0]["sellers"][0]["commertialOffer"][
+            "Price"] = 12.5
+        producto[0]["items"][0]["measurementUnit"] = "kg"
+        registros = normalizar_vtex(producto, "plazavea")
+        self.assertEqual(len(registros), 1)
+        self.assertAlmostEqual(registros[0]["precio_por_kg"], 12.5)
+
+    def test_aceite_en_unidad_kg_no_entra_al_canonico_litro(self):
+        producto = json.loads(CUERPO_VTEX)
+        producto[0]["productName"] = "Aceite de Girasol Spray 120g"
+        producto[0]["categories"] = ["/Abarrotes/Aceites/"]
+        registros = normalizar_vtex(producto, "plazavea")
+        self.assertTrue(not registros
+                        or registros[0]["canonical_food_id"] is None)
+
+    def test_producto_en_conserva_no_entra_por_categoria(self):
+        producto = json.loads(CUERPO_VTEX)
+        producto[0]["productName"] = "Garbanzos Casa Verde 340g"
+        producto[0]["categories"] = ["/Abarrotes/Alimentos en Conserva/Menestras en Conserva/"]
+        self.assertEqual(normalizar_vtex(producto, "plazavea"), [])
+
     def test_alerta_de_cuarentena_es_una_por_corrida(self):
         _, particion = dia_actual()
         llave1 = f"bronze/vtex-plazavea/{particion}/1.json"

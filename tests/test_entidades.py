@@ -28,6 +28,24 @@ class PruebasEntidades(unittest.TestCase):
                        ""):
             self.assertIsNone(resolver_entidad(titulo), titulo)
 
+    def test_derivados_y_preparados_no_resuelven_como_insumo(self):
+        for titulo in (
+            "Vinagre de Arroz B?rcidda 500ml",
+            "Caramelos Sin Az?car Werther's Original 70g",
+            "Ensalada de Col con Ali?o 400g",
+            "Hummus Cebolla Caramelizada Vocad Oh! 150g",
+            "Harina de Arroz Coste?o 1 g",
+            "Aceite de Girasol Spray Cuisine & Co 120g",
+            "Aceite de palta NUA 30 ml",
+            "Filete de Bonito en Aceite Vegetal Santorini 170g",
+            "Chocolate Sin Az?car ORQUIDEA Bitter 80% Caja 90g",
+            "Sopa Instant?nea con Fideos Shin Ramyun 68g",
+            "Garbanzos Horneados Salados Gozana 90g",
+            "Pasta de Palta Smash Vocad Oh! 150g",
+            "Leche Entera UHT GLORIA Caja 946ml",
+        ):
+            self.assertIsNone(resolver_entidad(titulo), titulo)
+
     def test_termino_especifico_gana_al_generico(self):
         self.assertEqual(resolver_entidad("Papa Huayro"),
                          "Papa huayro")

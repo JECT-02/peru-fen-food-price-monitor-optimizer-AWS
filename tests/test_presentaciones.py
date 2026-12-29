@@ -69,6 +69,15 @@ class PruebasPresentaciones(unittest.TestCase):
         resultado = clasificar("Lechuga La Caserita", "")
         self.assertEqual(resultado["tipo"], "indefinido")
 
+    def test_unidad_de_venta_kg_prevalece_sobre_titulo(self):
+        resultado = clasificar("Pan Franc?s x und.", "", "kg")
+        self.assertEqual(resultado["tipo"], "a_granel")
+        self.assertEqual(resultado["peso"], 1.0)
+        self.assertEqual(resultado["unidad_peso"], "kg")
+        resultado = clasificar("Queso Fresco Gloria Bolsa 250g", "", "kg")
+        self.assertEqual(resultado["peso"], 1.0)
+        self.assertEqual(resultado["unidad_peso"], "kg")
+
     def test_paquete_por_unidades_multiplica_peso(self):
         for texto in ("Aceite vegetal 1 L x 6 un",
                       "Aceite vegetal 1 L x 6 unidades"):
