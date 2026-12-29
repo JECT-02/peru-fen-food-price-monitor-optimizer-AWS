@@ -189,9 +189,29 @@ class PruebasChatIntake(unittest.TestCase):
         self.assertIn("3 opciones", INSTRUCCIONES)
         self.assertIn("<contexto_plan>", INSTRUCCIONES)
         self.assertIn("<contexto_borrador>", INSTRUCCIONES)
+        self.assertIn("REGLA DE AMBITO IMPERATIVA", INSTRUCCIONES)
+        self.assertIn("Puedo ayudarte solo con tu plan de alimentacion.",
+                      INSTRUCCIONES)
         self.assertNotIn("presupuesto", INSTRUCCIONES)
         self.assertNotIn("embarazo", INSTRUCCIONES)
         self.assertNotIn("condiciones medicas", INSTRUCCIONES)
+
+    def test_mensaje_fuera_de_tema_llega_al_modelo(self):
+        respuesta_modelo = {"choices": [{"message": {"content": json.dumps(
+            {"mensaje": "Puedo ayudarte solo con tu plan de alimentacion.",
+             "trigger": None})}}]}
+        with mock.patch.dict("os.environ", {"DYNAMODB_TABLE": "t"}), \
+             mock.patch("src.chat_intake.boto3.client",
+                        return_value=ClienteFalso(respuesta_modelo)) as cliente, \
+             mock.patch("src.chat_intake.boto3.resource",
+                        return_value=DynamoFalso()):
+            resultado = handler(
+                evento_con("Como hago un avion de papel"), None)
+        cuerpo = json.loads(resultado["body"])
+        self.assertEqual(resultado["statusCode"], 200)
+        self.assertEqual(cuerpo["respuesta"],
+                         "Puedo ayudarte solo con tu plan de alimentacion.")
+        cliente.assert_called()
 
     def test_contexto_borrador_se_envia_delimitado(self):
         cuerpo = {
