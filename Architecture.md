@@ -21,11 +21,11 @@ Core principle: the LLM understands and writes; a deterministic validator decide
 
 | Layer | Service | Decision |
 |---|---|---|
-| Trigger | EventBridge Scheduler | 05:00 and 21:00 Lima time (UTC cron: 10:00 and 02:00) |
-| Orchestration | Step Functions | Map state per source, retries, native Athena integration, data alerts published to SNS. Execution failures are routed by an EventBridge rule to SNS |
-| Ingestion | Lambda (Python, `httpx`), outside VPC | One connector per source, ZIP package |
+| Trigger | EventBridge Scheduler | 05:00 and 21:00 Lima time (UTC cron: 10:00 and 02:00). Schedules currently run the active VTEX pipeline only |
+| Orchestration | Step Functions | Map state per active source, retries, native Athena integration, data alerts published to SNS. Execution failures end in `FAILED` and are routed by an EventBridge rule to SNS |
+| Ingestion | Lambda (Python, `httpx`), outside VPC | One connector per source, ZIP package. VTEX connectors are active; the SISAP connector is deployed but paused because AWS egress is blocked by the source |
 | Bronze | S3 | Immutable raw data: `bronze/{source}/year=/month=/day=/hour=/` |
-| Silver | S3 + Iceberg, Glue Data Catalog, Athena | Lambda (Polars or DuckDB) normalizes, resolves entities, and validates. Valid records are written as Parquet to `staging/`. Athena SQL upserts them into the Iceberg table |
+| Silver | S3 + Iceberg, Glue Data Catalog, Athena | Lambda (Polars) normalizes, resolves entities, and validates. Valid records are written as Parquet to deterministic `staging/` keys partitioned by the Bronze key. Athena SQL deduplicates with `ROW_NUMBER()` and upserts into the Iceberg table |
 | Gold | S3 + Iceberg, Glue Data Catalog, Athena | Built with Athena SQL from Silver. Metrics and history |
 | Data validation | Rules in the Silver Lambda (Polars) | Declarative rules in code. Failed records go to `quarantine/` |
 | Serving | DynamoDB on-demand | Current prices, daily price history, indicators, nutritional catalog, plan cache, daily quota counter, and hashed anonymous device counters (no personal data) |
@@ -42,14 +42,14 @@ Packaging: all Lambdas are packaged as ZIP. Verify the deployment package size i
 ## 3. Data Pipeline
 
 ### 3.1 Sources
-- MIDAGRI (SISAP), wholesale: official baseline. In F0, verify whether it is an API, Excel, or PDF.
-- VTEX retail (Plaza Vea, Metro, Wong): public endpoint `/api/catalog_system/pub/products/search`. Verify store by store that it runs on VTEX. Vivanda is excluded because `vivanda.myvtex.com` declares `Disallow: /` (`docs/fuentes_legal.md`); Tottus and any non-VTEX source are out until a technical and legal route is validated.
+- MIDAGRI (SISAP), wholesale: official baseline. Ingestion is paused in `prod` since 2026-12-29 because MIDAGRI does not respond from AWS or GitHub datacenter egress (connection timeout; the same endpoint responds from Lima). The connector, SSM parameters, tables and historical rows remain dormant; SISAP is not invoked by the active pipeline and is hidden from `/precios` freshness while paused. Reactivation requires an approved proxy or alternate official route with an ADR entry.
+- VTEX retail (Plaza Vea, Metro, Wong): public endpoint `/api/catalog_system/pub/products/search`. Active ingestion sources. Verify store by store that it runs on VTEX. Vivanda is excluded because `vivanda.myvtex.com` declares `Disallow: /` (`docs/fuentes_legal.md`); Tottus and any non-VTEX source are out until a technical and legal route is validated.
 - Traffic control: restricted basket categories, batches of 50, realistic headers, 2 to 5 s jitter, exponential backoff, review of terms of use and robots.txt.
 - Plan B (criterion defined in F0): if the success rate from Lambda is below 90% sustained over 7 days, one of these is activated:
   1. Fargate with a paid proxy (requires a container image in ECR).
   2. Reduce scope to MIDAGRI and open sources.
 
-  The decision and its cost are documented.
+  The decision and its cost are documented. Plan B is not activated yet.
 
 ### 3.2 Bronze
 Exact response of each extraction, untransformed. Metadata is also stored: source, timestamp, HTTP status code, hash.
@@ -58,9 +58,9 @@ Exact response of each extraction, untransformed. Metadata is also stored: sourc
 Rules are designed through exploratory data analysis on Bronze (Athena or notebooks connected to S3) and then automated in Lambda.
 
 Flow:
-1. The Lambda reads Bronze, normalizes, resolves entities, and validates.
+1. The Lambda reads the current UTC Bronze day, normalizes, resolves entities, and validates. Reprocessing the same Bronze is idempotent: staging and quarantine use the Bronze key partition (`year=/month=/day=/hour=`) and the content hash in the filename, so repeated runs overwrite the same key instead of adding duplicate Parquet files. The Silver Lambda timeout is 600 seconds.
 2. Valid records are written as Parquet to `staging/`, exposed as an Athena external table.
-3. Step Functions runs an Athena SQL `MERGE` into the Silver Iceberg table.
+3. Step Functions runs an Athena SQL `MERGE` into the Silver Iceberg table. The source is deduplicated by the MERGE key (`canonical_food_id`, `tienda`, `fecha_ingesta`, `sku`, `presentacion`) with `ROW_NUMBER()`, preferring available rows and higher normalized prices, before the upsert.
 
 Steps:
 1. Presentation normalization (documented in F0):
@@ -69,7 +69,7 @@ Steps:
    - Regular and promotional price in separate columns. The optimizer uses the effective current price.
    - Out-of-stock products are flagged `available = false` and excluded.
    - A change in presentation triggers an alert.
-2. Entity resolution: EAN or SKU, then alias dictionary, then fuzzy matching, then a manual review queue for low-confidence cases. Result: `canonical_food_id`. The Lambda ships the alias dictionary and token-level fuzzy matching, rejects prepared derivatives and conserva categories, enforces the expected sale unit (kg or L) per canonical food and uses the VTEX measurement unit when it is kg or L; records without a resolution go to `quarantine/` as the review queue. The EAN/SKU step stays pending until a canonical EAN registry exists.
+2. Entity resolution: EAN or SKU, then alias dictionary, then fuzzy matching, then a manual review queue for low-confidence cases. Result: `canonical_food_id`. The Lambda ships the alias dictionary and token-level fuzzy matching, uses the VTEX `itemId` as SKU when `referenceCode` is absent, rejects prepared derivatives and conserva categories, enforces the expected sale unit (kg or L) per canonical food and the VTEX category gate per canonical (for chicken, `Pollo Entero` for `Pollo entero` and `Cortes y Filetes de Pollo` for `Pechuga de pollo`), and sends records without a resolution to `quarantine/` as the review queue. The EAN/SKU step stays pending until a canonical EAN registry exists.
 3. Validation rules in Polars: nulls, negative prices, and robust per-product outliers on a rolling window (IQR fences or a modified z-score with MAD; thresholds live in configuration, not as a fixed percentage). Failed records go to `quarantine/` and trigger an SNS alert without stopping the flow. This rule replaces the former fixed 300% jump threshold.
 
 ### 3.4 Gold
@@ -77,7 +77,7 @@ Built with Athena SQL (`INSERT` or `MERGE`) from validated Silver data:
 - Daily minimum, maximum, and median price per canonical food.
 - 7 and 30-day change, rolling variance, weekly index.
 - Daily metrics include prices normalized per kilogram or per liter; the optimizer uses the effective price per canonical food.
-- Wholesale-retail gap adjusted by explicit presentation and margin factors from configuration (`BRECHA_FACTOR_PRESENTACION`, `BRECHA_FACTOR_MARGEN`), aligned by the UTC ingestion date of both Silver tables and computed only between prices per kilogram (liter prices are excluded from the gap).
+- Wholesale-retail gap adjusted by explicit presentation and margin factors from configuration (`BRECHA_FACTOR_PRESENTACION`, `BRECHA_FACTOR_MARGEN`), aligned by the UTC ingestion date of both Silver tables and computed only between prices per kilogram (liter prices are excluded from the gap). While SISAP is paused, `silver_mayorista` receives no new rows and the gap is null for dates without wholesale data; historical rows remain intact.
 - Sharp valid price jumps (`|cambio_7d| >= UMBRAL_ALERTA_SALTO`, default 0.30) are flagged as `alerta_salto` in `/precios` and the dashboard; statistical outliers remain in quarantine per the Silver rule.
 - Forecasting is outside the MVP (see F5).
 
@@ -90,7 +90,7 @@ A final step in the state machine loads the latest Gold results into DynamoDB.
 - `PRICE#{food_id}`: current min and max price, date, source, change.
 - `HIST#{food_id}`: daily price history from Gold (min/max/median and source per date, TTL 365 days), written by the loader with a 365-day backfill from Gold on each run; serves the evolution chart and its Dia/Mes/Anio views.
 - `NUTRI#{food_id}`: composition per 100 g, waste factor, cooking yield, food group, portion limits.
-- `META#freshness#{fuente}`: date of the last successful ingestion per source (written by the Silver Lambda from the Bronze UTC partition, TTL 48 h).
+- `META#freshness#{fuente}`: date of the last successful ingestion per active source (written by the Silver Lambda from the Bronze UTC partition, TTL 48 h). `/precios` exposes freshness only for configured active VTEX stores; the dormant SISAP source is excluded while paused.
 - `META#version`: ISO UTC timestamp of the last Silver run with valid rows; server-side price version for the plan cache.
 - `META#presentacion#{sku}`: last observed presentation per SKU to alert presentation changes (no TTL).
 - `CACHE#{hash}`: cached plan (see section 6).
@@ -102,6 +102,7 @@ A final step in the state machine loads the latest Gold results into DynamoDB.
 ## 4. Reference Data
 
 - Food composition: Peruvian Food Composition Tables (CENAN/INS). Verify version and license in F0. The institutional repository authorizes citation as the standard use; formal confirmation of redistribution terms with the INS remains an open F0 item (`docs/fuentes_legal.md`).
+- Versioned catalogue: 73 foods. Chicken has exactly two canonical foods: `Pollo entero` (CENAN F26 `Pollo, carne pulpa`, 21.4 g protein/100 g edible; TAFERA 6-108 waste 0.34) and `Pechuga de pollo` (CENAN F20 `Gallina, pechuga de (sin piel)`, 19.2 g protein/100 g edible; TAFERA 6-96 waste 0.00). `Pollo eviscerado` was retired. Pollada, prepared, breaded, frozen, pet, offal, parts and other derivatives are excluded from both by title rules and VTEX category gates; fuzzy matching is bypassed for chicken tokens.
 - Requirements are computed per person from anthropometric data; formulas and constants live in versioned configuration:
   - Adults (18+): Mifflin-St Jeor basal energy (weight, height, age, sex) times a PAL activity factor (sedentary, light, moderate, high).
   - Minors: FAO/WHO/UNU age-band equations (the Schofield coefficients implemented in code; the 2004 update keeps them as reference), with the FAO/WHO/UNU 2004 PAL values from Tables 4.5 and 4.6 by age and sex (`pal_menores` in `data/seguridad_config.json`; sedentary and light map to the light FAO category, moderate to moderate and high to intense; under 6 uses the published moderate value) and the 1.01 growth factor recommended in section 4.4 (`factor_crecimiento_menores`). Both parameters are proposed configuration pending nutritionist validation.
@@ -238,7 +239,8 @@ Delivery: Next.js static export hosted on Amplify under the default `amplifyapp.
 - Trigger validator: schema and enum violations, implausible ranges, out-of-scope declines (pregnancy, medical condition), clamping of goal values, missing data.
 - Objectives: minimum cost with a protein floor, maximum nutrient with a budget, minimum carbohydrate with a floor, infeasible goal reported without narrative.
 - Normalization: labeled set of presentations (mesh bag, bag, bulk).
-- Data: validation rules (including the robust outlier rule) execute on every Silver run, and failed records are confirmed in `quarantine/`.
+- Data: validation rules (including the robust outlier rule) execute on every Silver run, failed records are confirmed in `quarantine/`, reprocessing the same Bronze day is idempotent, and the Silver `MERGE` deduplicates source rows before upsert.
+- Pipeline: a failed state ends the execution in `FAILED` so the EventBridge rule reaches SNS; the active pipeline excludes SISAP; chicken classification tests cover `Pollo entero`, `Pechuga de pollo`, category gates and rejection of pollada, offal, parts, prepared and pet products.
 - Menu validator: induced hallucination cases.
 - Cache: verify that two different persons in the same bucket receive a plan that meets both requirements, with the objective type in the key.
 - API: verify the chat turn limit, throttling, and the global daily cap.
@@ -341,3 +343,7 @@ F5: Later
 | Mandatory name and surname gate | The planner requires non-empty name and surname before rendering chat or objectives; values remain in frontend memory and the transient prompt only, never persisted or logged. The backend enforces the same requirement through `NOMBRES_OBLIGATORIOS` |
 | Initial pipeline execution after deploy | The manual deploy workflow starts the pipeline once immediately after `terraform apply` so data is current without waiting for the 05:00 or 21:00 schedules; scheduled runs remain unchanged |
 | Price audit of VTEX products | VTEX items with measurementUnit kg are priced per kg regardless of the weight in the title (for example Pan Franc?s x und. or Arveja Pack x 250g), while unit items use the title presentation; liquids are restricted to L and oils never mix kg spray with bottle prices. The entity resolver rejects prepared derivatives, snacks, conservas categories and overly broad fallbacks (pan, papa, leche, queso), enforces per-canonical exclusions and expected unit, and uses token-level fuzzy matching. Col and Kiwicha stay without a valid price because the sampled stores only returned prepared products or presentations without a verifiable weight |
+| Silver idempotency and merge deduplication | Repeated pipeline runs reprocessed the whole UTC Bronze day and appended staging files under the processing hour, so the second run failed `MERGE_TARGET_ROW_MULTIPLE_MATCHES`; real VTEX items also lack `referenceCode`, collapsing product identity. Staging and quarantine now use the Bronze key partition with content-hash filenames, Silver uses VTEX `itemId` as SKU fallback, and the MERGE source deduplicates by merge key with `ROW_NUMBER()` before upsert. Silver timeout raised to 600 s; validated with idempotency and deduplication tests |
+| Pipeline failures must fail the execution | `FalloPipeline` used to publish to SNS and end as a successful execution, masking failures from EventBridge and operators. It is now a `Fail` state; EventBridge routes execution failures to SNS and the execution history shows `FAILED` |
+| SISAP paused in prod | MIDAGRI SISAP stopped responding from AWS Lambda and GitHub datacenter runners (`Connection timed out`), while the same endpoint responds from Lima. SISAP is removed from the active Step Functions Map, schedules, and `/precios` freshness; the connector and historical data remain dormant, and SNS alerts from SISAP stop. Reactivation requires an approved alternate route or proxy with an ADR entry; VTEX retail remains active and the wholesale-retail gap is null on dates without wholesale rows |
+| Two chicken canonicals | The single `Pollo eviscerado` canonical mixed whole chicken with packaged pollada and breaded/prepared products. It is replaced by `Pollo entero` (CENAN F26, TAFERA 6-108 waste 0.34) and `Pechuga de pollo` (CENAN F20, TAFERA 6-96 waste 0.00), with separate category gates (`Pollo Entero` and `Cortes y Filetes de Pollo`) and strict exclusions for pollada, parts, offal, prepared, frozen, breaded, pet and other derivatives. The catalogue grows from 72 to 73 foods; old rows were purged from Silver, Gold, DynamoDB and recipes were migrated |
