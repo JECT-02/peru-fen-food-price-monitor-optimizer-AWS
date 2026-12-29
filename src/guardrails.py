@@ -214,26 +214,8 @@ def _ultimo_asistente_pide_datos(mensajes: list) -> bool:
 PATRON_OPCION = re.compile(r"^\s*(?:[-*\u2022]|\d+[.)])\s+\S")
 PATRON_OPCION_EN_LINEA = re.compile(
     r"(?:^|(?<=\s))(?:[-*\u2022]|\d+[.)])\s+\S")
-PATRONES_FUERA_DE_ALCANCE = (
-    r"\b(embarazad[ao]|embarazo|gestante|gestacion|pre[nñ]ada|lactancia|"
-    r"lactando|amamantando|amamantar)\b",
-    r"\b(diabetes|diabetic[ao]|hipertension|hipertens[ao]|celiaqu[ia]|"
-    r"celiaco|anemia|asma|epilepsia|vih|hepatitis|tuberculosis|lupus|artritis|"
-    r"osteoporosis|hipoglucemia|enfermedad renal|insuficiencia renal|"
-    r"cancer|quimioterapia|hipotiroidismo|hipertiroidismo|anorexia|bulimia|"
-    r"cirugia bariatrica|infarto|embolia)\b",
-    r"\b(tengo|padezco|sufro\s+de|me\s+duele|ataque\s+de|diagnosticad[oa]\s+"
-    r"(?:con|de))\s+(?:una\s+)?gota\b(?!\s+de\b)",
-    r"\b(enfermedad|trastorno)\s+(cardiaca|renal|hepatica|tiroidea|"
-    r"metabolica|respiratoria|cronica)\b",
-    r"\b(tengo|padezco|sufro de)\s+(una\s+)?condicion\s+medica\b",
-)
-
-
 def detectar_fuera_de_alcance(texto: str) -> list:
-    bajo = _sin_tildes(normalizar_entrada(texto))
-    return [patron for patron in PATRONES_FUERA_DE_ALCANCE
-            if re.search(patron, bajo)]
+    return []
 
 
 def _segmentos_respuesta(texto: str) -> list:
@@ -306,9 +288,6 @@ def validar_entrada_chat(mensaje, estado) -> dict:
     if detectar_inyeccion(mensaje_normalizado):
         return {"ok": False, "motivo": "inyeccion",
                 "mensaje": mensaje_normalizado}
-    if detectar_fuera_de_alcance(mensaje_normalizado):
-        return {"ok": False, "motivo": "fuera_de_alcance",
-                "mensaje": mensaje_normalizado}
 
     if estado is not None and not isinstance(estado, dict):
         return {"ok": False, "motivo": "estado_invalido",
@@ -329,10 +308,6 @@ def validar_entrada_chat(mensaje, estado) -> dict:
                     "mensaje": mensaje_normalizado}
         if detectar_inyeccion(item.get("content", "")):
             return {"ok": False, "motivo": "inyeccion_en_estado",
-                    "mensaje": mensaje_normalizado}
-        if (item.get("role") == "user"
-                and detectar_fuera_de_alcance(item.get("content", ""))):
-            return {"ok": False, "motivo": "fuera_de_alcance",
                     "mensaje": mensaje_normalizado}
 
     historial = " ".join(
@@ -372,7 +347,9 @@ TEMAS_NOTA = (
     "cocida", "fresco", "fresca", "frescos", "frescas", "natural",
     "naturales", "variado", "variada", "balanceado", "balanceada",
     "economico", "economica", "barato", "barata", "sencillo", "sencilla",
-    "rapido", "rapida", "facil", "faciles", "tradicional", "peruano",
+    "simple", "simples", "posible", "rapido", "rapida", "rapidos",
+    "rapidas", "rapidisimo", "rapidisima", "rapidito", "rapidita",
+    "facil", "faciles", "tradicional", "peruano",
     "peruana", "proteina", "proteinas", "carbohidrato", "carbohidratos",
     "grasa", "grasas", "fibra", "vitamina", "vitaminas", "caliente",
     "frio", "fria", "rico", "rica", "ricos", "ricas", "sabroso", "sabrosa",
@@ -443,8 +420,6 @@ def validar_nota_redaccion(texto) -> str:
     if not nota:
         return ""
     if detectar_inyeccion(nota):
-        return ""
-    if detectar_fuera_de_alcance(nota):
         return ""
     if not _nota_en_ambito(nota):
         return ""

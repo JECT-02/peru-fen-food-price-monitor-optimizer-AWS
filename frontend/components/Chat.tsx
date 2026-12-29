@@ -13,9 +13,6 @@ export type PersonaTrigger = {
   peso_kg: number;
   estatura_cm: number;
   actividad: "sedentario" | "ligero" | "moderado" | "alto";
-  embarazo?: boolean;
-  lactancia?: boolean;
-  condiciones_medicas?: string[];
 };
 
 export type MetaTrigger = {
@@ -27,9 +24,8 @@ export type MetaTrigger = {
 
 export type Trigger = {
   persona: PersonaTrigger;
-  objetivo: { tipo: string };
+  objetivo: { tipo: string; tipos?: string[] };
   metas?: MetaTrigger[];
-  presupuesto_semanal?: number | null;
   alergias?: string[];
   exclusiones?: string[];
   dias?: number;
@@ -49,7 +45,7 @@ export type Revision = {
   metas?: Record<string, MetaNormalizada>;
   persona?: PersonaTrigger;
   objetivo?: string;
-  presupuesto?: number | null;
+  objetivos?: string[];
   alergias?: string[];
   exclusiones?: string[];
   dias?: number;
@@ -138,8 +134,8 @@ export default function Chat({
       <div className="seccion-encabezado">
         <h2>Conversacion</h2>
         <p className="texto-s texto-suave">
-          Cuenta tus datos, objetivo y presupuesto. El asistente prepara la
-          confirmacion y el optimizador calcula la canasta.
+          Cuenta tus datos y objetivos. El asistente prepara la confirmacion y
+          el optimizador calcula la canasta.
         </p>
       </div>
 
@@ -186,7 +182,7 @@ export default function Chat({
         {mensajes.length === 0 && (
           <p className="chat-vacio">
             Escribe, por ejemplo: tengo 30 anos, mido 170 cm, peso 70 kg,
-            trabajo sedentario, quiero ahorrar y mi presupuesto es 150 soles.
+            trabajo sedentario y quiero ahorrar con mas proteina.
           </p>
         )}
         {mensajes.map((mensaje, indice) => (

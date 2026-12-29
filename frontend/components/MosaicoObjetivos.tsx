@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 
-import type { MetaTrigger, PersonaTrigger, Trigger } from "./Chat";
+import type { PersonaTrigger, Trigger } from "./Chat";
 
 export const PERFIL_INICIAL: PersonaTrigger = {
   edad: 30,
@@ -12,14 +12,11 @@ export const PERFIL_INICIAL: PersonaTrigger = {
   actividad: "moderado",
 };
 
-export const PRESUPUESTO_INICIAL = 150;
-
 type ObjetivoMosaico = {
   tipo: string;
   titulo: string;
   descripcion: string;
   efecto: string;
-  metas?: MetaTrigger[];
 };
 
 const OBJETIVOS_MOSAICO: ObjetivoMosaico[] = [
@@ -27,27 +24,25 @@ const OBJETIVOS_MOSAICO: ObjetivoMosaico[] = [
     tipo: "min_costo",
     titulo: "Ahorrar",
     descripcion: "Minimiza el costo semanal de la canasta.",
-    efecto: "Bajara el costo manteniendo toda la nutricion.",
+    efecto: "Baja el costo manteniendo toda la nutricion.",
   },
   {
     tipo: "max_proteina",
     titulo: "Mas proteina",
-    descripcion: "Maximiza la proteina dentro de tu presupuesto.",
-    efecto: "Meta sugerida de 2.0 g/kg de peso, limitada al maximo seguro.",
-    metas: [
-      {
-        nutriente: "proteina",
-        operador: ">=",
-        valor: 2.0,
-        base: "g_por_kg_peso",
-      },
-    ],
+    descripcion: "Eleva la proteina con meta sugerida de 2.0 g/kg.",
+    efecto: "Meta limitada al maximo seguro de 2.2 g/kg.",
   },
   {
     tipo: "max_hierro",
     titulo: "Mas hierro",
-    descripcion: "Maximiza el hierro dentro de tu presupuesto.",
-    efecto: "Meta derivada de tu requerimiento diario y su techo seguro.",
+    descripcion: "Asegura el hierro diario dentro del techo seguro.",
+    efecto: "Meta derivada de tu requerimiento diario.",
+  },
+  {
+    tipo: "min_calorias",
+    titulo: "Menos calorias",
+    descripcion: "Aplica un deficit seguro de 10 % (maximo 15 %).",
+    efecto: "Solo para adultos, con piso de seguridad.",
   },
   {
     tipo: "min_carbohidrato",
@@ -63,52 +58,34 @@ const OBJETIVOS_MOSAICO: ObjetivoMosaico[] = [
   },
 ];
 
-export function triggerDeMosaico(tipo: string): Trigger {
-  const objetivo = OBJETIVOS_MOSAICO.find((item) => item.tipo === tipo);
+type ObjetivoFormulario = {
+  valor: string;
+  etiqueta: string;
+};
+
+const OBJETIVOS_FORMULARIO: ObjetivoFormulario[] = [
+  { valor: "min_costo", etiqueta: "Ahorrar (minimo costo)" },
+  { valor: "max_proteina", etiqueta: "Mas proteina" },
+  { valor: "max_hierro", etiqueta: "Mas hierro" },
+  { valor: "max_calcio", etiqueta: "Mas calcio" },
+  { valor: "max_vitamina_a", etiqueta: "Mas vitamina A" },
+  { valor: "max_vitamina_c", etiqueta: "Mas vitamina C" },
+  { valor: "min_calorias", etiqueta: "Menos calorias" },
+  { valor: "min_carbohidrato", etiqueta: "Menos carbohidratos" },
+  { valor: "min_grasa", etiqueta: "Menos grasa" },
+];
+
+export function triggerDeMosaico(tipo: string | string[]): Trigger {
+  const objetivos = (Array.isArray(tipo) ? tipo : [tipo]).filter(Boolean);
+  const seleccion = objetivos.length > 0 ? objetivos : ["min_costo"];
   return {
-    persona: {
-      ...PERFIL_INICIAL,
-      embarazo: false,
-      lactancia: false,
-      condiciones_medicas: [],
-    },
-    objetivo: { tipo },
-    ...(objetivo?.metas ? { metas: objetivo.metas } : {}),
-    presupuesto_semanal: PRESUPUESTO_INICIAL,
+    persona: { ...PERFIL_INICIAL },
+    objetivo: { tipo: seleccion[0], tipos: seleccion },
     alergias: [],
     exclusiones: [],
     dias: 7,
   };
 }
-
-type ObjetivoFormulario = {
-  valor: string;
-  etiqueta: string;
-  nutriente: string | null;
-  operador: ">=" | "<=" | null;
-};
-
-const OBJETIVOS_FORMULARIO: ObjetivoFormulario[] = [
-  { valor: "min_costo", etiqueta: "Ahorrar (minimo costo)", nutriente: null, operador: null },
-  { valor: "max_proteina", etiqueta: "Mas proteina", nutriente: "proteina", operador: ">=" },
-  { valor: "max_hierro", etiqueta: "Mas hierro", nutriente: "hierro", operador: ">=" },
-  { valor: "max_calcio", etiqueta: "Mas calcio", nutriente: "calcio", operador: ">=" },
-  { valor: "max_vitamina_a", etiqueta: "Mas vitamina A", nutriente: "vitamina_a", operador: ">=" },
-  { valor: "max_vitamina_c", etiqueta: "Mas vitamina C", nutriente: "vitamina_c", operador: ">=" },
-  { valor: "min_carbohidrato", etiqueta: "Menos carbohidratos", nutriente: "carbohidrato", operador: "<=" },
-  { valor: "min_grasa", etiqueta: "Menos grasa", nutriente: "grasa", operador: "<=" },
-];
-
-const NUTRIENTES_META: { valor: string; etiqueta: string }[] = [
-  { valor: "kcal", etiqueta: "Energia (kcal)" },
-  { valor: "proteina", etiqueta: "Proteina (g)" },
-  { valor: "grasa", etiqueta: "Grasa (g)" },
-  { valor: "carbohidrato", etiqueta: "Carbohidrato (g)" },
-  { valor: "hierro", etiqueta: "Hierro (mg)" },
-  { valor: "calcio", etiqueta: "Calcio (mg)" },
-  { valor: "vitamina_a", etiqueta: "Vitamina A (mcg)" },
-  { valor: "vitamina_c", etiqueta: "Vitamina C (mg)" },
-];
 
 type Campos = {
   edad: string;
@@ -116,18 +93,9 @@ type Campos = {
   peso_kg: string;
   estatura_cm: string;
   actividad: PersonaTrigger["actividad"];
-  objetivo: string;
-  metaNutriente: string;
-  metaOperador: ">=" | "<=";
-  metaValor: string;
-  metaBase: MetaTrigger["base"];
-  presupuesto: string;
+  objetivos: string[];
   alergias: string;
   exclusiones: string;
-  embarazo: boolean;
-  lactancia: boolean;
-  condicionesMedicas: string;
-  metasExtra: MetaTrigger[];
 };
 
 const CAMPOS_INICIALES: Campos = {
@@ -136,18 +104,9 @@ const CAMPOS_INICIALES: Campos = {
   peso_kg: String(PERFIL_INICIAL.peso_kg),
   estatura_cm: String(PERFIL_INICIAL.estatura_cm),
   actividad: PERFIL_INICIAL.actividad,
-  objetivo: "min_costo",
-  metaNutriente: "proteina",
-  metaOperador: ">=",
-  metaValor: "",
-  metaBase: "absoluto",
-  presupuesto: String(PRESUPUESTO_INICIAL),
+  objetivos: ["min_costo"],
   alergias: "",
   exclusiones: "",
-  embarazo: false,
-  lactancia: false,
-  condicionesMedicas: "",
-  metasExtra: [],
 };
 
 function separarLista(texto: string): string[] {
@@ -162,34 +121,19 @@ function separarLista(texto: string): string[] {
 }
 
 function camposDesdeTrigger(trigger: Trigger): Campos {
-  const meta = trigger.metas?.[0];
-  const objetivo =
-    OBJETIVOS_FORMULARIO.find((item) => item.valor === trigger.objetivo.tipo) ??
-    OBJETIVOS_FORMULARIO[0];
-  const nutriente = objetivo.nutriente ?? meta?.nutriente ?? "proteina";
+  const tipos = Array.isArray(trigger.objetivo.tipos)
+    && trigger.objetivo.tipos.length > 0
+    ? trigger.objetivo.tipos
+    : [trigger.objetivo.tipo || "min_costo"];
   return {
     edad: String(trigger.persona.edad),
     sexo: trigger.persona.sexo,
     peso_kg: String(trigger.persona.peso_kg),
     estatura_cm: String(trigger.persona.estatura_cm),
     actividad: trigger.persona.actividad,
-    objetivo: trigger.objetivo.tipo,
-    metaNutriente: nutriente,
-    metaOperador: objetivo.operador ?? meta?.operador ?? ">=",
-    metaValor: meta ? String(meta.valor) : "",
-    metaBase:
-      nutriente === "proteina" ? meta?.base ?? "absoluto" : "absoluto",
-    presupuesto:
-      trigger.presupuesto_semanal === null ||
-      trigger.presupuesto_semanal === undefined
-        ? ""
-        : String(trigger.presupuesto_semanal),
+    objetivos: tipos,
     alergias: (trigger.alergias ?? []).join(", "),
     exclusiones: (trigger.exclusiones ?? []).join(", "),
-    embarazo: Boolean(trigger.persona.embarazo),
-    lactancia: Boolean(trigger.persona.lactancia),
-    condicionesMedicas: (trigger.persona.condiciones_medicas ?? []).join(", "),
-    metasExtra: (trigger.metas ?? []).slice(1),
   };
 }
 
@@ -212,81 +156,16 @@ function validarCampos(campos: Campos): ResultadoValidacion {
   if (!Number.isFinite(estatura) || estatura < 60 || estatura > 230) {
     errores.estatura_cm = "Ingresa una estatura entre 60 y 230 cm.";
   }
-  const presupuestoTexto = campos.presupuesto.trim();
-  const objetivoAdmiteSinPresupuesto =
-    campos.objetivo === "min_costo" ||
-    campos.objetivo === "min_carbohidrato" ||
-    campos.objetivo === "min_grasa";
-  let presupuesto: number | null = null;
-  if (presupuestoTexto.length > 0) {
-    presupuesto = Number(presupuestoTexto);
-    if (!Number.isFinite(presupuesto) || presupuesto <= 0) {
-      errores.presupuesto = "Ingresa un presupuesto semanal mayor a 0.";
-    }
-  } else if (!objetivoAdmiteSinPresupuesto) {
-    errores.presupuesto = "Este objetivo requiere un presupuesto mayor a 0.";
+  const objetivos = Array.from(new Set(campos.objetivos));
+  if (objetivos.length === 0) {
+    errores.objetivo = "Selecciona al menos un objetivo.";
   }
-
-  const info = OBJETIVOS_FORMULARIO.find(
-    (item) => item.valor === campos.objetivo
-  );
-  if (!info) {
-    errores.objetivo = "Selecciona un objetivo de la lista.";
+  if (objetivos.includes("min_calorias") && Number.isFinite(edad) && edad < 18) {
+    errores.objetivo = "El deficit calorico solo aplica a adultos.";
   }
-
-  const metas: MetaTrigger[] = [];
-  if (info) {
-    const valorTexto = campos.metaValor.trim();
-    const tieneValor = valorTexto.length > 0;
-    if (info.nutriente) {
-      if (tieneValor) {
-        const valor = Number(valorTexto);
-        if (!Number.isFinite(valor) || valor <= 0) {
-          errores.metaValor = "La meta debe ser un numero mayor a 0.";
-        } else {
-          const base =
-            info.nutriente === "proteina" ? campos.metaBase : "absoluto";
-          metas.push({
-            nutriente: info.nutriente,
-            operador: info.operador ?? ">=",
-            valor,
-            base,
-          });
-        }
-      }
-    } else if (tieneValor) {
-      const valor = Number(valorTexto);
-      if (!campos.metaNutriente) {
-        errores.metaNutriente = "Selecciona el nutriente de la meta.";
-      }
-      if (!Number.isFinite(valor) || valor <= 0) {
-        errores.metaValor = "La meta debe ser un numero mayor a 0.";
-      }
-      if (!errores.metaNutriente && !errores.metaValor) {
-        metas.push({
-          nutriente: campos.metaNutriente,
-          operador: campos.metaOperador,
-          valor,
-          base:
-            campos.metaNutriente === "proteina" ? campos.metaBase : "absoluto",
-        });
-      }
-    }
-  }
-
   if (Object.keys(errores).length > 0) {
     return { errores, trigger: null };
   }
-
-  if (info && !info.nutriente) {
-    const nutrientePrimario = metas.length > 0 ? metas[0].nutriente : null;
-    for (const extra of campos.metasExtra) {
-      if (extra.nutriente !== nutrientePrimario) {
-        metas.push(extra);
-      }
-    }
-  }
-
   return {
     errores,
     trigger: {
@@ -296,13 +175,8 @@ function validarCampos(campos: Campos): ResultadoValidacion {
         peso_kg: Number(campos.peso_kg),
         estatura_cm: Number(campos.estatura_cm),
         actividad: campos.actividad,
-        embarazo: campos.embarazo,
-        lactancia: campos.lactancia,
-        condiciones_medicas: separarLista(campos.condicionesMedicas),
       },
-      objetivo: { tipo: campos.objetivo },
-      ...(metas.length > 0 ? { metas } : {}),
-      presupuesto_semanal: presupuesto,
+      objetivo: { tipo: objetivos[0], tipos: objetivos },
       alergias: separarLista(campos.alergias),
       exclusiones: separarLista(campos.exclusiones),
       dias: 7,
@@ -325,26 +199,36 @@ export default function MosaicoObjetivos({
 }: Props) {
   const idBase = useId();
   const [abierto, setAbierto] = useState(false);
+  const [seleccionados, setSeleccionados] = useState<string[]>(["min_costo"]);
   const [campos, setCampos] = useState<Campos>(CAMPOS_INICIALES);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [intentoEnvio, setIntentoEnvio] = useState(false);
 
   useEffect(() => {
     if (edicionId > 0 && triggerEdicion) {
-      setCampos(camposDesdeTrigger(triggerEdicion));
+      const desde = camposDesdeTrigger(triggerEdicion);
+      setCampos(desde);
+      setSeleccionados(desde.objetivos);
       setErrores({});
       setIntentoEnvio(false);
       setAbierto(true);
     }
   }, [edicionId, triggerEdicion]);
 
-  const infoObjetivo = OBJETIVOS_FORMULARIO.find(
-    (item) => item.valor === campos.objetivo
-  );
-  const nutrienteFijo = infoObjetivo?.nutriente ?? null;
-  const operadorFijo = infoObjetivo?.operador ?? null;
-  const baseDisponible =
-    (nutrienteFijo ?? campos.metaNutriente) === "proteina";
+  function alternarObjetivo(tipo: string) {
+    setSeleccionados((previos) => {
+      if (previos.includes(tipo)) {
+        return previos.filter((item) => item !== tipo);
+      }
+      return [...previos, tipo];
+    });
+    setCampos((previos) => {
+      const actual = previos.objetivos.includes(tipo)
+        ? previos.objetivos.filter((item) => item !== tipo)
+        : [...previos.objetivos, tipo];
+      return { ...previos, objetivos: actual };
+    });
+  }
 
   function actualizar<K extends keyof Campos>(campo: K, valor: Campos[K]) {
     setCampos((previos) => ({ ...previos, [campo]: valor }));
@@ -357,18 +241,25 @@ export default function MosaicoObjetivos({
     }
   }
 
-  function cambiarObjetivo(valor: string) {
-    const info = OBJETIVOS_FORMULARIO.find((item) => item.valor === valor);
+  function alternarObjetivoFormulario(tipo: string) {
     setCampos((previos) => ({
       ...previos,
-      objetivo: valor,
-      metaNutriente: info?.nutriente ?? "proteina",
-      metaOperador: info?.operador ?? ">=",
-      metaValor: "",
-      metaBase: "absoluto",
-      metasExtra: info?.nutriente ? [] : previos.metasExtra,
+      objetivos: previos.objetivos.includes(tipo)
+        ? previos.objetivos.filter((item) => item !== tipo)
+        : [...previos.objetivos, tipo],
     }));
-    setErrores({});
+    setSeleccionados((previos) => (
+      previos.includes(tipo)
+        ? previos.filter((item) => item !== tipo)
+        : [...previos, tipo]
+    ));
+    if (errores.objetivo) {
+      setErrores((previos) => {
+        const copia = { ...previos };
+        delete copia.objetivo;
+        return copia;
+      });
+    }
   }
 
   function enviarAvanzado(evento: React.FormEvent<HTMLFormElement>) {
@@ -400,32 +291,58 @@ export default function MosaicoObjetivos({
     );
   }
 
+  const objetivosSeleccionados = OBJETIVOS_MOSAICO.filter((objetivo) =>
+    seleccionados.includes(objetivo.tipo)
+  );
+
   return (
     <section className="tarjeta" aria-label="Elegir objetivo del plan">
       <div className="seccion-encabezado">
         <p className="sobrelinea">Paso 1</p>
         <h2>Elige como optimizar tu canasta</h2>
         <p className="texto-s texto-suave">
-          Cada tarjeta usa un perfil inicial editable (30 anos, 70 kg, 170 cm,
-          actividad moderada, presupuesto S/ 150). Revisa los datos derivados
-          antes de optimizar.
+          Puedes combinar varios objetivos. El optimizador siempre minimiza el
+          costo y aplica tus metas nutricionales. El perfil inicial es editable:
+          30 anos, 70 kg, 170 cm y actividad moderada.
         </p>
       </div>
 
       <div className="mosaico">
-        {OBJETIVOS_MOSAICO.map((objetivo) => (
-          <button
-            key={objetivo.tipo}
-            type="button"
-            className="tarjeta-objetivo"
-            onClick={() => onRevisar(triggerDeMosaico(objetivo.tipo))}
-            disabled={deshabilitado}
-          >
-            <span className="tarjeta-titulo">{objetivo.titulo}</span>
-            <span className="tarjeta-descripcion">{objetivo.descripcion}</span>
-            <span className="tarjeta-efecto">{objetivo.efecto}</span>
-          </button>
-        ))}
+        {OBJETIVOS_MOSAICO.map((objetivo) => {
+          const activo = seleccionados.includes(objetivo.tipo);
+          return (
+            <button
+              key={objetivo.tipo}
+              type="button"
+              className="tarjeta-objetivo"
+              aria-pressed={activo}
+              onClick={() => alternarObjetivo(objetivo.tipo)}
+              disabled={deshabilitado}
+            >
+              <span className="tarjeta-titulo">{objetivo.titulo}</span>
+              <span className="tarjeta-descripcion">{objetivo.descripcion}</span>
+              <span className="tarjeta-efecto">{objetivo.efecto}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="acciones">
+        <button
+          type="button"
+          className="boton boton-primario"
+          onClick={() => onRevisar(triggerDeMosaico(seleccionados))}
+          disabled={deshabilitado || objetivosSeleccionados.length === 0}
+        >
+          Revisar {objetivosSeleccionados.length === 1
+            ? "1 objetivo"
+            : `${objetivosSeleccionados.length} objetivos`}
+        </button>
+        <p className="texto-s texto-suave">
+          {objetivosSeleccionados.length > 0
+            ? objetivosSeleccionados.map((item) => item.titulo).join(" + ")
+            : "Selecciona al menos un objetivo."}
+        </p>
       </div>
 
       <details
@@ -433,7 +350,7 @@ export default function MosaicoObjetivos({
         open={abierto}
         onToggle={(evento) => setAbierto(evento.currentTarget.open)}
       >
-        <summary>Opcion avanzada: formulario con los 8 objetivos</summary>
+        <summary>Opcion avanzada: datos personales y objetivos</summary>
         <form
           className="formulario-rejilla"
           onSubmit={enviarAvanzado}
@@ -538,233 +455,25 @@ export default function MosaicoObjetivos({
             </select>
           </div>
 
-          <div className="campo">
-            <label htmlFor={`${idBase}-objetivo`}>Objetivo</label>
-            <select
-              id={`${idBase}-objetivo`}
-              name="objetivo"
-              value={campos.objetivo}
-              onChange={(evento) => cambiarObjetivo(evento.target.value)}
-              aria-invalid={errores.objetivo ? true : undefined}
-              aria-describedby={describirError("objetivo")}
-              disabled={deshabilitado}
-            >
+          <fieldset className="campo campo-ancho">
+            <legend>Objetivos (puedes elegir varios)</legend>
+            <div className="chips">
               {OBJETIVOS_FORMULARIO.map((objetivo) => (
-                <option key={objetivo.valor} value={objetivo.valor}>
+                <label key={objetivo.valor} className="chip">
+                  <input
+                    type="checkbox"
+                    name="objetivos"
+                    value={objetivo.valor}
+                    checked={campos.objetivos.includes(objetivo.valor)}
+                    onChange={() => alternarObjetivoFormulario(objetivo.valor)}
+                    disabled={deshabilitado}
+                  />{" "}
                   {objetivo.etiqueta}
-                </option>
+                </label>
               ))}
-            </select>
+            </div>
             {mostrarError("objetivo")}
-          </div>
-
-          <div className="campo campo-ancho">
-            <h3>Meta del objetivo (opcional)</h3>
-            <p className="campo-ayuda">
-              {nutrienteFijo
-                ? `Meta sobre ${nutrienteFijo} con operador ${operadorFijo}. Deja el valor vacio para que el servidor derive la meta del requerimiento.`
-                : "Agrega una meta con nutriente, operador y valor. Si dejas el valor vacio, el objetivo usa solo los requerimientos por defecto."}
-            </p>
-          </div>
-
-          {!nutrienteFijo && (
-            <div className="campo">
-              <label htmlFor={`${idBase}-meta-nutriente`}>
-                Nutriente de la meta
-              </label>
-              <select
-                id={`${idBase}-meta-nutriente`}
-                name="meta_nutriente"
-                value={campos.metaNutriente}
-                onChange={(evento) => {
-                  const nutriente = evento.target.value;
-                  setCampos((previos) => ({
-                    ...previos,
-                    metaNutriente: nutriente,
-                    metaBase:
-                      nutriente === "proteina" ? previos.metaBase : "absoluto",
-                  }));
-                }}
-                aria-invalid={errores.metaNutriente ? true : undefined}
-                aria-describedby={describirError("metaNutriente")}
-                disabled={deshabilitado}
-              >
-                {NUTRIENTES_META.map((nutriente) => (
-                  <option key={nutriente.valor} value={nutriente.valor}>
-                    {nutriente.etiqueta}
-                  </option>
-                ))}
-              </select>
-              {mostrarError("metaNutriente")}
-            </div>
-          )}
-
-          {!nutrienteFijo && (
-            <div className="campo">
-              <label htmlFor={`${idBase}-meta-operador`}>
-                Operador de la meta
-              </label>
-              <select
-                id={`${idBase}-meta-operador`}
-                name="meta_operador"
-                value={campos.metaOperador}
-                onChange={(evento) =>
-                  actualizar(
-                    "metaOperador",
-                    evento.target.value as ">=" | "<="
-                  )
-                }
-                disabled={deshabilitado}
-              >
-                <option value=">=">Mayor o igual (&gt;=)</option>
-                <option value="<=">Menor o igual (&lt;=)</option>
-              </select>
-            </div>
-          )}
-
-          <div className="campo">
-            <label htmlFor={`${idBase}-meta-valor`}>Valor de la meta</label>
-            <input
-              id={`${idBase}-meta-valor`}
-              name="meta_valor"
-              type="number"
-              inputMode="decimal"
-              min={0}
-              step={0.1}
-              value={campos.metaValor}
-              onChange={(evento) =>
-                actualizar("metaValor", evento.target.value)
-              }
-              aria-invalid={errores.metaValor ? true : undefined}
-              aria-describedby={describirError("metaValor")}
-              disabled={deshabilitado}
-            />
-            {mostrarError("metaValor")}
-          </div>
-
-          {baseDisponible && (
-            <div className="campo">
-              <label htmlFor={`${idBase}-meta-base`}>Base de la meta</label>
-              <select
-                id={`${idBase}-meta-base`}
-                name="meta_base"
-                value={campos.metaBase}
-                onChange={(evento) =>
-                  actualizar(
-                    "metaBase",
-                    evento.target.value as MetaTrigger["base"]
-                  )
-                }
-                disabled={deshabilitado}
-              >
-                <option value="absoluto">Absoluto (g/dia)</option>
-                <option value="g_por_kg_peso">Por kg de peso (g/kg)</option>
-              </select>
-            </div>
-          )}
-
-          <div className="campo">
-            <label htmlFor={`${idBase}-presupuesto`}>
-              Presupuesto semanal (S/)
-            </label>
-            <input
-              id={`${idBase}-presupuesto`}
-              name="presupuesto"
-              type="number"
-              inputMode="decimal"
-              min={1}
-              step={0.5}
-              value={campos.presupuesto}
-              onChange={(evento) =>
-                actualizar("presupuesto", evento.target.value)
-              }
-              aria-invalid={errores.presupuesto ? true : undefined}
-              aria-describedby={describirError("presupuesto")}
-              disabled={deshabilitado}
-            />
-            {mostrarError("presupuesto")}
-          </div>
-
-          <div className="campo">
-            <label htmlFor={`${idBase}-embarazo`}>
-              <input
-                id={`${idBase}-embarazo`}
-                name="embarazo"
-                type="checkbox"
-                checked={campos.embarazo}
-                onChange={(evento) =>
-                  actualizar("embarazo", evento.target.checked)
-                }
-                disabled={deshabilitado}
-              />{" "}
-              Embarazo
-            </label>
-          </div>
-
-          <div className="campo">
-            <label htmlFor={`${idBase}-lactancia`}>
-              <input
-                id={`${idBase}-lactancia`}
-                name="lactancia"
-                type="checkbox"
-                checked={campos.lactancia}
-                onChange={(evento) =>
-                  actualizar("lactancia", evento.target.checked)
-                }
-                disabled={deshabilitado}
-              />{" "}
-              Lactancia
-            </label>
-          </div>
-
-          <div className="campo campo-ancho">
-            <label htmlFor={`${idBase}-condiciones`}>
-              Condiciones medicas (separadas por coma)
-            </label>
-            <input
-              id={`${idBase}-condiciones`}
-              name="condiciones_medicas"
-              type="text"
-              value={campos.condicionesMedicas}
-              onChange={(evento) =>
-                actualizar("condicionesMedicas", evento.target.value)
-              }
-              placeholder="Ej. diabetes, hipertension"
-              autoComplete="off"
-              disabled={deshabilitado}
-            />
-          </div>
-
-          {campos.metasExtra.length > 0 && (
-            <div className="campo campo-ancho">
-              <h3>Metas adicionales del trigger</h3>
-              <ul className="chips">
-                {campos.metasExtra.map((meta, indice) => (
-                  <li
-                    className="chip"
-                    key={`extra-${meta.nutriente}-${indice}`}
-                  >
-                    {meta.nutriente} {meta.operador} {meta.valor}{" "}
-                    {meta.base === "g_por_kg_peso" ? "g/kg" : "absoluto"}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCampos((previos) => ({
-                          ...previos,
-                          metasExtra: previos.metasExtra.filter(
-                            (_, posicion) => posicion !== indice
-                          ),
-                        }))
-                      }
-                      disabled={deshabilitado}
-                    >
-                      Quitar
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          </fieldset>
 
           <div className="campo campo-ancho">
             <label htmlFor={`${idBase}-alergias`}>
@@ -823,6 +532,7 @@ export default function MosaicoObjetivos({
               className="boton boton-secundario"
               onClick={() => {
                 setCampos(CAMPOS_INICIALES);
+                setSeleccionados(["min_costo"]);
                 setErrores({});
                 setIntentoEnvio(false);
               }}

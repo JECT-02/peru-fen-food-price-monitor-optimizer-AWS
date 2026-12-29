@@ -40,10 +40,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {children}
         <footer className="pie">
           <div className="contenedor">
-            <p>
-              Herramienta de orientacion, no consejo medico. No apta para
-              embarazo, lactancia ni condiciones medicas.
-            </p>
+            <p>Herramienta de orientacion, no consejo medico.</p>
             <p>
               Tu nombre, apellido y conversacion no se guardan en el servidor.
               Solo se guarda un identificador anonimo en el navegador para

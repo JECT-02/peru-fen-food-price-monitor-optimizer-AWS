@@ -17,14 +17,6 @@ def bucket(valor: float, factor: float) -> float:
     return round(round(valor / paso) * paso, 2)
 
 
-def bucket_presupuesto(valor: float, factor: float = FACTOR_BUCKET) -> float:
-    if not valor:
-        return 0.0
-    escala = 10 ** math.floor(math.log10(abs(valor)))
-    paso = max(1.0, escala * factor)
-    return round(math.floor(max(0.0, valor) / paso) * paso, 2)
-
-
 def bucket_meta(valor: float, operador: str,
                 factor: float = FACTOR_BUCKET) -> float:
     if not valor:
@@ -237,7 +229,7 @@ def token_exclusiones(exclusiones: tuple) -> list:
 
 
 def clave_plan(requerimientos: dict, objetivo: str, metas: dict,
-               presupuesto, alergias: tuple, version_precios: str,
+               alergias: tuple, version_precios: str,
                dias: int = 7, ranuras=None, margen_abarrote: float = 0.0,
                perfil: str = "balanceado", pisos_minimos=None,
                techos=None, version_ingesta: str = "",
@@ -255,8 +247,6 @@ def clave_plan(requerimientos: dict, objetivo: str, metas: dict,
                 n, m, requerimientos_bucket, pisos_minimos, techos))
             for n, m in metas.items()
         },
-        "presupuesto": (bucket_presupuesto(float(presupuesto))
-                        if presupuesto is not None else None),
         "alergias": token_alergias(alergias),
         "exclusiones": token_exclusiones(exclusiones),
         "dias": dias,

@@ -1,12 +1,11 @@
 import unittest
 
-from src.validador_trigger import MENSAJE_FUERA_DE_ALCANCE, validar
+from src.validador_trigger import validar
 
 BASE = {
     "persona": {"edad": 30, "sexo": "varon", "peso_kg": 70.0,
                 "estatura_cm": 170.0, "actividad": "moderado"},
     "objetivo": {"tipo": "min_costo"},
-    "presupuesto_semanal": 200.0,
 }
 
 
@@ -50,16 +49,15 @@ class PruebasValidadorTrigger(unittest.TestCase):
         self.assertAlmostEqual(resultado["metas"]["proteina"]["valor_dia"],
                                56.0, places=1)
 
-    def test_embarazo_declina(self):
-        persona = {**BASE["persona"], "embarazo": True}
-        resultado = validar(base_con(persona=persona))
-        self.assertEqual(resultado["estado"], "declinado")
-        self.assertEqual(resultado["motivo"], MENSAJE_FUERA_DE_ALCANCE)
-
-    def test_condicion_medica_declina(self):
-        persona = {**BASE["persona"], "condiciones_medicas": ["renal"]}
-        resultado = validar(base_con(persona=persona))
-        self.assertEqual(resultado["estado"], "declinado")
+    def test_campos_eliminados_y_presupuesto_se_ignoran(self):
+        persona = {**BASE["persona"], "embarazo": True,
+                   "lactancia": True, "condiciones_medicas": ["renal"]}
+        resultado = validar(base_con(persona=persona,
+                                     presupuesto_semanal="no-aplica"))
+        self.assertEqual(resultado["estado"], "valido")
+        self.assertNotIn("embarazo", resultado["persona"])
+        self.assertNotIn("condiciones_medicas", resultado["persona"])
+        self.assertNotIn("presupuesto", resultado)
 
     def test_sexo_invalido_rechaza(self):
         persona = {**BASE["persona"], "sexo": "otro"}
@@ -76,16 +74,38 @@ class PruebasValidadorTrigger(unittest.TestCase):
         resultado = validar(datos)
         self.assertEqual(resultado["estado"], "invalido")
 
-    def test_max_sin_presupuesto_rechaza(self):
-        datos = base_con(objetivo={"tipo": "max_proteina"},
-                         presupuesto_semanal=None)
+    def test_max_proteina_sin_presupuesto_es_valido(self):
+        datos = base_con(objetivo={"tipo": "max_proteina"})
         resultado = validar(datos)
-        self.assertEqual(resultado["estado"], "invalido")
+        self.assertEqual(resultado["estado"], "valido")
+        self.assertAlmostEqual(resultado["metas"]["proteina"]["valor_dia"],
+                               140.0, places=1)
+
+    def test_objetivos_multiples_combinan_metas(self):
+        datos = base_con(
+            objetivo={"tipo": "min_costo",
+                      "tipos": ["min_costo", "max_proteina",
+                                "min_calorias"]})
+        resultado = validar(datos)
+        self.assertEqual(resultado["estado"], "valido")
+        self.assertEqual(resultado["objetivos"],
+                         ["min_costo", "max_proteina", "min_calorias"])
+        self.assertAlmostEqual(resultado["metas"]["proteina"]["valor_dia"],
+                               140.0, places=1)
+        self.assertAlmostEqual(
+            resultado["metas"]["kcal"]["valor_dia"],
+            resultado["requerimientos"]["kcal"] * 0.9, places=1)
+
+    def test_deficit_calorias_no_aplica_a_menores(self):
+        datos = base_con(
+            persona={"edad": 15, "sexo": "varon", "peso_kg": 55.0,
+                     "estatura_cm": 165.0, "actividad": "ligero"},
+            objetivo={"tipo": "min_calorias"})
+        self.assertEqual(validar(datos)["estado"], "invalido")
 
     def test_max_hierro_con_meta_limitada_al_techo(self):
         datos = base_con(
             objetivo={"tipo": "max_hierro"},
-            presupuesto_semanal=250.0,
             metas=[{"nutriente": "hierro", "operador": ">=", "valor": 60.0}])
         resultado = validar(datos)
         self.assertEqual(resultado["estado"], "valido")
@@ -105,7 +125,6 @@ class PruebasValidadorTrigger(unittest.TestCase):
     def test_operador_inconsistente_con_objetivo_rechaza(self):
         datos = base_con(
             objetivo={"tipo": "max_proteina"},
-            presupuesto_semanal=250.0,
             metas=[{"nutriente": "proteina", "operador": "<=",
                     "valor": 150.0}])
         resultado = validar(datos)
@@ -120,7 +139,6 @@ class PruebasValidadorTrigger(unittest.TestCase):
     def test_metas_ajenas_al_objetivo_rechazan(self):
         datos = base_con(
             objetivo={"tipo": "max_proteina"},
-            presupuesto_semanal=250.0,
             metas=[{"nutriente": "calcio", "operador": ">=", "valor": 1000.0}])
         resultado = validar(datos)
         self.assertEqual(resultado["estado"], "invalido")
@@ -139,11 +157,11 @@ class PruebasValidadorTrigger(unittest.TestCase):
         self.assertEqual(resultado["estado"], "valido")
         self.assertEqual(resultado["objetivo"], "min_costo")
 
-    def test_presupuesto_no_numerico_rechaza(self):
+    def test_presupuesto_no_numerico_se_ignora(self):
         datos = base_con(objetivo={"tipo": "max_proteina"},
                          presupuesto_semanal="abc")
         resultado = validar(datos)
-        self.assertEqual(resultado["estado"], "invalido")
+        self.assertEqual(resultado["estado"], "valido")
 
     def test_meta_no_dict_rechaza(self):
         datos = base_con(metas=["proteina"])
@@ -171,16 +189,17 @@ class PruebasValidadorTrigger(unittest.TestCase):
                                  "valor": 500.0}])
         resultado = validar(datos)
         self.assertEqual(resultado["estado"], "valido")
-        piso = resultado["requerimientos"]["kcal"] * 0.8
+        piso = resultado["requerimientos"]["kcal"] * 0.85
         self.assertAlmostEqual(resultado["metas"]["kcal"]["valor_dia"],
                                piso, places=1)
 
-    def test_objetivos_sin_meta_derivan_del_requerimiento(self):
+    def test_objetivos_sin_meta_derivan_meta_segura(self):
         casos = {
             "max_proteina": ("proteina", ">="),
             "max_hierro": ("hierro", ">="),
             "min_carbohidrato": ("carbohidrato", "<="),
             "min_grasa": ("grasa", "<="),
+            "min_calorias": ("kcal", "<="),
         }
         for objetivo, (nutriente, operador) in casos.items():
             with self.subTest(objetivo=objetivo):
@@ -188,9 +207,13 @@ class PruebasValidadorTrigger(unittest.TestCase):
                 self.assertEqual(resultado["estado"], "valido")
                 meta = resultado["metas"][nutriente]
                 self.assertEqual(meta["operador"], operador)
-                self.assertAlmostEqual(
-                    meta["valor_dia"],
-                    resultado["requerimientos"][nutriente], places=1)
+                if objetivo == "max_proteina":
+                    esperado = 140.0
+                elif objetivo == "min_calorias":
+                    esperado = resultado["requerimientos"]["kcal"] * 0.9
+                else:
+                    esperado = resultado["requerimientos"][nutriente]
+                self.assertAlmostEqual(meta["valor_dia"], esperado, places=1)
 
     def test_max_proteina_sugerida_2g_por_kg_se_deriva(self):
         resultado = validar(base_con(
@@ -201,12 +224,6 @@ class PruebasValidadorTrigger(unittest.TestCase):
         self.assertAlmostEqual(
             resultado["metas"]["proteina"]["valor_dia"], 140.0, places=1)
 
-    def test_presupuesto_no_numerico_rechaza_con_motivo(self):
-        resultado = validar(base_con(
-            objetivo={"tipo": "max_proteina"}, presupuesto_semanal="abc"))
-        self.assertEqual(resultado["estado"], "invalido")
-        self.assertIn("presupuesto no numerico", resultado["motivo"])
-
     def test_persona_rechaza_booleanos_y_edad_decimal(self):
         booleano = base_con(persona={
             "edad": True, "sexo": "varon", "peso_kg": 70.0,
@@ -216,11 +233,11 @@ class PruebasValidadorTrigger(unittest.TestCase):
             "edad": 1.9, "sexo": "varon", "peso_kg": 70.0,
             "estatura_cm": 170.0, "actividad": "moderado"})
         self.assertEqual(validar(decimal)["estado"], "invalido")
-        embarazo_texto = base_con(persona={
+        campo_viejo = base_con(persona={
             "edad": 30, "sexo": "varon", "peso_kg": 70.0,
             "estatura_cm": 170.0, "actividad": "moderado",
             "embarazo": "si"})
-        self.assertEqual(validar(embarazo_texto)["estado"], "invalido")
+        self.assertEqual(validar(campo_viejo)["estado"], "valido")
 
     def test_dias_decimal_rechaza(self):
         resultado = validar(base_con(dias=3.9))
@@ -238,20 +255,17 @@ class PruebasValidadorTrigger(unittest.TestCase):
         self.assertEqual(validar(meta_inf)["estado"], "invalido")
         presupuesto_inf = base_con(
             objetivo={"tipo": "max_proteina"}, presupuesto_semanal=inf)
-        self.assertEqual(validar(presupuesto_inf)["estado"], "invalido")
+        self.assertEqual(validar(presupuesto_inf)["estado"], "valido")
         presupuesto_nan = base_con(
             objetivo={"tipo": "max_proteina"}, presupuesto_semanal=nan)
-        self.assertEqual(validar(presupuesto_nan)["estado"], "invalido")
+        self.assertEqual(validar(presupuesto_nan)["estado"], "valido")
         objetivo_lista = base_con(objetivo={"tipo": ["min_costo"]})
         self.assertEqual(validar(objetivo_lista)["estado"], "invalido")
 
-    def test_booleanos_en_metas_presupuesto_y_dias_rechazan(self):
+    def test_booleanos_en_metas_y_dias_rechazan(self):
         meta_bool = base_con(metas=[{
             "nutriente": "proteina", "operador": ">=", "valor": True}])
         self.assertEqual(validar(meta_bool)["estado"], "invalido")
-        presupuesto_bool = base_con(
-            objetivo={"tipo": "max_proteina"}, presupuesto_semanal=True)
-        self.assertEqual(validar(presupuesto_bool)["estado"], "invalido")
         dias_bool = base_con(dias=True)
         self.assertEqual(validar(dias_bool)["estado"], "invalido")
 
@@ -309,10 +323,11 @@ class PruebasValidadorTrigger(unittest.TestCase):
                                techo, places=1)
         self.assertTrue(resultado["clamps"])
 
-    def test_lactancia_declina(self):
-        persona = {**BASE["persona"], "lactancia": True}
+    def test_lactancia_y_condicion_ignoradas(self):
+        persona = {**BASE["persona"], "lactancia": True,
+                   "condiciones_medicas": ["renal"]}
         resultado = validar(base_con(persona=persona))
-        self.assertEqual(resultado["estado"], "declinado")
+        self.assertEqual(resultado["estado"], "valido")
 
 
 if __name__ == "__main__":

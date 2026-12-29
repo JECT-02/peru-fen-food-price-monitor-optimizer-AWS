@@ -160,17 +160,24 @@ class PruebasContratosInfra(unittest.TestCase):
         asl = leer("infra/stepfunctions.asl.json")
         self.assertIn('"Payload.$": "$"', asl)
 
-    def test_frontend_conserva_metas_y_campos_de_alcance(self):
+    def test_frontend_sin_presupuesto_ni_campos_medicos_y_con_objetivos_multiples(self):
         mosaico = leer("frontend/components/MosaicoObjetivos.tsx")
-        for testo in ("metasExtra", "embarazo", "lactancia",
-                      "condicionesMedicas", "condiciones_medicas"):
-            self.assertIn(testo, mosaico)
-        inicio = mosaico.index("export function triggerDeMosaico")
-        fin = mosaico.index("type ObjetivoFormulario")
-        bloque = mosaico[inicio:fin]
-        for campo in ("embarazo: false", "lactancia: false",
-                      "condiciones_medicas: []"):
-            self.assertIn(campo, bloque)
+        for eliminado in ("embarazo", "lactancia", "condicionesMedicas",
+                          "condiciones_medicas", "PRESUPUESTO_INICIAL",
+                          "presupuesto_semanal"):
+            self.assertNotIn(eliminado, mosaico)
+        for esperado in ("tipos:", "min_calorias", "alternarObjetivo",
+                         "checkbox"):
+            self.assertIn(esperado, mosaico)
+        confirmacion = leer("frontend/components/Confirmacion.tsx")
+        self.assertNotIn("Presupuesto semanal", confirmacion)
+        self.assertIn("objetivos", confirmacion)
+        pagina = leer("frontend/app/planificador/page.tsx")
+        self.assertIn("contexto_borrador", pagina)
+        chat = leer("frontend/components/Chat.tsx")
+        self.assertNotIn("embarazo", chat)
+        self.assertNotIn("condiciones_medicas", chat)
+        self.assertNotIn("presupuesto_semanal", chat)
 
     def test_frontend_muestra_antiguedad_y_alerta_salto(self):
         canasta = leer("frontend/components/CanastaVista.tsx")

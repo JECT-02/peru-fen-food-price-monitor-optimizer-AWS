@@ -46,7 +46,6 @@ class PruebasProducto(unittest.TestCase):
     def test_clave_plan_determinista_y_orden_alergias(self):
         base = dict(requerimientos={"kcal": 50022.0, "proteina": 929.95},
                     objetivo="min_costo", metas={},
-                    presupuesto=200.0,
                     alergias=("pollo", "huevo"), version_precios="2026-12-21",
                     dias=7)
         primera = clave_plan(**base)
@@ -55,7 +54,7 @@ class PruebasProducto(unittest.TestCase):
 
     def test_clave_plan_cambia_con_objetivo_y_metas(self):
         base = dict(requerimientos={"kcal": 14000.0}, objetivo="min_costo",
-                    metas={}, presupuesto=200.0, alergias=(),
+                    metas={}, alergias=(),
                     version_precios="2026-12-21", dias=7)
         con_meta = clave_plan(**{**base, "metas": {"proteina": (">=", 1078.0)}})
         con_objetivo = clave_plan(**{**base, "objetivo": "max_proteina"})

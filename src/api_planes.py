@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import boto3
+from botocore.config import Config
 from boto3.dynamodb.conditions import Key
 from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
 
@@ -17,7 +18,6 @@ from src.cache_planes import (
     banda_segura,
     bucket,
     bucket_meta_segura,
-    bucket_presupuesto,
     bucket_requerimiento,
     paso_requerimiento,
     clave_plan,
@@ -58,11 +58,12 @@ from src.solver import (
     ranuras_del_catalogo,
     resolver_alternativas,
 )
-from src.validador_menu import validar_menu
+from src.validador_menu import normalizar_nombre, validar_menu
 from src.validador_trigger import validar
 
-INTENTOS_BEDROCK = 2
-MAX_TOKENS_MENU = 6000
+INTENTOS_BEDROCK = 1
+MAX_TOKENS_MENU = 5000
+LIMITE_SEGUNDOS_MENU = 18
 DIAS_HISTORIA_DEFAULT = 7
 DIAS_HISTORIA_MAX = 365
 TAMANO_LOTE_DYNAMO = 100
@@ -71,15 +72,16 @@ ESPERA_REINTENTO_BASE = 0.05
 INSTRUCCIONES_MENU = (
     "Solo puedes usar los ingredientes y gramos de la canasta. "
     "Devuelve solo JSON valido, sin texto adicional. El JSON debe tener "
-    "exactamente la clave 'dias' con una lista de exactamente {dias} objetos. "
-    "Cada dia solo puede tener la clave 'comidas', una lista no vacia. "
-    "Cada comida solo puede tener las claves 'nombre', 'ingredientes' y 'pasos'. "
-    "'ingredientes' es un objeto con nombres exactos de alimentos de la canasta "
-    "y gramos numericos positivos. 'pasos' es una lista de pasos breves. "
-    "Usa exactamente la asignacion diaria de alimentos y gramos que se entrega "
-    "en 'asignacion_objetivo': para cada dia, reparte esos gramos entre desayuno, "
-    "almuerzo y cena sin cambiarlos ni omitirlos. La suma total de gramos de cada "
-    "alimento en todos los dias debe igualar la canasta (tolerancia 2%). "
+    "exactamente la clave 'dias' con una lista de exactamente 1 objeto (un "
+    "dia plantilla). Ese dia solo puede tener la clave 'comidas', una lista no "
+    "vacia. Cada comida solo puede tener las claves 'nombre', 'ingredientes' y "
+    "'pasos'. 'ingredientes' es un objeto con nombres exactos de alimentos de "
+    "la canasta y gramos numericos positivos. 'pasos' es una lista de pasos "
+    "breves. Usa exactamente los alimentos y gramos diarios de "
+    "'asignacion_objetivo' en ese unico dia, repartidos entre desayuno, "
+    "almuerzo y cena; el sistema repetira la plantilla para completar los "
+    "{dias} dias del plan. No omitas, dupliques ni cambies alimentos ni gramos, "
+    "y copia los nombres exactos de los alimentos. "
     "Puedes usar nombres de recetas sugeridas; no inventes alimentos fuera de la "
     "canasta, salvo sal, ajo, especias o agua en pocas cantidades. No incluyas "
     "claves adicionales como totales, costos ni nutrientes. Se conciso en los "
@@ -89,18 +91,17 @@ INSTRUCCIONES_MENU = (
 )
 
 
-def _asignacion_diaria(canasta: dict, dias: int) -> list:
+def _asignacion_diaria(canasta: dict, dias_plantilla: int = 1) -> list:
+    dias_canasta = max(1, int(canasta.get("dias") or 7))
+    diario = {
+        alimento.get("nombre"): round(
+            float(alimento.get("gramos") or 0.0) / dias_canasta, 1)
+        for alimento in canasta.get("alimentos", [])
+        if isinstance(alimento, dict)
+    }
     return [
-        {
-            "dia": numero,
-            "alimentos": {
-                alimento.get("nombre"): round(
-                    float(alimento.get("gramos") or 0.0) / dias, 1)
-                for alimento in canasta.get("alimentos", [])
-                if isinstance(alimento, dict)
-            },
-        }
-        for numero in range(1, dias + 1)
+        {"dia": numero, "alimentos": dict(diario)}
+        for numero in range(1, max(1, dias_plantilla) + 1)
     ]
 
 
@@ -353,16 +354,18 @@ def metas_semanales(metas_dia: dict, dias: int) -> dict:
             for n, m in metas_dia.items()}
 
 
-def presupuesto_del_horizonte(presupuesto, dias: int) -> float | None:
-    if presupuesto is None:
-        return None
-    return round(float(presupuesto) * escala_temporal(dias), 2)
-
-
-def llamar_bedrock(config: dict, mensajes: list, devolver_uso: bool = False):
+def llamar_bedrock(config: dict, mensajes: list, devolver_uso: bool = False,
+                   tiempo_restante: float | None = None):
     if not config.get("BEDROCK_MODEL_ID"):
         return (None, {"input_tokens": 0, "output_tokens": 0}) if devolver_uso else None
-    cliente = boto3.client("bedrock-runtime")
+    lectura = LIMITE_SEGUNDOS_MENU
+    if tiempo_restante is not None:
+        lectura = max(1.0, min(LIMITE_SEGUNDOS_MENU, tiempo_restante))
+    cliente = boto3.client(
+        "bedrock-runtime",
+        config=Config(connect_timeout=5, read_timeout=lectura,
+                      retries={"max_attempts": 0}),
+    )
     parametros = {
         "modelId": config["BEDROCK_MODEL_ID"],
         "body": json.dumps({"messages": mensajes,
@@ -418,22 +421,61 @@ def _mensajes_menu(canasta: dict, recetas: list,
         {"role": "system", "content": INSTRUCCIONES_MENU.format(dias=dias)},
         {"role": "user", "content": json.dumps({
             "canasta": _canasta_menu(canasta),
-            "asignacion_objetivo": _asignacion_diaria(canasta, dias),
+            "asignacion_objetivo": _asignacion_diaria(canasta, 1),
+            "dias_plan": dias,
             "recetas": recetas[:10], "preferencia": preferencias})},
     ]
 
 
+def _normalizar_menu(menu: dict, canasta: dict) -> dict:
+    disponibles = {}
+    compactos = {}
+    for alimento in canasta.get("alimentos", []):
+        nombre = alimento.get("nombre")
+        if not isinstance(nombre, str):
+            continue
+        normalizado = normalizar_nombre(nombre)
+        disponibles[normalizado] = nombre
+        compactos[re.sub(r"[^a-z0-9]", "", normalizado)] = nombre
+    for dia in menu.get("dias", []) if isinstance(menu, dict) else []:
+        if not isinstance(dia, dict):
+            continue
+        for comida in dia.get("comidas", []) if isinstance(
+                dia.get("comidas"), list) else []:
+            if not isinstance(comida, dict) or not isinstance(
+                    comida.get("ingredientes"), dict):
+                continue
+            normalizados = {}
+            for ingrediente, gramos in comida["ingredientes"].items():
+                normalizado = normalizar_nombre(ingrediente)
+                nombre = disponibles.get(normalizado)
+                if nombre is None:
+                    compacto = re.sub(r"[^a-z0-9]", "", normalizado)
+                    nombre = compactos.get(compacto, ingrediente)
+                normalizados[nombre] = normalizados.get(nombre, 0) + gramos
+            comida["ingredientes"] = normalizados
+    return menu
+
+
 def redactar_menu(config: dict, canasta: dict, recetas: list,
                   nota_redaccion: str = "",
-                  on_uso=None) -> dict | None:
-    for _ in range(INTENTOS_BEDROCK):
+                  on_uso=None, limite_segundos: float = LIMITE_SEGUNDOS_MENU
+                  ) -> dict | None:
+    inicio = time.monotonic()
+    for intento in range(1, INTENTOS_BEDROCK + 1):
+        restante = limite_segundos - (time.monotonic() - inicio)
+        if restante <= 2.0:
+            break
         mensajes = _mensajes_menu(canasta, recetas, nota_redaccion)
+        inicio_intento = time.monotonic()
         try:
             if on_uso is None:
-                texto = llamar_bedrock(config, mensajes)
+                texto = llamar_bedrock(
+                    config, mensajes, tiempo_restante=restante)
             else:
                 resultado = llamar_bedrock(
-                    config, mensajes, devolver_uso=True)
+                    config, mensajes, devolver_uso=True,
+                    tiempo_restante=restante)
                 if isinstance(resultado, tuple):
                     texto, uso = resultado
                 else:
@@ -444,13 +486,52 @@ def redactar_menu(config: dict, canasta: dict, recetas: list,
                               "rol": "narrativa",
                               "tipo": type(error).__name__}))
             break
+        duracion = round(time.monotonic() - inicio_intento, 2)
         if texto is None:
+            print(json.dumps({"evento": "narrativa_sin_texto",
+                              "intento": intento,
+                              "duracion_s": duracion}))
             break
         menu = extraer_json(texto)
         if menu is None:
+            print(json.dumps({"evento": "narrativa_json_invalido",
+                              "intento": intento,
+                              "duracion_s": duracion}))
             continue
-        if validar_menu(menu, canasta, recetas[:10])["valido"]:
-            return menu
+        menu = _normalizar_menu(menu, canasta)
+        dias_plan = max(1, int(canasta.get("dias") or 7))
+        plantilla = menu.get("dias") if isinstance(menu, dict) else None
+        candidatos = []
+        if isinstance(plantilla, list) and plantilla:
+            if len(plantilla) == dias_plan:
+                candidatos.append(menu)
+            repetido = dict(menu)
+            repetido["dias"] = [
+                json.loads(json.dumps(plantilla[0]))
+                for _ in range(dias_plan)
+            ]
+            if not candidatos or repetido != menu:
+                candidatos.append(repetido)
+        else:
+            candidatos.append(menu)
+        validacion = None
+        for candidato in candidatos:
+            validacion = validar_menu(candidato, canasta, recetas[:10])
+            if validacion["valido"]:
+                print(json.dumps({"evento": "narrativa_intento",
+                                  "intento": intento,
+                                  "duracion_s": duracion,
+                                  "valido": True,
+                                  "problemas": []}))
+                return candidato
+        print(json.dumps({"evento": "narrativa_intento",
+                          "intento": intento,
+                          "duracion_s": duracion,
+                          "valido": False,
+                          "problemas": (validacion or {}).get(
+                              "problemas", [])[:5]}))
+        if time.monotonic() - inicio >= limite_segundos:
+            break
     return None
 
 
@@ -662,8 +743,7 @@ def _decimal(valor) -> float | None:
 
 
 def canasta_sin_ranuras(sin_candidatos: list, revision: dict,
-                        presupuesto, margen_abarrote: float,
-                        edad_datos) -> dict:
+                        margen_abarrote: float, edad_datos) -> dict:
     return {
         "estado": "infactible",
         "objetivo": revision["objetivo"],
@@ -678,7 +758,6 @@ def canasta_sin_ranuras(sin_candidatos: list, revision: dict,
         "mensaje": ("Sin candidatos disponibles para las ranuras: "
                     + ", ".join(sin_candidatos)),
         "conflicto": {"metas": revision["metas"],
-                      "presupuesto": presupuesto,
                       "objetivo": revision["objetivo"],
                       "ranuras": sin_candidatos},
     }
@@ -770,7 +849,7 @@ def plan(evento, contexto) -> dict:
     dias = revision["dias"]
     requerimientos = requerimientos_semanales(revision["requerimientos"], dias)
     metas = metas_semanales(revision["metas"], dias)
-    presupuesto = presupuesto_del_horizonte(revision["presupuesto"], dias)
+    objetivos = list(revision.get("objetivos", [revision["objetivo"]]))
     try:
         narrar_alternativa = max(
             0, int(cuerpo.get("narrar_alternativa", 0) or 0))
@@ -799,8 +878,6 @@ def plan(evento, contexto) -> dict:
                         pasos_bucket[n])
         for n in requerimientos_bucket
     }
-    presupuesto_bucket = (bucket_presupuesto(presupuesto, FACTOR_BUCKET)
-                          if presupuesto is not None else None)
     holgura_proteina = pasos_bucket.get("proteina", 0.0) / (2.0 * dias)
     pisos, techos = derivar_pisos_y_techos(
         requerimientos_dia_bucket, config, dias,
@@ -819,7 +896,7 @@ def plan(evento, contexto) -> dict:
     version_precios = (version_ingesta[:10] if version_ingesta
                        else "sin_ingesta")
     clave = clave_plan(
-        requerimientos, revision["objetivo"], metas_bucket, presupuesto,
+        requerimientos, "+".join(objetivos), metas_bucket,
         tuple(revision["alergias"]), version_precios, dias,
         ranuras=ranuras_catalogo, margen_abarrote=margen_abarrote,
         perfil="balanceado", pisos_minimos=pisos, techos=techos,
@@ -888,15 +965,15 @@ def plan(evento, contexto) -> dict:
     if sin_candidatos:
         revertir()
         canasta = canasta_sin_ranuras(
-            sin_candidatos, revision, presupuesto, margen_abarrote, edad_datos)
+            sin_candidatos, revision, margen_abarrote, edad_datos)
         return {"statusCode": 200, "body": json.dumps(canasta)}
     try:
         alternativas = resolver_alternativas(
             alimentos, requerimientos_bucket, "balanceado",
-            presupuesto=presupuesto_bucket,
+            presupuesto=None,
             alergias=excluidos_por_usuario,
             margen_abarrote=margen_abarrote,
-            objetivo=revision["objetivo"],
+            objetivo=revision.get("objetivo_solver", "min_costo"),
             metas=metas_bucket,
             pisos_minimos=pisos,
             techos=techos,
@@ -909,9 +986,13 @@ def plan(evento, contexto) -> dict:
     except Exception:
         revertir()
         raise
+    for alternativa in alternativas:
+        alternativa["objetivo"] = revision["objetivo"]
+        alternativa["objetivos"] = objetivos
     narrada = min(narrar_alternativa, len(alternativas) - 1)
     canasta = dict(alternativas[narrada])
     canasta["todas"] = alternativas
+    canasta["objetivos"] = objetivos
     canasta["dias"] = dias
     canasta["alternativas"] = [
         a for i, a in enumerate(alternativas) if i != narrada
@@ -935,11 +1016,11 @@ def plan(evento, contexto) -> dict:
             canasta["rango_costo"] = {"min": min(costos), "max": max(costos)}
     if canasta["estado"] == "infactible":
         canasta["mensaje"] = (
-            "La canasta no alcanza con el presupuesto y las metas "
-            "declaradas; ajusta el objetivo en la conversacion.")
+            "La canasta no alcanza con las metas declaradas; ajusta el "
+            "objetivo en la conversacion.")
         canasta["conflicto"] = {"metas": revision["metas"],
-                                "presupuesto": presupuesto,
-                                "objetivo": revision["objetivo"]}
+                                "objetivo": revision["objetivo"],
+                                "objetivos": objetivos}
         revertir()
         return {"statusCode": 200, "body": json.dumps(canasta)}
     estado_canasta = str(canasta["estado"])
@@ -1020,6 +1101,7 @@ def renarrar_alternativa(config: dict, tabla, clave: str, cacheada: dict,
         return {"statusCode": 200, "body": cacheada["canasta"]}
     elegida = dict(todas[narrar_alternativa])
     elegida["dias"] = plan_cacheado.get("dias", 7)
+    elegida["objetivos"] = plan_cacheado.get("objetivos", [])
     recetas = filtrar_por_ingredientes(
         recetario_ambiente(config),
         elegida["alimentos"],

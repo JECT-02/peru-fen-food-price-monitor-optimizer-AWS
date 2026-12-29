@@ -17,8 +17,8 @@ from src.chat_intake import (
 TRIGGER_VALIDO = {
     "persona": {"edad": 30, "sexo": "varon", "peso_kg": 70.0,
                 "estatura_cm": 170.0, "actividad": "moderado"},
-    "objetivo": {"tipo": "min_costo"},
-    "presupuesto_semanal": 200.0,
+    "objetivo": {"tipo": "min_costo",
+                 "tipos": ["min_costo", "max_proteina"]},
 }
 
 
@@ -121,15 +121,18 @@ class PruebasChatIntake(unittest.TestCase):
         self.assertEqual(cuerpo["revision"]["estado"], "valido")
         self.assertEqual(cuerpo["trigger"], TRIGGER_VALIDO)
 
-    def test_turno_con_trigger_declinado_incluye_motivo(self):
-        declinado = {**TRIGGER_VALIDO, "persona": {
-            **TRIGGER_VALIDO["persona"], "embarazo": True}}
+    def test_turno_con_campos_eliminados_es_valido(self):
+        datos = {**TRIGGER_VALIDO, "persona": {
+            **TRIGGER_VALIDO["persona"], "embarazo": True,
+            "condiciones_medicas": ["renal"]},
+            "presupuesto_semanal": 200.0}
         respuesta_modelo = {"choices": [{"message": {"content": json.dumps(
-            {"mensaje": "No apto", "trigger": declinado})}}]}
+            {"mensaje": "Listo", "trigger": datos})}}]}
         respuesta = invocar_chat(respuesta_modelo)
         cuerpo = json.loads(respuesta["body"])
-        self.assertEqual(cuerpo["revision"]["estado"], "declinado")
-        self.assertIn("motivo", cuerpo["revision"])
+        self.assertEqual(cuerpo["revision"]["estado"], "valido")
+        self.assertEqual(cuerpo["revision"]["objetivos"],
+                         ["min_costo", "max_proteina"])
 
     def test_respuesta_sin_json_se_mantiene_como_texto(self):
         respuesta = invocar_chat(
@@ -185,6 +188,31 @@ class PruebasChatIntake(unittest.TestCase):
         self.assertIn("3 oraciones", INSTRUCCIONES)
         self.assertIn("3 opciones", INSTRUCCIONES)
         self.assertIn("<contexto_plan>", INSTRUCCIONES)
+        self.assertIn("<contexto_borrador>", INSTRUCCIONES)
+        self.assertNotIn("presupuesto", INSTRUCCIONES)
+        self.assertNotIn("embarazo", INSTRUCCIONES)
+        self.assertNotIn("condiciones medicas", INSTRUCCIONES)
+
+    def test_contexto_borrador_se_envia_delimitado(self):
+        cuerpo = {
+            "mensaje": "dame un menu simple",
+            "estado": {"mensajes": []},
+            "contexto_borrador": {
+                "persona": {"edad": 30, "peso_kg": 70},
+                "objetivo": {"tipos": ["min_costo", "max_proteina"]},
+            },
+        }
+        espia = ClienteEspia({"choices": [{"message": {"content": json.dumps(
+            {"mensaje": "Usa el plan activo.", "trigger": None})}}]})
+        with mock.patch.dict("os.environ", {"DYNAMODB_TABLE": "t"}), \
+             mock.patch("src.chat_intake.boto3.client", return_value=espia), \
+             mock.patch("src.chat_intake.boto3.resource",
+                        return_value=DynamoFalso()):
+            respuesta = handler({"body": json.dumps(cuerpo)}, None)
+        mensaje_modelo = espia.llamadas[-1]["messages"][-1]["content"]
+        self.assertIn("<contexto_borrador>", mensaje_modelo)
+        self.assertIn("max_proteina", mensaje_modelo)
+        self.assertEqual(respuesta["statusCode"], 200)
 
     def test_contexto_plan_se_envia_delimitado_y_no_queda_en_estado(self):
         contexto = {"alimentos": [{"nombre": "Arroz", "gramos": 500}]}
@@ -313,15 +341,20 @@ class PruebasGuardrailChat(unittest.TestCase):
                 resultado = handler({"body": cuerpo}, None)
                 self.assertEqual(resultado["statusCode"], 400)
 
-    def test_mensaje_fuera_de_alcance_no_llama_al_modelo(self):
-        with mock.patch("src.chat_intake.boto3.client") as cliente, \
-             mock.patch("src.chat_intake.boto3.resource") as recurso:
+    def test_mensaje_de_dieta_con_tema_libre_llega_al_modelo(self):
+        respuesta_modelo = {"choices": [{"message": {"content": json.dumps(
+            {"mensaje": "Puedo ayudarte con tu dieta.", "trigger": None})}}]}
+        with mock.patch.dict("os.environ", {"DYNAMODB_TABLE": "t"}), \
+             mock.patch("src.chat_intake.boto3.client",
+                        return_value=ClienteFalso(respuesta_modelo)) as cliente, \
+             mock.patch("src.chat_intake.boto3.resource",
+                        return_value=DynamoFalso()):
             resultado = handler(
                 evento_con("estoy embarazada y quiero una dieta"), None)
         cuerpo = json.loads(resultado["body"])
-        self.assertIn("No apta", cuerpo["respuesta"])
-        cliente.assert_not_called()
-        recurso.assert_not_called()
+        self.assertEqual(resultado["statusCode"], 200)
+        self.assertEqual(cuerpo["respuesta"], "Puedo ayudarte con tu dieta.")
+        cliente.assert_called()
 
     def test_trigger_invalido_reemplaza_mensaje_por_pedido_de_datos(self):
         invalido = {**TRIGGER_VALIDO, "dias": 99}

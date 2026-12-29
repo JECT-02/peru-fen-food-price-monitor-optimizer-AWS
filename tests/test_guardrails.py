@@ -162,6 +162,10 @@ class PruebasNota(unittest.TestCase):
         self.assertEqual(validar_nota_redaccion(
             "menu sin picante http://malo.example"), "")
 
+    def test_nota_simple_y_rapida_se_conserva(self):
+        nota = "lo mas simple posible, rapidisimo de cocinar"
+        self.assertEqual(validar_nota_redaccion(nota), nota)
+
     def test_nota_acepta_condimentos_y_alimentos_del_catalogo(self):
         for valida in (
                 "sin pimienta", "sin comino", "sin ajo", "sin limon",
@@ -287,13 +291,9 @@ class PruebasFormatoChat(unittest.TestCase):
                 self.assertEqual(resultado["motivo"], "fuera_de_tema")
 
     def test_gota_y_papa_no_dan_falsos_positivos(self):
-        self.assertEqual(detectar_fuera_de_alcance("una gota de aceite"), [])
-        self.assertEqual(
-            detectar_fuera_de_alcance("quiero una dieta con una gota de limon"),
-            [])
-        self.assertTrue(detectar_fuera_de_alcance("tengo gota"))
-        self.assertEqual(
-            detectar_fuera_de_alcance("tengo una gota de aceite"), [])
+        for texto in ("una gota de aceite", "tengo gota",
+                      "estoy embarazada", "tengo diabetes tipo 2"):
+            self.assertEqual(detectar_fuera_de_alcance(texto), [])
         self.assertFalse(tema_de_dieta("Quiero hablar con mi papa"))
         self.assertTrue(tema_de_dieta("Quiero comprar papa para la cena"))
 
@@ -312,11 +312,11 @@ class PruebasFormatoChat(unittest.TestCase):
         seguimiento = validar_entrada_chat("continuar", estado)
         self.assertTrue(seguimiento["ok"])
 
-    def test_condicion_en_historial_se_declina(self):
+    def test_condicion_en_historial_no_se_declina(self):
         estado = {"mensajes": [
             {"role": "user", "content": "tengo anemia y quiero una dieta"}]}
         resultado = validar_entrada_chat("dame mi plan", estado)
-        self.assertEqual(resultado["motivo"], "fuera_de_alcance")
+        self.assertTrue(resultado["ok"])
         asistente = {"mensajes": [{
             "role": "assistant",
             "content": "Herramienta de orientacion, no consejo medico. No apta para embarazo, lactancia ni condiciones medicas."}]}
@@ -324,15 +324,14 @@ class PruebasFormatoChat(unittest.TestCase):
             "Quiero ahorrar en mi canasta", asistente)
         self.assertTrue(siguiente["ok"])
 
-    def test_fuera_de_alcance_determinista(self):
-        self.assertTrue(detectar_fuera_de_alcance("Estoy embarazada"))
-        self.assertTrue(detectar_fuera_de_alcance("Tengo anemia"))
-        self.assertTrue(detectar_fuera_de_alcance("Tengo diabetes tipo 2"))
-        self.assertFalse(detectar_fuera_de_alcance(
-            "Quiero una dieta con menos grasa"))
+    def test_temas_de_salud_no_bloquean_el_chat(self):
+        for texto in ("Estoy embarazada", "Tengo anemia",
+                      "Tengo diabetes tipo 2",
+                      "Quiero una dieta con menos grasa"):
+            self.assertEqual(detectar_fuera_de_alcance(texto), [])
         resultado = validar_entrada_chat(
             "estoy embarazada y quiero una dieta", {"mensajes": []})
-        self.assertEqual(resultado["motivo"], "fuera_de_alcance")
+        self.assertTrue(resultado["ok"])
 
 
 if __name__ == "__main__":

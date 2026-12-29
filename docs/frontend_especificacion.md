@@ -83,23 +83,27 @@ Contrato: `GET /precios` (tabla) y `GET /historia?alimento=&dias=` (grafico).
 
 ## 5. Planificador
 
-Paso 0. Mosaico de objetivos (5 tarjetas): titulo, descripcion de una linea y
+Paso 0. Mosaico de objetivos (6 tarjetas): titulo, descripcion de una linea y
 el efecto ("bajara el costo manteniendo toda la nutricion", "subira la
-proteina a X g/kg..."). Clic = prellenar trigger y abrir la confirmacion. En
-mobile: grid de 2 columnas.
+proteina a X g/kg...", "deficit seguro de 10 % y maximo 15 %"). Permite
+seleccionar varios objetivos a la vez con botones `aria-pressed`; el boton de
+revision se desactiva si no hay ninguno. En mobile: grid de 2 columnas.
 
-Paso 0b. Formulario avanzado (plegable, "opcion avanzada"): los 8 objetivos,
-metas, alergias, exclusiones. Salida: misma tarjeta de confirmacion.
+Paso 0b. Formulario avanzado (plegable, "opcion avanzada"): los 9 objetivos
+seleccionables con casillas, datos personales, alergias y exclusiones; no
+pide presupuesto, embarazo, lactancia ni condiciones medicas. Salida: misma
+tarjeta de confirmacion.
 
 Chat (siempre visible): burbujas user/assistant, input abajo, limite de turnos
 mostrado sutilmente (turnos usados). `contexto_plan` viaja en cada request
-mientras exista plan activo. Las respuestas son compactas por diseño del
-prompt; el frontend no agrega texto.
+mientras exista plan activo y `contexto_borrador` lleva el trigger actual del
+formulario para que el asistente no repita preguntas. Las respuestas son
+compactas por diseño del prompt; el frontend no agrega texto.
 
 Pantalla de confirmacion unificada (chat y mosaico y formulario):
-- Persona (edad, sexo, peso, estatura, actividad), objetivo, metas derivadas
-  por el servidor (kcal rango, proteina g/dia, clamps si los hay), presupuesto
-  semanal, campo de indicaciones de menu (500 chars).
+- Persona (edad, sexo, peso, estatura, actividad), objetivos seleccionados,
+  metas derivadas por el servidor (kcal rango, proteina g/dia, clamps si los
+  hay), campo de indicaciones de menu (500 chars).
 - Botones: "Optimizar" (primario) y "Volver" (editar datos).
 
 Resultado con pestañas: **Canasta** / **Menú** / **Alternativas**.

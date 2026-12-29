@@ -736,9 +736,14 @@ button {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.tarjeta-objetivo:hover {
+.tarjeta-objetivo:hover,
+.tarjeta-objetivo[aria-pressed="true"] {
   border-color: var(--c-acento);
   box-shadow: 0 4px 12px rgba(31, 41, 51, 0.08);
+}
+
+.tarjeta-objetivo[aria-pressed="true"] {
+  background: var(--c-fondo);
 }
 
 .tarjeta-objetivo:disabled {

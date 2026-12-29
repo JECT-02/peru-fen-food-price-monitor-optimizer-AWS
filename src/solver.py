@@ -27,7 +27,8 @@ OBJETIVOS_MAX = {
     "max_vitamina_a": "vitamina_a",
     "max_vitamina_c": "vitamina_c",
 }
-OBJETIVOS_MIN = {"min_carbohidrato": "carbohidrato", "min_grasa": "grasa"}
+OBJETIVOS_MIN = {"min_carbohidrato": "carbohidrato",
+                 "min_grasa": "grasa", "min_calorias": "kcal"}
 OBJETIVOS = {"min_costo", *OBJETIVOS_MAX, *OBJETIVOS_MIN}
 
 MGA_DELTA_DEFAULT = 0.10

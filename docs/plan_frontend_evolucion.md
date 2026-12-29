@@ -50,20 +50,27 @@ de 8 objetivos queda como vista avanzada.
 Mosaico (solo los usuales, sin inflar): **Ahorrar** (`min_costo`), **Mas
 proteina** (`max_proteina` con meta sugerida 2.0 g/kg), **Mas hierro**
 (`max_hierro` con meta igual a la RDA del grupo etario derivado), **Menos
-carbohidratos** (`min_carbohidrato` con piso de seguridad), **Menos grasa**
-(`min_grasa` con meta igual al requerimiento). Cada mosaico arma el trigger
-con los defaults del cerebro — el validador clampa todo a los rangos seguros
-— y salta directo a la pantalla de confirmacion unificada (perfil, objetivo,
-metas derivadas, presupuesto, indicaciones de menu). Los objetivos que
-exigen meta la obtienen del mosaico; el formulario avanzado mantiene los 8.
+calorias** (`min_calorias` con deficit seguro de 10 % y maximo 15 %, solo
+adultos), **Menos carbohidratos** (`min_carbohidrato` con piso de seguridad),
+**Menos grasa** (`min_grasa` con meta igual al requerimiento). El mosaico
+permite seleccionar varios objetivos a la vez; el optimizador siempre
+minimiza el costo y cada objetivo elegido se convierte en meta dura. Cada
+mosaico arma el trigger con los defaults del cerebro — el validador clampa
+todo a los rangos seguros — y salta directo a la pantalla de confirmacion
+unificada (perfil, objetivos, metas derivadas, indicaciones de menu). No se
+pide presupuesto semanal ni datos de embarazo, lactancia o condiciones
+medicas. Los objetivos que exigen meta la obtienen del mosaico; el
+formulario avanzado mantiene los 9 objetivos y permite hasta 14 dias.
 
 Chat **siempre disponible**: responde **compacto** (maximo 3 oraciones, sin
 relleno) y, cuando existe un plan activo, responde **solo con la dieta
 recomendada para hoy** basandose en el resultado del cerebro y las
 preguntas de seguimiento del usuario, ofreciendo **hasta 3 opciones
 puntuales** de cambio. El request del chat llevara el plan activo como
-contexto (`contexto_plan`: JSON del solver); viaja en el request y se
-descarta — coherente con la Ley 29733, sin persistencia servidor.
+contexto (`contexto_plan`: JSON del solver) y el borrador del formulario
+como `contexto_borrador`, para no volver a pedir datos ya ingresados; ambos
+viajan en el request y se descartan — coherente con la Ley 29733, sin
+persistencia servidor.
 
 Cambios de prompt en ambos roles: concision (las respuestas del intake y de
 la narrativa se limitan a 3 oraciones y la lista de opciones a 3),

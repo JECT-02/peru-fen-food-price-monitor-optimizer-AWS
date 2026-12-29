@@ -16,14 +16,12 @@ from src.api_planes import (
     metas_semanales,
     llamar_bedrock,
     plan,
-    presupuesto_del_horizonte,
     requerimientos_semanales,
 )
 from src.cache_planes import (
     FACTOR_BUCKET,
     banda_segura,
     bucket,
-    bucket_presupuesto,
     clave_plan,
 )
 
@@ -101,11 +99,6 @@ class PruebasApiPlanes(unittest.TestCase):
         self.assertAlmostEqual(escala_temporal(7), 1.0)
         self.assertAlmostEqual(escala_temporal(3), 3 / 7)
         self.assertAlmostEqual(escala_temporal(14), 2.0)
-
-    def test_presupuesto_se_escala_al_horizonte(self):
-        self.assertEqual(presupuesto_del_horizonte(140.0, 7), 140.0)
-        self.assertEqual(presupuesto_del_horizonte(140.0, 3), 60.0)
-        self.assertIsNone(presupuesto_del_horizonte(None, 7))
 
     def test_ids_excluidos_por_alergia_y_grupo(self):
         alimentos = [
@@ -359,7 +352,9 @@ class PruebasApiPlanes(unittest.TestCase):
         datos = json.loads(respuesta["body"])
         self.assertEqual(datos["estado"], "valido")
         self.assertEqual(datos["objetivo"], "max_proteina")
-        self.assertAlmostEqual(datos["metas"]["proteina"]["valor_dia"], 56.0)
+        self.assertEqual(datos["objetivos"], ["max_proteina"])
+        self.assertAlmostEqual(datos["metas"]["proteina"]["valor_dia"], 140.0)
+        self.assertNotIn("presupuesto", datos)
         self.assertIn("kcal", datos["requerimientos"])
         solver.assert_not_called()
         recurso.return_value.Table.assert_called_once_with("tabla")
@@ -388,7 +383,7 @@ class PruebasApiPlanes(unittest.TestCase):
     def test_canasta_sin_ranuras_reporta_infacible(self):
         canasta = api.canasta_sin_ranuras(
             ["tuberculos"], {"objetivo": "min_costo", "metas": {}},
-            100.0, 5.0, 0)
+            5.0, 0)
         self.assertEqual(canasta["estado"], "infactible")
         self.assertIn("tuberculos", canasta["mensaje"])
         self.assertEqual(canasta["conflicto"]["ranuras"], ["tuberculos"])
@@ -492,16 +487,31 @@ class PruebasPlanCompleto(unittest.TestCase):
         self.assertEqual(len(dynamo.tabla.items), 1)
         self.assertIn("expires_at", dynamo.tabla.items[0])
         llamada = resolver.call_args
-        self.assertEqual(llamada.kwargs["presupuesto"],
-                         bucket_presupuesto(200.0, FACTOR_BUCKET))
-        self.assertLessEqual(llamada.kwargs["presupuesto"], 200.0)
+        self.assertIsNone(llamada.kwargs["presupuesto"])
         self.assertIn("bandas_seguras", llamada.kwargs)
 
-    def test_bucket_presupuesto_nunca_excede_el_valor(self):
-        for valor in (150.0, 153.0, 200.0, 99.99):
-            with self.subTest(valor=valor):
-                self.assertLessEqual(
-                    bucket_presupuesto(valor, FACTOR_BUCKET), valor + 1e-9)
+    def test_redactar_menu_repite_plantilla_de_un_dia(self):
+        canasta = {
+            "dias": 7,
+            "alimentos": [{
+                "nombre": "Arroz grano blanco", "gramos": 700.0,
+                "precio_por_gramo": 0.01,
+                "nutrientes": {"kcal": 358.0}, "desperdicio": 0.0,
+            }],
+            "costo_alimentos": 7.0,
+            "nutrientes": {"kcal": 2506.0},
+        }
+        dia = {"comidas": [{
+            "nombre": "Arroz", "ingredientes": {
+                "Arroz grano blanco": 100.0}, "pasos": ["Cocinar"]}]}
+        texto = json.dumps({"dias": [dia]})
+        with mock.patch("src.api_planes.llamar_bedrock", return_value=texto):
+            menu = api.redactar_menu(
+                {"BEDROCK_MODEL_ID": "x"}, canasta, [], "")
+        self.assertIsNotNone(menu)
+        self.assertEqual(len(menu["dias"]), 7)
+        self.assertEqual(menu["dias"][0], menu["dias"][6])
+        self.assertTrue(api.validar_menu(menu, canasta, [])["valido"])
 
     def test_mensajes_menu_no_incluye_todas_las_alternativas(self):
         canasta = {
@@ -536,7 +546,7 @@ class PruebasPlanCompleto(unittest.TestCase):
             pisos, techos = derivar_pisos_y_techos(
                 req_dia, cargar_configuracion(), 7)
             claves.append(clave_plan(
-                req, "min_costo", {}, None, (), "2026-12-28", 7,
+                req, "min_costo", {}, (), "2026-12-28", 7,
                 pisos_minimos=pisos, techos=techos))
         self.assertEqual(claves[0], claves[1])
         desde = validar({"persona": {**base, "peso_kg": 70.0},
@@ -554,7 +564,7 @@ class PruebasPlanCompleto(unittest.TestCase):
             req = requerimientos_semanales(revision["requerimientos"], 7)
             metas = metas_semanales(revision["metas"], 7)
             claves_meta.append(clave_plan(
-                req, "min_costo", metas, None, (), "2026-12-28", 7,
+                req, "min_costo", metas, (), "2026-12-28", 7,
                 pisos_minimos=derivar_pisos_y_techos(
                     revision["requerimientos"], cargar_configuracion(), 7,
                     peso_kg=70.0)[0],
@@ -735,14 +745,6 @@ class PruebasPlanCompleto(unittest.TestCase):
         alimentos = api.cargar_catalogo_alimentos(tabla)
         self.assertEqual(alimentos[0]["nutrientes"], base[0]["nutrientes"])
 
-    def test_presupuesto_cero_no_se_confunde_con_sin_presupuesto(self):
-        base = {"kcal": 17549.7, "proteina": 392.0}
-        argumentos = dict(objetivo="min_costo", metas={}, alergias=(),
-                          version_precios="2026-12-27", dias=7)
-        con_cero = clave_plan(base, presupuesto=0.0, **argumentos)
-        sin_presupuesto = clave_plan(base, presupuesto=None, **argumentos)
-        self.assertNotEqual(con_cero, sin_presupuesto)
-
     def test_plan_combina_seguridad_con_configuracion_de_entorno(self):
         dynamo = DynamoFalsoPlan()
         alternativa = {
@@ -772,7 +774,7 @@ class PruebasPlanCompleto(unittest.TestCase):
             respuesta = api.plan(evento, None)
         self.assertEqual(respuesta["statusCode"], 200)
 
-    def test_plan_pasa_presupuesto_cero_al_solver(self):
+    def test_plan_ignora_presupuesto_enviado_por_el_cliente(self):
         dynamo = DynamoFalsoPlan()
         alternativa = {
             "estado": "optimo_sin_presupuesto", "objetivo": "min_costo",
@@ -800,7 +802,7 @@ class PruebasPlanCompleto(unittest.TestCase):
              mock.patch("src.api_planes.redactar_menu",
                         return_value={"dias": []}):
             api.plan(evento, None)
-        self.assertEqual(resolver.call_args.kwargs["presupuesto"], 0.0)
+        self.assertIsNone(resolver.call_args.kwargs["presupuesto"])
 
     def test_clave_de_cache_usa_version_precios_del_servidor(self):
         class TablaVersion(TablaFalsaPlan):
@@ -839,7 +841,7 @@ class PruebasPlanCompleto(unittest.TestCase):
                         return_value={"dias": []}):
             clave.return_value = "clave"
             api.plan(evento, None)
-        self.assertEqual(clave.call_args.args[5], "2026-12-01")
+        self.assertEqual(clave.call_args.args[4], "2026-12-01")
 
     def test_log_de_intervencion_bedrock_en_narrativa(self):
         import io
@@ -877,7 +879,7 @@ class PruebasPlanCompleto(unittest.TestCase):
         self.assertEqual(req_a, req_b)
         pisos_a, techos_a = derivar_pisos_y_techos(req_a, config, 7)
         pisos_b, techos_b = derivar_pisos_y_techos(req_b, config, 7)
-        argumentos = dict(objetivo="min_costo", metas={}, presupuesto=None,
+        argumentos = dict(objetivo="min_costo", metas={},
                           alergias=(), version_precios="2026-12-27", dias=7)
         self.assertEqual(
             clave_plan(req_a, pisos_minimos=pisos_a, techos=techos_a,
@@ -942,7 +944,6 @@ class PruebasPlanCompleto(unittest.TestCase):
         argumentos = dict(
             objetivo="min_costo",
             metas={"proteina": (">=", 1078.0)},
-            presupuesto=200.0,
             alergias=("mani",), version_precios="2026-12-27", dias=7,
         )
         self.assertEqual(clave_plan(base, **argumentos),
@@ -962,7 +963,7 @@ class PruebasPlanCompleto(unittest.TestCase):
     def test_clave_de_cache_agrupa_alergias_y_varia_con_parametros(self):
         base = {"kcal": 17549.7, "proteina": 392.0}
         argumentos = dict(
-            objetivo="min_costo", metas={}, presupuesto=200.0,
+            objetivo="min_costo", metas={},
             version_precios="2026-12-27", dias=7,
         )
         self.assertEqual(
@@ -1032,14 +1033,13 @@ class PruebasCacheDosPersonas(unittest.TestCase):
         bucket_a = {n: bucket(v, FACTOR_BUCKET) for n, v in persona_a.items()}
         bucket_b = {n: bucket(v, FACTOR_BUCKET) for n, v in persona_b.items()}
         self.assertEqual(bucket_a, bucket_b)
-        argumentos = dict(objetivo="min_costo", metas={}, presupuesto=None,
+        argumentos = dict(objetivo="min_costo", metas={},
                           alergias=(), version_precios="2026-12-27", dias=7)
         self.assertEqual(clave_plan(persona_a, **argumentos),
                          clave_plan(persona_b, **argumentos))
         self.assertNotEqual(
             clave_plan(persona_a, objetivo="max_proteina", metas={},
-                       presupuesto=None, alergias=(),
-                       version_precios="2026-12-27", dias=7),
+                       alergias=(), version_precios="2026-12-27", dias=7),
             clave_plan(persona_a, **argumentos))
         canasta = resolver(
             ALIMENTOS, bucket_a, "balanceado", margen_abarrote=5.0,
@@ -1061,6 +1061,45 @@ class PruebasCacheDosPersonas(unittest.TestCase):
 
 
 class PruebasCuotaRenarracion(unittest.TestCase):
+    def test_cache_sin_menu_no_renarra_sin_reintentar(self):
+        plan_cacheado = {
+            "todas": [{"estado": "optimo", "objetivo": "min_costo",
+                       "alimentos": [], "nutrientes": {},
+                       "costo_alimentos": 1.0, "costo_total": 1.0}],
+            "narrada": 0,
+            "nota_hash": api.hashlib.sha256(b"").hexdigest()[:12],
+            "alternativas": [],
+            "menu": {"nota": "sin narrativa"},
+        }
+        cacheada = {"canasta": json.dumps(plan_cacheado),
+                    "expires_at": 9999999999}
+
+        class Tabla:
+            def get_item(self, Key):
+                if Key["pk"].startswith("CACHE#"):
+                    return {"Item": cacheada}
+                return {}
+
+        class Dynamo:
+            def Table(self, nombre):
+                return Tabla()
+
+        evento = {"body": json.dumps(TRIGGER_PLAN)}
+        with mock.patch("src.api_planes.cargar_configuracion",
+                        return_value={**CONFIG_PLAN,
+                                      "BEDROCK_MODEL_ID": "deepseek.v3.2"}), \
+             mock.patch("src.api_planes.boto3.resource",
+                        return_value=Dynamo()), \
+             mock.patch("src.api_planes.contador_quota",
+                        return_value=False) as cuota, \
+             mock.patch("src.api_planes.redactar_menu") as redactar:
+            respuesta = api.plan(evento, None)
+        self.assertEqual(respuesta["statusCode"], 200)
+        self.assertFalse(cuota.called)
+        self.assertFalse(redactar.called)
+        self.assertEqual(json.loads(respuesta["body"])["menu"]["nota"],
+                         "sin narrativa")
+
     def test_renarrar_consume_cuota(self):
         plan_cacheado = {
             "todas": [{"estado": "optimo", "objetivo": "min_costo",
@@ -1117,7 +1156,7 @@ class PruebasConsistenciaCacheYSeguridad(unittest.TestCase):
             pisos, techos = derivar_pisos_y_techos(
                 req_dia_bucket, cargar_configuracion(), 7)
             clave = clave_plan(
-                req_sem, "min_costo", {}, None, (), "2026-12-28", 7,
+                req_sem, "min_costo", {}, (), "2026-12-28", 7,
                 pisos_minimos=pisos, techos=techos)
             resultados.append((req_bucket, pisos, techos, clave))
         for resultado in resultados[1:]:
@@ -1127,7 +1166,7 @@ class PruebasConsistenciaCacheYSeguridad(unittest.TestCase):
                      "objetivo": {"tipo": "min_costo"}})
             ["requerimientos"], 7)
         otra_clave = clave_plan(
-            req_base, "min_costo", {}, None, (), "2026-12-28", 7,
+            req_base, "min_costo", {}, (), "2026-12-28", 7,
             pisos_minimos={"kcal": 1.0}, techos={"proteina": 1.0})
         self.assertNotEqual(otra_clave, resultados[0][3])
 

@@ -23,6 +23,7 @@ const OBJETIVOS: Record<string, string> = {
   max_calcio: "Mas calcio",
   max_vitamina_a: "Mas vitamina A",
   max_vitamina_c: "Mas vitamina C",
+  min_calorias: "Menos calorias",
   min_carbohidrato: "Menos carbohidratos",
   min_grasa: "Menos grasa",
 };
@@ -43,10 +44,6 @@ function numero(valor: number, decimales = 1): string {
     minimumFractionDigits: 0,
     maximumFractionDigits: decimales,
   });
-}
-
-function soles(valor: number): string {
-  return `S/ ${valor.toFixed(2)}`;
 }
 
 type Props = {
@@ -76,10 +73,12 @@ export default function Confirmacion({
   const notaAyudaId = `${idBase}-nota-ayuda`;
   const persona = revision.persona ?? trigger.persona;
   const objetivo = revision.objetivo ?? trigger.objetivo.tipo;
+  const objetivos = revision.objetivos
+    ?? trigger.objetivo.tipos
+    ?? [objetivo];
   const requerimientos = revision.requerimientos ?? {};
   const metas = Object.entries(revision.metas ?? {});
   const clamps = revision.clamps ?? [];
-  const presupuesto = revision.presupuesto ?? trigger.presupuesto_semanal;
   const alergias = revision.alergias ?? trigger.alergias ?? [];
   const exclusiones = revision.exclusiones ?? trigger.exclusiones ?? [];
   const dias = revision.dias ?? trigger.dias;
@@ -118,15 +117,9 @@ export default function Confirmacion({
           <dd>{ACTIVIDADES[persona.actividad] ?? persona.actividad}</dd>
         </div>
         <div className="dato">
-          <dt>Objetivo</dt>
-          <dd>{OBJETIVOS[objetivo] ?? objetivo}</dd>
-        </div>
-        <div className="dato">
-          <dt>Presupuesto semanal</dt>
+          <dt>Objetivos</dt>
           <dd>
-            {typeof presupuesto === "number"
-              ? soles(presupuesto)
-              : "Sin presupuesto"}
+            {objetivos.map((item) => OBJETIVOS[item] ?? item).join(" + ")}
           </dd>
         </div>
         {typeof dias === "number" && (
@@ -224,7 +217,7 @@ export default function Confirmacion({
           onChange={(evento) => onNota(evento.target.value)}
           maxLength={500}
           aria-describedby={notaAyudaId}
-          placeholder="Ej. sin picante, mas desayunos"
+          placeholder="Ej. lo mas simple posible, rapidisimo de cocinar"
           disabled={enviando}
         />
         <p id={notaAyudaId} className="campo-ayuda">

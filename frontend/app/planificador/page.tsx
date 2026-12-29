@@ -54,6 +54,7 @@ const OBJETIVOS_ETIQUETA: Record<string, string> = {
   max_calcio: "Mas calcio",
   max_vitamina_a: "Mas vitamina A",
   max_vitamina_c: "Mas vitamina C",
+  min_calorias: "Menos calorias",
   min_carbohidrato: "Menos carbohidratos",
   min_grasa: "Menos grasa",
 };
@@ -287,7 +288,12 @@ export default function Planificador() {
         if (!respuesta.ok || !datos || typeof datos !== "object") {
           return {
             ok: false,
-            error: "No fue posible generar el plan. Intenta de nuevo.",
+            error:
+              detalle?.mensaje ??
+              detalle?.error ??
+              (respuesta.status === 504
+                ? "El servidor tardo demasiado en generar el menu. Intenta de nuevo."
+                : "No fue posible generar el plan. Intenta de nuevo."),
           };
         }
         return { ok: true, datos: datos as PlanCanasta };
@@ -310,6 +316,7 @@ export default function Planificador() {
       setEnviandoChat(true);
       try {
         const contexto = plan ? contextoDelPlan(plan) : null;
+        const borrador = triggerActivo ?? triggerEdicion ?? triggerPlan;
         const cuerpo: Record<string, unknown> = {
           mensaje: texto,
           estado: { mensajes },
@@ -319,6 +326,16 @@ export default function Planificador() {
         };
         if (contexto) {
           cuerpo.contexto_plan = contexto;
+        }
+        if (borrador) {
+          cuerpo.contexto_borrador = {
+            persona: borrador.persona,
+            objetivo: borrador.objetivo,
+            metas: borrador.metas,
+            alergias: borrador.alergias,
+            exclusiones: borrador.exclusiones,
+            dias: borrador.dias,
+          };
         }
         const respuesta = await fetch(`${API}/conversacion`, {
           method: "POST",
@@ -393,7 +410,8 @@ export default function Planificador() {
         setEnviandoChat(false);
       }
     },
-    [mensajes, plan, revisarTrigger, nombre, apellido, idAnonimo]
+    [mensajes, plan, revisarTrigger, nombre, apellido, idAnonimo,
+     triggerActivo, triggerEdicion, triggerPlan]
   );
 
   const optimizar = useCallback(async () => {
@@ -733,8 +751,10 @@ export default function Planificador() {
               <h2>Tu plan semanal</h2>
               {plan.objetivo && (
                 <p className="texto-s texto-suave">
-                  Objetivo:{" "}
-                  {OBJETIVOS_ETIQUETA[plan.objetivo] ?? plan.objetivo}
+                  Objetivos:{" "}
+                  {(plan.objetivos ?? [plan.objetivo])
+                    .map((item) => OBJETIVOS_ETIQUETA[item] ?? item)
+                    .join(" + ")}
                 </p>
               )}
             </div>
@@ -754,7 +774,7 @@ export default function Planificador() {
                   <h3>Sin canasta factible con estas metas</h3>
                   <p>
                     {plan.mensaje ??
-                      "El optimizador no encontro una canasta que cumpla las metas y el presupuesto."}
+                      "El optimizador no encontro una canasta que cumpla las metas."}
                   </p>
                   {plan.conflicto && (
                     <ul className="lista-simple">
@@ -763,12 +783,6 @@ export default function Planificador() {
                           Objetivo:{" "}
                           {OBJETIVOS_ETIQUETA[plan.conflicto.objetivo] ??
                             plan.conflicto.objetivo}
-                        </li>
-                      )}
-                      {typeof plan.conflicto.presupuesto === "number" && (
-                        <li>
-                          Presupuesto evaluado: S/{" "}
-                          {plan.conflicto.presupuesto.toFixed(2)}
                         </li>
                       )}
                       {plan.conflicto.metas &&
@@ -793,8 +807,8 @@ export default function Planificador() {
                     </ul>
                   )}
                   <p>
-                    Ajusta el objetivo, las metas o el presupuesto en la
-                    conversacion o desde el formulario.
+                    Ajusta los objetivos o las metas en la conversacion o desde
+                    el formulario.
                   </p>
                 </div>
               </div>

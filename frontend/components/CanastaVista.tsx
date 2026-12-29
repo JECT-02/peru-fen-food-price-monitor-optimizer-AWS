@@ -17,6 +17,7 @@ export type AlimentoPlan = {
 export type Alternativa = {
   estado: string;
   objetivo?: string;
+  objetivos?: string[];
   costo_alimentos?: number | null;
   costo_total?: number | null;
   margen_abarrote?: number | null;
@@ -27,6 +28,7 @@ export type Alternativa = {
 export type PlanCanasta = {
   estado: string;
   objetivo?: string;
+  objetivos?: string[];
   costo_alimentos?: number | null;
   costo_total?: number | null;
   margen_abarrote?: number | null;
@@ -44,7 +46,6 @@ export type PlanCanasta = {
   mensaje?: string;
   conflicto?: {
     metas?: unknown;
-    presupuesto?: number | null;
     objetivo?: string;
   };
   nota_hash?: string;
@@ -90,7 +91,6 @@ export default function CanastaVista({ plan }: { plan: PlanCanasta }) {
     0
   );
   const nutrients = Object.entries(plan.nutrientes ?? {});
-  const sinPresupuesto = plan.estado === "optimo_sin_presupuesto";
 
   return (
     <section className="panel-resultado" aria-labelledby={tituloId}>
@@ -103,13 +103,6 @@ export default function CanastaVista({ plan }: { plan: PlanCanasta }) {
               : "Composicion calculada por el optimizador."}
           </p>
         </div>
-
-        {sinPresupuesto && (
-          <p className="aviso aviso-advertencia" role="status">
-            El presupuesto no alcanzo para el objetivo. Se muestra la canasta
-            de minimo costo viable sin tope de presupuesto.
-          </p>
-        )}
 
         <dl className="datos-lista">
           <div className="dato">

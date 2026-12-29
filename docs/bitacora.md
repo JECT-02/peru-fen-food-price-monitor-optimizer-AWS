@@ -2,6 +2,14 @@
 
 Registro de corridas y decisiones de la rama `ingesta-local`.
 
+## 2026-12-29. Planificador multiobjetivo, sin presupuesto ni datos médicos
+
+- Se quitó presupuesto semanal de UI, API, prompt, validador, clave de caché y conflictos; el optimizador siempre minimiza costo. Se quitaron embarazo, lactancia y condiciones médicas del formulario, prompt, contrato del trigger y validaciones; la detección determinista de esos términos quedó desactivada y el pie de página conserva solo el descargo de orientación no médica.
+- El trigger admite `objetivo.tipos` con varios objetivos simultáneos; cada objetivo se convierte en meta dura con clamps. `max_proteina` sin meta usa 2.0 g/kg (techo 2.2 g/kg). Se agregó `min_calorias` con déficit por defecto de 10 %, máximo de 15 % y rechazo para menores de 18.
+- La nota del menú acepta vocabulario simple y rápido (`lo mas simple posible, rapidisimo de cocinar`) y llega al redactor. El prompt de narrativa pide una plantilla de un día con los gramos diarios y el sistema la repite para el horizonte; el validador se mantiene. El cliente Bedrock usa un solo intento y lectura acotada, con límite total de 18 s para no superar el timeout de 30 s de API Gateway; si falla, el plan conserva el respaldo sin narrativa y el botón de reintento. Un plan cacheado sin narrativa ya no reintenta solo en cada lectura.
+- El frontend envía el borrador del formulario como `contexto_borrador` delimitado en cada turno del chat para que el asistente reutilice los datos ya ingresados; el chat lo trata como dato y no vuelve a preguntar edad, sexo, peso, estatura ni objetivos.
+- Verificación local: 402 pruebas en verde y build estático de Next.js correcto. Verificación en `prod`: `/planes` con `min_costo + max_proteina` y la nota simple respondió 200 en 12.0 s con menú de 7 días y proteína semanal 1050 g; la misma solicitud con `presupuesto_semanal: 1` devolvió el plan idéntico desde caché en 1.1 s (presupuesto ignorado); `/planes` con `min_costo + min_calorias` respondió 200 en 11.6 s con menú de 7 días y 1948.6 kcal/día frente a un requerimiento de 2268.1 (deficit 14.1 %, dentro del máximo seguro); `/conversacion` con `contexto_borrador` respondió en 4.4 s sin volver a pedir datos y devolvió trigger válido; `/precios` respondió 200 con 68 alimentos y frescura de las tres tiendas VTEX del 2026-12-29; `/historia` respondió 200 con la serie solicitada. Logs de narrativa: intentos válidos de 4.9 s y 8.2 s.
+
 ## 2026-12-29. Carga histórica y escala del gráfico
 
 - Se importaron desde la base local los históricos crudos disponibles: 183 fechas SISAP (7,503 filas mayoristas) y 404 respuestas VTEX de Plaza Vea, Wong y Metro del 2026-12-20 (1,351 filas Silver históricas). Se omitió Vivanda por la exclusión de robots.
