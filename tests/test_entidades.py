@@ -43,6 +43,7 @@ class PruebasEntidades(unittest.TestCase):
             "Garbanzos Horneados Salados Gozana 90g",
             "Pasta de Palta Smash Vocad Oh! 150g",
             "Leche Entera UHT GLORIA Caja 946ml",
+            "Arroz Mix Kiwicha y Linaza Huella Verde 500g",
         ):
             self.assertIsNone(resolver_entidad(titulo), titulo)
 

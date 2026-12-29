@@ -50,7 +50,7 @@ EXCLUSIONES_POR_CANONICO = {
     "Arroz grano blanco": ("con leche", "inflado", "tostado", "snack",
                            "harina", "pastel", "pokki", "tortita",
                            "penne", "spaghetti", "cereal", "pasta",
-                           "papel", "fideos"),
+                           "papel", "fideos", "mix"),
     "Avena": ("maca", "canela", "berries", "vainilla", "proteina",
               "mix", "sabor", "harina", "fitness", "salvado"),
     "Azucar comercial": ("impalpable", "sirope", "ketchup", "stevia",
