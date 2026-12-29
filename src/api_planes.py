@@ -625,10 +625,7 @@ def listar_precios(dynamodb, tabla_nombre: str) -> dict:
     por_fuente = {}
     tiendas = [t.strip() for t in config.get("INGESTA_TIENDAS", "").split(",")
                if t.strip()]
-    mercados = [m.strip() for m in config.get("SISAP_MERCADOS", "").split(",")
-                if m.strip()]
-    fuentes = ([f"vtex-{t}" for t in tiendas]
-               + [f"sisap-{m}" for m in mercados])
+    fuentes = [f"vtex-{t}" for t in tiendas]
     claves_frescura = [f"META#freshness#{fuente}" for fuente in fuentes]
     items_frescura = _ultimos_items(tabla, claves_frescura)
     for fuente, item in zip(fuentes, items_frescura):

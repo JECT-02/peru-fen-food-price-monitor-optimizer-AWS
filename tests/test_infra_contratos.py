@@ -38,19 +38,11 @@ class PruebasContratosInfra(unittest.TestCase):
         self.assertIn('"Type": "Fail"', bloque)
         self.assertNotIn("sns:publish", bloque)
 
-    def test_sisap_usa_workflow_sin_aws_lambda_en_el_map(self):
-        workflow = leer(".github/workflows/ingesta-sisap.yml")
-        self.assertIn("cron:", workflow)
-        self.assertIn("workflow_dispatch", workflow)
-        self.assertIn("self-hosted", workflow)
-        self.assertIn("local-sisap", workflow)
-        self.assertIn("src.scraper_sisap", workflow)
-        self.assertIn("AWS_SISAP_ROLE_ARN", workflow)
+    def test_sisap_esta_fuera_del_pipeline_activo(self):
+        self.assertFalse((RAIZ / ".github/workflows/ingesta-sisap.yml").exists())
         lakehouse = leer("infra/lakehouse.tf")
         self.assertNotIn('fuente  = "sisap"', lakehouse)
-        iam = leer("infra/iam.tf")
-        self.assertIn('resource "aws_iam_role" "sisap_github"', iam)
-        self.assertIn("token.actions.githubusercontent.com:sub", iam)
+        self.assertNotIn("sisap_github", leer("infra/iam.tf"))
 
     def test_staging_escrito_por_silver_es_hive_bajo_staging(self):
         silver = leer("src/silver_lambda.py")
