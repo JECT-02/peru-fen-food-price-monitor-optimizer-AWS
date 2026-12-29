@@ -499,6 +499,7 @@ def handler(evento, contexto) -> dict:
     cuarentena_por_fuente = {}
     llaves = evento.get("llaves") or llaves_del_dia(s3, bucket)
     hoy = datetime.now(timezone.utc).date()
+    historico = bool((evento or {}).get("historico"))
     historial_por_fuente = {}
     hubo_validos = False
     for clave in llaves:
@@ -510,6 +511,7 @@ def handler(evento, contexto) -> dict:
         fuente = clave.split("/")[1]
         particion = particion_de_llave(clave)
         fecha_ingesta = fecha_de_particion(clave)
+        es_dia_actual = not historico
         ahora_ingesta = metadata.get("ingested-at")
         if not ahora_ingesta:
             ahora_ingesta = (f"{fecha_ingesta.isoformat()}T00:00:00+00:00"
@@ -558,11 +560,13 @@ def handler(evento, contexto) -> dict:
                 validos.filter(pl.col("canonical_food_id").is_null()),
             ])
             validos = resueltos
-        if len(validos) and carpeta == "staging" and fuente.startswith("vtex"):
+        if (len(validos) and es_dia_actual and carpeta == "staging"
+                and fuente.startswith("vtex")):
             registrar_presentacion(config, validos.to_dicts())
         if len(validos):
-            hubo_validos = True
-            registrar_freshness(s3, config, fuente, fecha_ingesta_dato)
+            if es_dia_actual:
+                hubo_validos = True
+                registrar_freshness(s3, config, fuente, fecha_ingesta_dato)
             cuerpo_validos = parquet_en_memoria(validos)
             s3.put_object(
                 Bucket=staging,

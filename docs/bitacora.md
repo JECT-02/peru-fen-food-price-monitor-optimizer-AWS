@@ -2,6 +2,13 @@
 
 Registro de corridas y decisiones de la rama `ingesta-local`.
 
+## 2026-12-29. Carga histórica y escala del gráfico
+
+- Se importaron desde la base local los históricos crudos disponibles: 183 fechas SISAP (7,503 filas mayoristas) y 404 respuestas VTEX de Plaza Vea, Wong y Metro del 2026-12-20 (1,351 filas Silver históricas). Se omitió Vivanda por la exclusión de robots.
+- `scripts/cargar_historico.py` sube los crudos a Bronze, invoca Silver en modo histórico sin tocar frescura, presentación ni versión, repara particiones de staging y ejecuta los MERGE por mes para evitar el límite Iceberg de 100 particiones abiertas. Luego reconstruye Gold y ejecuta el cargador.
+- Resultado: `silver_mayorista` con 184 fechas (2026-06-20 a 2026-12-28), `silver_precios` con 2026-12-20 y 2026-12-29, Gold con 48 alimentos históricos y 67 actuales, y DynamoDB con 48 `HIST` históricos y 67 actuales. `/historia` devuelve dos puntos para alimentos con cobertura histórica.
+- Se corrigió la escala del SVG: el dominio Y ahora agrega margen del 12 % del rango (o 5 % del valor si es plano), se recalcula por alimento y evita que el mínimo quede en el suelo del gráfico.
+
 ## 2026-12-29. Reclasificación de pollo en dos canónicos
 
 - Se retiró `Pollo eviscerado` y se creó `Pollo entero` (CENAN F26, desperdicio TAFERA 0.34) y `Pechuga de pollo` (CENAN F20, desperdicio TAFERA 0.00).

@@ -87,7 +87,10 @@ export default function GraficoEvolucion({
 
   const minimo = valores.length > 0 ? Math.min(...valores) : 0;
   const maximo = valores.length > 0 ? Math.max(...valores) : 1;
-  const relleno = maximo === minimo ? Math.max(1, minimo * 0.05) : 0;
+  const rango = maximo - minimo;
+  const relleno = rango > 0
+    ? Math.max(rango * 0.12, maximo * 0.02)
+    : Math.max(1, minimo * 0.05);
   const dominioMin = Math.max(0, minimo - relleno);
   const dominioMax = maximo + relleno;
   const ancho = 640;

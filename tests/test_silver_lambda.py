@@ -496,6 +496,18 @@ class PruebasSilverLambda(unittest.TestCase):
         self.assertEqual(resultado["validos"], 0)
         self.assertEqual(s3.get_calls, [])
 
+    def test_handler_historico_no_actualiza_dynamodb(self):
+        llave = "bronze/vtex-plazavea/year=2026/month=12/day=20/hour=03/1.json"
+        s3 = S3Falso([llave], cuerpo_por_defecto=CUERPO_VTEX)
+        with patch("src.silver_lambda.boto3.client", return_value=s3), \
+             patch("src.silver_lambda.boto3.resource") as recurso, \
+             patch.dict("os.environ", {"BRONZE_BUCKET": "b",
+                                       "STAGING_BUCKET": "s",
+                                       "DYNAMODB_TABLE": "t"}):
+            resultado = handler({"llaves": [llave], "historico": True}, None)
+        self.assertGreaterEqual(resultado["validos"], 1)
+        recurso.assert_not_called()
+
     def test_handler_registra_freshness_con_fecha_de_particion(self):
         llave = "bronze/vtex-plazavea/year=2026/month=12/day=25/hour=10/1.json"
         s3 = S3Falso([llave], cuerpo_por_defecto=CUERPO_VTEX)
