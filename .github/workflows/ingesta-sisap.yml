@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   sisap:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, local-sisap]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -25,17 +25,16 @@ jobs:
           role-to-assume: ${{ secrets.AWS_SISAP_ROLE_ARN }}
           aws-region: us-east-1
       - name: Consultar SISAP y escribir Bronze
+        shell: python
         env:
           PARAM_ROOT: /fen-monitor/prod
           BRONZE_BUCKET: fen-monitor-prod-bronze
           ALERTS_TOPIC_ARN: arn:aws:sns:us-east-1:978557329166:fen-monitor-prod-alertas
           AWS_LAMBDA_FUNCTION_NAME: github-actions
         run: |
-          python - <<'PY'
           import json
           from src.scraper_sisap import handler
           resultado = handler({}, None)
           print(json.dumps(resultado, ensure_ascii=False))
           if resultado.get("fallos") or resultado.get("descartados") or not resultado.get("escritos"):
               raise SystemExit(1)
-          PY

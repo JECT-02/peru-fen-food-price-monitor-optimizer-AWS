@@ -42,6 +42,8 @@ class PruebasContratosInfra(unittest.TestCase):
         workflow = leer(".github/workflows/ingesta-sisap.yml")
         self.assertIn("cron:", workflow)
         self.assertIn("workflow_dispatch", workflow)
+        self.assertIn("self-hosted", workflow)
+        self.assertIn("local-sisap", workflow)
         self.assertIn("src.scraper_sisap", workflow)
         self.assertIn("AWS_SISAP_ROLE_ARN", workflow)
         lakehouse = leer("infra/lakehouse.tf")
