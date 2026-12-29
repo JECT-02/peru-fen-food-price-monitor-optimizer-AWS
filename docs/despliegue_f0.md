@@ -29,17 +29,33 @@ terraform -chdir=infra init -backend-config="bucket=<TF_STATE_BUCKET>" -backend-
 terraform -chdir=infra plan -var-file=terraform.dev.tfvars
 ```
 
-Revision punto por punto del plan antes de aprobar: 4 buckets S3 (bronze, staging, athena-resultados, recetario) con bloqueo publico y cifrado, 1 objeto `recetario.json` en el bucket de recetario, roles y politicas IAM separados (scrapers, silver, dataloader, catalogo_loader, chat, planes, stepfunctions), 7 log groups (retencion 14), 1 topico SNS + 1 suscripcion email, 1 Budget (10 USD), 1 guardrail de Bedrock con su version, 7 Lambdas (arm64, python3.12: scraper-vtex, scraper-sisap, silver, dynamodb-loader, planes, chat, catalogo-loader), 2 schedules, 1 API Gateway HTTP, 1 workgroup Athena, 1 tabla DynamoDB y 23 parametros SSM en la plantilla de ejemplo o 24 en dev y prod con `ALPHA_CODIGOS_HASH` configurado. Cero recursos que se deban reemplazar o destruir.
+Revision punto por punto del plan antes de aprobar: 4 buckets S3 (bronze, staging, athena-resultados, recetario) con bloqueo publico y cifrado, 1 objeto `recetario.json` en el bucket de recetario, roles y politicas IAM separados (scrapers, silver, dataloader, catalogo_loader, chat, planes, stepfunctions), 7 log groups (retencion 14), 1 topico SNS + 1 suscripcion email, 1 Budget (10 USD), 1 guardrail de Bedrock con su version, 7 Lambdas (arm64, python3.12: scraper-vtex, scraper-sisap, silver, dynamodb-loader, planes, chat, catalogo-loader), 2 schedules, 1 API Gateway HTTP con autorizador JWT y rutas `/cuenta/*`, 1 workgroup Athena, 1 tabla DynamoDB, 1 User Pool de Cognito con alta administrativa y 1 app client sin secreto. Cero recursos que se deban reemplazar o destruir.
 
 ### Configuracion del limite de uso
 
-En `dev` y `prod`, `ALPHA_AUTO = "1"` habilita el identificador anonimo generado por el navegador: el frontend crea un UUID en `localStorage` y el backend guarda solo su SHA-256 en `ALPHA#{hash}` con los contadores de mensajes y tokens. No se crean codigos manuales por usuario y no se almacenan IP ni datos personales. `ALPHA_CODIGOS_HASH` queda vacio en la plantilla y permite el modo legado de codigos estaticos si se configura; para generar un hash se usa sha256 sin versionar el codigo en texto plano:
+En `dev` y `prod`, `ALPHA_AUTO = "1"` habilita el identificador anonimo del invitado: el frontend crea un UUID en `localStorage` y el backend guarda solo su SHA-256 en `ALPHA#{hash}` con los contadores de mensajes y tokens. El invitado no ingresa nombre ni apellido y sus datos no se persisten. `ALPHA_CODIGOS_HASH` queda vacio en la plantilla y permite el modo legado de codigos estaticos si se configura; para generar un hash se usa sha256 sin versionar el codigo en texto plano:
 
 ```
 python -c "import hashlib; print(hashlib.sha256('ALPHA-XXXX-XXXX-XXXX'.strip().upper().encode()).hexdigest())"
 ```
 
-Los limites configurables son `ALPHA_MAX_MENSAJES` (5 por defecto), `ALPHA_MAX_TOKENS` (40000 en dev y prod) y `QUOTA_TOKENS_DIARIA` (200000 por defecto). El tope diario global y el plan cache siguen siendo el control de costo de referencia. `NOMBRES_OBLIGATORIOS = "1"` exige nombre y apellido en el planificador; se mantienen solo en memoria y no se guardan.
+Los limites configurables del invitado son `ALPHA_MAX_MENSAJES` (5 por defecto), `ALPHA_MAX_TOKENS` (40000 en dev y prod) y `QUOTA_TOKENS_DIARIA` (200000 por defecto). El tope diario global y el plan cache siguen siendo el control de costo de referencia para invitados y cuentas.
+
+### Cuentas creadas solo por el titular
+
+Cognito usa `allow_admin_create_user_only = true` (sin registro publico). Para crear una cuenta en `prod`:
+
+```
+python scripts/cuentas_admin.py crear --email correo@ejemplo.com --password "ClaveSegura123!" --user-pool-id <cognito_user_pool_id> --table fen-monitor-prod-serving
+```
+
+El script crea el usuario con contrasena permanente y sin enviar correo. Para borrar la cuenta, su perfil `USER#{sub}` y su historial `PLAN#{sub}#...`:
+
+```
+python scripts/cuentas_admin.py eliminar --email correo@ejemplo.com --user-pool-id <cognito_user_pool_id> --table fen-monitor-prod-serving
+```
+
+Las cuentas inician sesion con correo y contrasena (`USER_PASSWORD_AUTH`), no tienen limite de mensajes ni tokens por usuario y conservan el tope diario global y el throttling. La conversacion nunca se guarda. Los datos de perfil e historial solo se escriben con el token JWT valido del propio sujeto.
 
 ## Paso 2. Apply (tarea 3, con visto bueno)
 

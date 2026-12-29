@@ -89,18 +89,32 @@ proteina a X g/kg...", "deficit seguro de 10 % y maximo 15 %"). Permite
 seleccionar varios objetivos a la vez con botones `aria-pressed`; el boton de
 revision se desactiva si no hay ninguno. En mobile: grid de 2 columnas.
 
-Paso 0b. "Mis datos" (plegable opcional): solo edad, sexo, peso, estatura y
+Paso 0. Cuenta (tarjeta superior): por defecto el planificador abre en modo
+invitado, sin pedir nombre ni apellido, con aviso de limite de 5 mensajes por
+dispositivo. Si el usuario tiene cuenta creada por el administrador, puede
+iniciar sesion con correo y contrasena contra Cognito (`USER_PASSWORD_AUTH`),
+lo que habilita el perfil guardado y el historial de planes. El token vive en
+`sessionStorage`; la conversacion nunca se persiste.
+
+Paso 0a. "Mis datos" (plegable opcional): solo edad, sexo, peso, estatura y
 actividad (5 campos). Alergias y exclusiones quedan dentro de una seccion
 opcional desplegable. Los objetivos se eligen solo en el mosaico (sin
 casillas duplicadas); no pide presupuesto, embarazo, lactancia ni condiciones
 medicas. Salida: misma tarjeta de confirmacion.
 
 Chat (siempre visible): burbujas user/assistant, input abajo, limite de turnos
-mostrado sutilmente (turnos usados). Nombre y apellido se piden una sola vez en
-la pantalla de acceso y no se repiten en el chat. `contexto_plan` viaja en cada
-request mientras exista plan activo y `contexto_borrador` lleva el trigger
-actual del formulario para que el asistente no repita preguntas. Las respuestas
-son compactas por diseño del prompt; el frontend no agrega texto.
+mostrado sutilmente para invitados (turnos usados). Las cuentas no tienen
+limite de turnos. `contexto_plan` viaja en cada request mientras exista plan
+activo y `contexto_borrador` lleva el trigger actual del formulario para que
+el asistente no repita preguntas. Las respuestas son compactas por diseño del
+prompt; el frontend no agrega texto.
+
+Cuenta e historial: `GET/PUT /cuenta/perfil` guarda persona, alergias,
+exclusiones, dias, nota de menu y nombre visible opcional; `GET /cuenta/planes`
+lista los resumenes de planes generados. Las rutas de cuenta usan
+`Authorization: Bearer <idToken>` y se llaman solo con sesion activa; los
+invitados usan las rutas publicas con `alpha_code`. La conversacion y los
+request bodies no se guardan en ningun caso.
 
 Pantalla de confirmacion unificada (chat y mosaico y formulario):
 - Persona (edad, sexo, peso, estatura, actividad), objetivos seleccionados,
@@ -137,7 +151,10 @@ Resultado con pestañas: **Canasta** / **Menú** / **Alternativas**.
 
 - Todo dato visible sale del JSON del solver o de la API; nunca del texto del
   LLM salvo el campo `mensaje` del chat.
-- Sin persistencia: ni localStorage ni cookies; el estado del chat vive en
-  React state y viaja por request (Ley 29733).
+- Sin persistencia para invitados: solo el identificador anonimo de dispositivo
+  vive en `localStorage` para el cupo; el estado del chat vive en React state y
+  viaja por request. Para cuentas, el token vive en `sessionStorage` y la API
+  persiste perfil e historial bajo el sujeto autenticado (Ley 29733); la
+  conversacion nunca se persiste.
 - Disclaimer persistente en el footer de todas las vistas.
 - Sin librerias de UI ni graficos: tokens + CSS propio + SVG propio.

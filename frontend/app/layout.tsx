@@ -42,9 +42,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <div className="contenedor">
             <p>Herramienta de orientacion, no consejo medico.</p>
             <p>
-              Tu nombre, apellido y conversacion no se guardan en el servidor.
-              Solo se guarda un identificador anonimo en el navegador para
-              limitar el uso.
+              Como invitado no se guardan tus datos ni tu conversacion; solo se
+              guarda un identificador anonimo en el navegador para limitar el
+              uso. Si inicias sesion, se guardan tu perfil y tu historial de
+              planes en tu cuenta; la conversacion nunca se guarda.
             </p>
             <p>
               Version 1.0. Autores: CRUZ TAIRO, JHON EDMILSON. Todos los

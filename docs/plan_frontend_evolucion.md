@@ -75,7 +75,12 @@ persistencia servidor.
 Cambios de prompt en ambos roles: concision (las respuestas del intake y de
 la narrativa se limitan a 3 oraciones y la lista de opciones a 3),
 "responde la dieta de hoy del plan activo cuando exista", y prohibicion de
-relleno. El envelope `{mensaje, trigger}` no cambia.
+relleno. El envelope del chat es `{mensaje, trigger, preferencia}`; la
+preferencia de preparacion se valida y viaja como `nota_redaccion` sin
+persistirse. Los invitados usan el planificador sin nombre ni apellido y con
+limite de mensajes por dispositivo; las cuentas creadas por el titular usan
+Cognito, guardan perfil e historial de planes en DynamoDB y no tienen limite
+por usuario. La conversacion nunca se guarda.
 
 ## 4. Estilo (decision tomada)
 

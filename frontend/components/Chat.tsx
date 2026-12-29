@@ -199,8 +199,9 @@ export default function Chat({
 
       <div className="chat-pie">
         <p id={ayudaId}>
-          Turnos usados: {Math.min(turnos, MAX_TURNOS_CHAT)} de{" "}
-          {MAX_TURNOS_CHAT}. Los mensajes no se guardan en el navegador.
+          {sinLimiteTurnos
+            ? "Sesion de cuenta: sin limite de turnos. Los mensajes no se guardan en el navegador."
+            : `Turnos usados: ${Math.min(turnos, MAX_TURNOS_CHAT)} de ${MAX_TURNOS_CHAT}. Los mensajes no se guardan en el navegador.`}
         </p>
         {ocupado && (
           <p role="status" aria-live="polite">

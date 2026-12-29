@@ -87,7 +87,36 @@ class PruebasContratosInfra(unittest.TestCase):
                         "infra/terraform.prod.tfvars"):
             contenido = leer(archivo)
             self.assertIn("ALPHA_AUTO", contenido, archivo)
-            self.assertIn("NOMBRES_OBLIGATORIOS", contenido, archivo)
+            self.assertNotIn("NOMBRES_OBLIGATORIOS", contenido, archivo)
+
+    def test_cognito_y_rutas_de_cuenta(self):
+        cognito = leer("infra/cognito.tf")
+        self.assertIn("allow_admin_create_user_only = true", cognito)
+        self.assertIn("ALLOW_USER_PASSWORD_AUTH", cognito)
+        self.assertIn("ALLOW_REFRESH_TOKEN_AUTH", cognito)
+        producto = leer("infra/producto.tf")
+        for ruta in ("POST /cuenta/planes", "POST /cuenta/conversacion",
+                     "GET /cuenta/perfil", "PUT /cuenta/perfil",
+                     "GET /cuenta/planes"):
+            self.assertIn(ruta, producto)
+        self.assertIn('resource "aws_apigatewayv2_authorizer" "cognito"',
+                      producto)
+        self.assertIn("allow_headers = [\"content-type\", \"authorization\"]",
+                      producto)
+        amplify = leer("infra/amplify.tf")
+        self.assertIn("NEXT_PUBLIC_COGNITO_CLIENT_ID", amplify)
+        frontend = leer("frontend/app/planificador/page.tsx")
+        self.assertIn("CuentaBarra", frontend)
+        self.assertIn("/cuenta/conversacion", frontend)
+        self.assertIn("/cuenta/planes", frontend)
+        self.assertIn("/cuenta/perfil", frontend)
+        self.assertNotIn("esTitular", frontend)
+        self.assertNotIn("accesoConfirmado", frontend)
+        self.assertNotIn("nombre y apellido", frontend)
+        cognito_ts = leer("frontend/lib/cognito.ts")
+        self.assertIn("USER_PASSWORD_AUTH", cognito_ts)
+        self.assertIn("REFRESH_TOKEN_AUTH", cognito_ts)
+        self.assertIn("sessionStorage", cognito_ts)
 
     def test_pipeline_automatiza_lakehouse_y_catalogo(self):
         asl = leer("infra/stepfunctions.asl.json")
@@ -175,7 +204,7 @@ class PruebasContratosInfra(unittest.TestCase):
         self.assertIn("objetivos", confirmacion)
         pagina = leer("frontend/app/planificador/page.tsx")
         self.assertIn("contexto_borrador", pagina)
-        self.assertIn("una sola vez", pagina)
+        self.assertIn("sinLimiteTurnos={Boolean(sesion)}", pagina)
         chat = leer("frontend/components/Chat.tsx")
         self.assertNotIn("embarazo", chat)
         self.assertNotIn("condiciones_medicas", chat)

@@ -30,5 +30,4 @@ config = {
   QUOTA_TOKENS_DIARIA        = "200000"
   ALPHA_CODIGOS_HASH         = ""
   ALPHA_AUTO                 = "1"
-  NOMBRES_OBLIGATORIOS       = "1"
 }

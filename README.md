@@ -33,7 +33,7 @@ La idea de producto surge de combinar tres capacidades que hoy pueden convivir e
 
 A partir de ahi el proyecto se plantea como una plataforma de monitoreo y optimizacion: vigila los precios dos veces al dia, los valida y publica para un dashboard de evolucion; cuando una persona pide un plan, conversa para entender sus datos y su meta, valida la solicitud, resuelve el modelo matematico y presenta una canasta semanal con recetas peruanas, lista de compras, rango de gasto y alternativas. El diseno evita que la flexibilidad del lenguaje natural comprometa la exactitud: el modelo nunca calcula, el validador decide y el optimizador resuelve.
 
-En una vision posterior, fuera del alcance del MVP, la plataforma podria incorporar pronostico de precios, alertas, cuentas de usuario, agregacion de hogares multipersona, expansion geografica y un modelo de optimizacion a nivel de receta con revision nutricional formal.
+En una vision posterior, fuera del alcance del MVP, la plataforma podria incorporar pronostico de precios, alertas, agregacion de hogares multipersona, expansion geografica y un modelo de optimizacion a nivel de receta con revision nutricional formal.
 
 ## Estado general
 
@@ -71,7 +71,7 @@ Alcance del MVP:
 - Geografia: Lima Metropolitana.
 - Unidad de consumo: una persona. La agregacion familiar multipersona queda pospuesta.
 - Publico: adultos sanos y menores cuyos datos ingresa un adulto. Embarazo, lactancia y condiciones medicas se rechazan con aviso y sin llamada al solver.
-- Sin login. Los datos personales y la conversacion no se almacenan ni se registran en logs; viajan en la solicitud y se descartan conforme a la Ley 29733.
+- Dos tipos de usuario: invitado y cuenta. El invitado usa el planificador sin nombre ni apellido, con limite de 5 mensajes por dispositivo y sin persistencia de sus datos; la conversacion tampoco se almacena ni se registra en logs. Las cuentas las crea solo el titular en Cognito (sin registro publico), no tienen limite por usuario y guardan su perfil y su historial de planes con consentimiento conforme a la Ley 29733.
 - Aviso visible: herramienta de orientacion, no asesoramiento medico.
 
 ## Arquitectura
@@ -198,20 +198,18 @@ Cache de planes sin datos personales:
 
 Control de costos:
 
-- Limitacion de tasa en API Gateway.
-- Contador diario global en DynamoDB de turnos de chat, planes generados y tokens de Bedrock de entrada y salida, con TTL.
-- Limite de turnos por conversacion del lado del cliente como control consultivo; la cuota diaria global es el control vinculante.
-- Codigos alfa anonimos almacenados solo como hash SHA-256 con contadores de mensajes y tokens, sin nombre, apellido, conversacion ni direccion IP.
-- Limite de 5 mensajes de usuario por codigo alfa, tope configurable de tokens por codigo y tope diario global de tokens de Bedrock.
-- Mensaje fijo al agotar un limite, invitando a enviar comentarios.
+- Limitacion de tasa en API Gateway y tope diario global de turnos, planes y tokens de Bedrock para todo el trafico.
+- Invitados: identificador anonimo del navegador almacenado solo como hash SHA-256 en `ALPHA#{hash}`, con limite de 5 mensajes de usuario y tope configurable de tokens; sin nombre ni apellido.
+- Cuentas: sin limite de mensajes ni tokens por usuario; el tope diario global y la limitacion de tasa siguen siendo el control de costo vinculante.
+- Mensaje fijo al agotar un limite de invitado o el cupo global.
 - Sin registro ni almacenamiento de direcciones IP, cuerpos de solicitud, conversaciones ni respuestas del modelo.
 
 ## API y modelo de servicio
 
 Endpoints publicados por API Gateway HTTP API con CORS restringido al dominio del frontend:
 
-- POST /conversacion: turnos de admision conversacional, con contexto opcional del plan activo y nombre y apellido transitorios enviados en la solicitud; el estado vive en la memoria del frontend y se reenvia en cada turno. La Lambda es sin estado.
-- POST /planes: genera el plan. Acepta vista previa solo_revision para mostrar requerimientos derivados, metas y clamps antes de optimizar, eleccion de alternativa a narrar y reintento de narrativa. La version de precios se deriva en el servidor.
+- Rutas de invitado: POST /conversacion (turnos de admision conversacional, con contexto opcional del plan activo y `alpha_code`; sin nombre ni apellido obligatorios) y POST /planes (genera el plan; acepta vista previa `solo_revision`, eleccion de alternativa a narrar y reintento de narrativa; la version de precios se deriva en el servidor).
+- Rutas de cuenta, protegidas por autorizador JWT de Cognito: POST /cuenta/conversacion, POST /cuenta/planes, GET/PUT /cuenta/perfil y GET /cuenta/planes (historial de planes). Las cuentas se crean solo por el titular en un User Pool con auto-registro desactivado.
 - GET /precios: tabla de precios para el dashboard, con indicadores y alerta de salto.
 - GET /historia: serie diaria de precios por alimento y rango en dias, acotada a 365 dias y con granularidad dia, mes o anio en el cliente.
 
@@ -225,9 +223,11 @@ Claves de DynamoDB en la tabla de servicio on-demand:
 - META#presentacion#sku: ultima presentacion observada por SKU para alertar cambios, sin TTL.
 - CACHE#hash: plan cacheado con TTL.
 - QUOTA#fecha: contador diario de turnos, planes y tokens, con TTL.
-- ALPHA#hash: contador de mensajes y tokens por codigo anonimo, con TTL.
+- ALPHA#hash: contador de mensajes y tokens por dispositivo invitado, con TTL.
+- USER#sub: perfil de cuenta (persona, alergias, exclusiones, dias, preferencia de menu y nombre visible opcional), escrito solo por la cuenta autenticada y borrado con la cuenta.
+- PLAN#sub#plan_id: historial resumido de planes de la cuenta, escrito solo por la cuenta autenticada y borrado con la cuenta.
 
-Los requerimientos, perfiles y conversaciones no se almacenan por persona; las formulas y constantes viven en configuracion versionada del paquete de la Lambda.
+Las formulas y constantes viven en configuracion versionada del paquete de la Lambda y los requerimientos se recalculan por solicitud. Los invitados no tienen perfil ni conversacion almacenados; las cuentas solo persisten perfil e historial de planes.
 
 ## Frontend
 
@@ -241,12 +241,13 @@ Dashboard de precios en la ruta raiz y en /dashboard:
 
 Planificador chat-first en /planificador:
 
-- Mosaico de cinco objetivos clasicos (Ahorrar, Mas proteina, Mas hierro, Menos carbohidratos, Menos grasa) que arma el trigger con valores seguros del validador y salta a la confirmacion unificada; formulario avanzado plegable con los ocho objetivos.
-- Chat siempre visible, compacto (maximo tres oraciones y hasta tres opciones), que usa el plan activo como contexto de solicitud y lo descarta.
-- Pantalla de confirmacion unificada con persona, objetivo, metas derivadas por el servidor, presupuesto semanal, campo de indicaciones de menu de hasta 500 caracteres y solicitud de re-proposicion de platillo.
-- Resultado con pestanas de canasta, menu semanal y alternativas: lista de compras con gramos, costo y kcal por alimento, rango de gasto, excluidos y aviso de datos; menu por dia y comida con ingredientes y pasos, y boton de reintentar narrativa si falto; tarjetas de alternativas comparables con costo y diferencias y boton para narrar la alternativa elegida.
+- Modo invitado por defecto, sin nombre ni apellido, con aviso de limite de mensajes; inicio de sesion opcional con Cognito para cuentas creadas por el titular, que carga el perfil guardado y muestra el historial de planes.
+- Mosaico de objetivos clasicos con seleccion multiple que arma el trigger con valores seguros del validador y salta a la confirmacion unificada; "Mis datos" reune persona, alergias y exclusiones.
+- Chat siempre visible, compacto (maximo tres oraciones y hasta tres opciones), que usa el plan activo como contexto de solicitud y lo descarta; las cuentas no tienen limite de turnos.
+- Pantalla de confirmacion unificada con persona, objetivo, metas derivadas por el servidor, campo de indicaciones de menu de hasta 500 caracteres y solicitud de re-proposicion de platillo.
+- Resultado con pestanas de canasta, menu semanal y alternativas: lista de compras con gramos en crudo, costo y kcal por alimento, rango de gasto, excluidos y aviso de datos; menu por dia y comida con ingredientes en crudo y pasos, y boton de reintentar narrativa si falto; tarjetas de alternativas comparables con costo y diferencias y boton para narrar la alternativa elegida.
 - Accesibilidad: tablas semanticas, regiones activas para el chat, etiquetas en formularios, validacion tras la interaccion, diseno mobile-first y enlace de salto al contenido.
-- Reglas: todo dato visible proviene del JSON del solver o de la API, nunca del texto del modelo salvo el mensaje de chat; sin almacenamiento local ni cookies; aviso de orientacion no medica visible en todas las vistas.
+- Reglas: todo dato visible proviene del JSON del solver o de la API, nunca del texto del modelo salvo el mensaje de chat; en invitados solo se guarda el identificador anonimo del dispositivo en `localStorage`; en cuentas el token vive en `sessionStorage`; aviso de orientacion no medica visible en todas las vistas.
 
 ## Infraestructura como codigo y CI/CD
 
@@ -273,7 +274,7 @@ Documentacion operativa: runbook de despliegue F0 en docs/despliegue_f0.md; bita
 
 ## Seguridad, privacidad y costos
 
-- Cumplimiento de la Ley 29733: los datos personales (edad, sexo, peso, estatura, actividad, alergias, nombre, apellido y contenido de conversacion) nunca se persisten, registran ni almacenan. Nombre y apellido viven solo en la memoria del frontend y en el prompt transitorio para dirigirse al usuario; no llegan al solver ni a cache.
+- Cumplimiento de la Ley 29733: los datos de invitados y la conversacion nunca se persisten, registran ni almacenan. Las cuentas guardan solo perfil e historial de planes bajo su sujeto de Cognito, con consentimiento y borrado con la cuenta; la conversacion nunca se guarda y el nombre visible no llega al solver ni a la cache.
 - Sin direcciones IP almacenadas. La proteccion de costos se apoya en limitacion de tasa, contador diario global, cache de planes y codigos alfa anonimos con hash; no se agrega WAF ni bloqueo por IP sin aprobacion y registro en ADR.
 - Cifrado en reposo y en transito, minimo privilegio IAM, retencion de logs de 14 dias, sin tableros ni metricas personalizadas salvo la excepcion registrada de filtros de rechazo de guardrail.
 - Presupuesto mensual de 10 USD con alerta; sin VPC ni NAT.
@@ -326,11 +327,11 @@ Pendientes de prueba: end-to-end en navegador real para el gate de F4 y corrida 
 | F2 | EventBridge, Step Functions, Bronze a Silver a Gold en Iceberg con SQL de Athena, validaciones en Silver, cuarentena, mantenimiento Iceberg, DynamoDB, alertas SNS mediante EventBridge y GitHub Actions | Codigo presente; validacion en vivo ligada a la ventana de despliegue |
 | F3 | Recetas en S3, recuperacion por ingredientes, admision y narrativa con DeepSeek V3.2, validador de trigger, validador de menu, cache por cubetas, limitacion de tasa y tope diario global | Implementado; verificacion en vivo de guardrails y tokens pendiente |
 | F4 | Frontend conversacional, planificador, pruebas end-to-end, alertas de Budgets y promocion a prod | En progreso; gates de navegador, AWS y prod pendientes |
-| F5 | Pronostico de precios, alertas, Cognito, agregacion familiar, expansion geografica y revision nutricional formal | Fuera del alcance del MVP |
+| F5 | Pronostico de precios, alertas, agregacion familiar, expansion geografica y revision nutricional formal | Fuera del alcance del MVP |
 
 ## Decisiones y pendientes abiertos
 
-Decisiones fijadas y registradas en los ADR de Architecture.md, entre otras: sin Aurora ni pgvector, sin OpenSearch ni Kinesis, MILP exacto en lugar de algoritmos evolutivos, perfil no persistido, Lambda fuera de VPC, Iceberg escrito mediante SQL de Athena sin PyIceberg, validacion propia en Polars en lugar de Glue Data Quality, empaquetado ZIP sin ECR por defecto, minimo CloudWatch, sin dominio personalizado, cuota global diaria en lugar de bloqueo por IP, cache por cubetas con hash y TTL, alcance por persona, trigger validado antes del solver, formulas antropometricas versionadas, regla robusta de atipicos en Silver, mapeo mayorista explicito, micronutrientes por edad y sexo, alternativas por MGA, historia de precios en DynamoDB, planificador chat-first con mosaico de objetivos, ranuras de intercambio, desglose calorico por producto y defensa contra inyeccion en capas.
+Decisiones fijadas y registradas en los ADR de Architecture.md, entre otras: sin Aurora ni pgvector, sin OpenSearch ni Kinesis, MILP exacto en lugar de algoritmos evolutivos, perfil persistido solo en cuentas creadas por el titular e invitados sin persistencia, Lambda fuera de VPC, Iceberg escrito mediante SQL de Athena sin PyIceberg, validacion propia en Polars en lugar de Glue Data Quality, empaquetado ZIP sin ECR por defecto, minimo CloudWatch, sin dominio personalizado, cuota global diaria en lugar de bloqueo por IP, cache por cubetas con hash y TTL, alcance por persona, trigger validado antes del solver, formulas antropometricas versionadas, regla robusta de atipicos en Silver, mapeo mayorista explicito, micronutrientes por edad y sexo, alternativas por MGA, historia de precios en DynamoDB, planificador chat-first con mosaico de objetivos, ranuras de intercambio, desglose calorico por producto y defensa contra inyeccion en capas.
 
 Pendientes y decisiones abiertas que no deben resolverse de forma silenciosa:
 

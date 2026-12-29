@@ -47,7 +47,9 @@ resource "aws_amplify_branch" "principal" {
   stage       = "PRODUCTION"
 
   environment_variables = {
-    NEXT_PUBLIC_API_URL = aws_apigatewayv2_stage.principal.invoke_url
+    NEXT_PUBLIC_API_URL           = aws_apigatewayv2_stage.principal.invoke_url
+    NEXT_PUBLIC_COGNITO_REGION    = var.region
+    NEXT_PUBLIC_COGNITO_CLIENT_ID = aws_cognito_user_pool_client.web.id
   }
 }
 

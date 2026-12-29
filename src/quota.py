@@ -82,15 +82,6 @@ def _bandera_activa(valor) -> bool:
     return str(valor or "").strip().lower() in ("1", "true", "si", "yes")
 
 
-def requiere_nombres(config: dict) -> bool:
-    return _bandera_activa(config.get("NOMBRES_OBLIGATORIOS"))
-
-
-def es_titular(nombre, apellido) -> bool:
-    return (str(nombre or "").strip().upper() == "JECT"
-            and str(apellido or "").strip().upper() == "CRUZ")
-
-
 def verificar_codigo_alpha(config: dict, codigo) -> dict:
     hashes = config_alpha_hashes(config)
     if hashes:

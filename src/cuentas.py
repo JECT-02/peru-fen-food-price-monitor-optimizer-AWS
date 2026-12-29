@@ -1,0 +1,191 @@
+import json
+import uuid
+from datetime import datetime, timezone
+
+from boto3.dynamodb.conditions import Key
+
+from src.guardrails import normalizar_entrada, validar_nota_redaccion
+from src.validador_trigger import validar
+
+NOMBRE_MAX = 60
+PLANES_MAX = 20
+CLAVES_PERSONA = ("edad", "sexo", "peso_kg", "estatura_cm", "actividad")
+
+
+def reclamaciones(evento) -> dict:
+    if not isinstance(evento, dict):
+        return {}
+    contexto = evento.get("requestContext")
+    if not isinstance(contexto, dict):
+        return {}
+    autorizador = contexto.get("authorizer")
+    if not isinstance(autorizador, dict):
+        return {}
+    jwt = autorizador.get("jwt")
+    if not isinstance(jwt, dict):
+        return {}
+    claims = jwt.get("claims")
+    return claims if isinstance(claims, dict) else {}
+
+
+def sub_de_evento(evento) -> str | None:
+    sub = reclamaciones(evento).get("sub")
+    if isinstance(sub, str) and sub.strip():
+        return sub.strip()
+    return None
+
+
+def ruta_de_evento(evento) -> str:
+    if isinstance(evento, dict):
+        ruta = evento.get("routeKey")
+        if isinstance(ruta, str) and ruta:
+            return ruta
+    return "POST /planes"
+
+
+def es_ruta_cuenta(evento) -> bool:
+    return "/cuenta/" in ruta_de_evento(evento)
+
+
+def limpiar_nombre(valor) -> str:
+    if not isinstance(valor, str):
+        return ""
+    return " ".join(normalizar_entrada(valor).split())[:NOMBRE_MAX]
+
+
+def validar_perfil(entrada) -> dict:
+    if not isinstance(entrada, dict):
+        return {"estado": "invalido", "motivo": "perfil invalido"}
+    persona = entrada.get("persona")
+    if not isinstance(persona, dict):
+        return {"estado": "invalido", "motivo": "persona requerida"}
+    alergias = entrada.get("alergias")
+    exclusiones = entrada.get("exclusiones")
+    revision = validar({
+        "persona": persona,
+        "objetivo": {"tipo": "min_costo"},
+        "alergias": [] if alergias is None else alergias,
+        "exclusiones": [] if exclusiones is None else exclusiones,
+        "dias": entrada.get("dias", 7),
+    })
+    if revision.get("estado") != "valido":
+        return revision
+    perfil = {
+        "persona": {
+            campo: revision["persona"][campo] for campo in CLAVES_PERSONA
+        },
+        "alergias": revision["alergias"],
+        "exclusiones": revision["exclusiones"],
+        "dias": revision["dias"],
+        "nota_menu": validar_nota_redaccion(entrada.get("nota_menu")),
+        "nombre": limpiar_nombre(entrada.get("nombre")),
+    }
+    return {"estado": "valido", "perfil": perfil}
+
+
+def _ahora_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def guardar_perfil(tabla, sub: str, perfil: dict) -> dict:
+    actualizado_en = _ahora_iso()
+    tabla.put_item(Item={
+        "pk": f"USER#{sub}",
+        "fecha": "actual",
+        "perfil_json": json.dumps(perfil, ensure_ascii=False),
+        "actualizado_en": actualizado_en,
+    })
+    return {**perfil, "actualizado_en": actualizado_en}
+
+
+def leer_perfil(tabla, sub: str) -> dict | None:
+    item = tabla.get_item(
+        Key={"pk": f"USER#{sub}", "fecha": "actual"}).get("Item")
+    if not isinstance(item, dict):
+        return None
+    try:
+        perfil = json.loads(item.get("perfil_json") or "{}")
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(perfil, dict) or not isinstance(
+            perfil.get("persona"), dict):
+        return None
+    perfil["actualizado_en"] = item.get("actualizado_en")
+    return perfil
+
+
+def resumen_plan(plan: dict) -> dict:
+    alimentos = []
+    for alimento in plan.get("alimentos") or []:
+        if isinstance(alimento, dict) and isinstance(
+                alimento.get("nombre"), str):
+            alimentos.append({
+                "nombre": alimento["nombre"],
+                "gramos": alimento.get("gramos"),
+            })
+    objetivos = plan.get("objetivos")
+    if not isinstance(objetivos, list) or not objetivos:
+        objetivo = plan.get("objetivo")
+        objetivos = [objetivo] if objetivo else []
+    return {
+        "estado": plan.get("estado"),
+        "objetivo": plan.get("objetivo"),
+        "objetivos": objetivos,
+        "dias": plan.get("dias"),
+        "base_peso": plan.get("base_peso", "crudo"),
+        "costo_alimentos": plan.get("costo_alimentos"),
+        "costo_total": plan.get("costo_total"),
+        "margen_abarrote": plan.get("margen_abarrote"),
+        "alimentos": alimentos,
+    }
+
+
+def guardar_plan(tabla, sub: str, plan: dict) -> dict:
+    creado_en = _ahora_iso()
+    plan_id = f"{creado_en}#{uuid.uuid4().hex[:8]}"
+    resumen = {
+        "plan_id": plan_id,
+        "creado_en": creado_en,
+        **resumen_plan(plan),
+    }
+    tabla.put_item(Item={
+        "pk": f"PLAN#{sub}",
+        "fecha": plan_id,
+        "resumen_json": json.dumps(resumen, ensure_ascii=False),
+        "creado_en": creado_en,
+    })
+    return resumen
+
+
+def listar_planes(tabla, sub: str, limite: int = PLANES_MAX) -> list:
+    respuesta = tabla.query(
+        KeyConditionExpression=Key("pk").eq(f"PLAN#{sub}"),
+        ScanIndexForward=False,
+        Limit=limite,
+    )
+    planes = []
+    for item in respuesta.get("Items", []):
+        try:
+            resumen = json.loads(item.get("resumen_json") or "{}")
+        except (TypeError, ValueError):
+            continue
+        if isinstance(resumen, dict):
+            planes.append(resumen)
+    return planes
+
+
+def eliminar_cuenta(tabla, sub: str) -> int:
+    tabla.delete_item(Key={"pk": f"USER#{sub}", "fecha": "actual"})
+    eliminados = 0
+    consulta = {"KeyConditionExpression": Key("pk").eq(f"PLAN#{sub}")}
+    while True:
+        respuesta = tabla.query(**consulta)
+        for item in respuesta.get("Items", []):
+            tabla.delete_item(
+                Key={"pk": item["pk"], "fecha": item["fecha"]})
+            eliminados += 1
+        ultima = respuesta.get("LastEvaluatedKey")
+        if not ultima:
+            break
+        consulta["ExclusiveStartKey"] = ultima
+    return eliminados

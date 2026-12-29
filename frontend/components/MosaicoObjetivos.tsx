@@ -12,6 +12,13 @@ export const PERFIL_INICIAL: PersonaTrigger = {
   actividad: "moderado",
 };
 
+export type PerfilInicial = {
+  persona: PersonaTrigger;
+  alergias?: string[];
+  exclusiones?: string[];
+  dias?: number;
+};
+
 type ObjetivoMosaico = {
   tipo: string;
   titulo: string;
@@ -125,7 +132,7 @@ type ResultadoValidacion = {
   trigger: Trigger | null;
 };
 
-function validarCampos(campos: Campos): ResultadoValidacion {
+function validarCampos(campos: Campos, dias: number = 7): ResultadoValidacion {
   const errores: Record<string, string> = {};
   const edad = Number(campos.edad);
   if (!Number.isFinite(edad) || !Number.isInteger(edad) || edad < 1 || edad > 100) {
@@ -162,7 +169,7 @@ function validarCampos(campos: Campos): ResultadoValidacion {
       objetivo: { tipo: objetivos[0], tipos: objetivos },
       alergias: separarLista(campos.alergias),
       exclusiones: separarLista(campos.exclusiones),
-      dias: 7,
+      dias: Number.isInteger(dias) && dias >= 1 && dias <= 14 ? dias : 7,
     },
   };
 }
@@ -172,6 +179,8 @@ type Props = {
   deshabilitado: boolean;
   triggerEdicion: Trigger | null;
   edicionId: number;
+  perfilInicial?: PerfilInicial | null;
+  perfilVersion?: number;
 };
 
 export default function MosaicoObjetivos({
@@ -179,11 +188,14 @@ export default function MosaicoObjetivos({
   deshabilitado,
   triggerEdicion,
   edicionId,
+  perfilInicial = null,
+  perfilVersion = 0,
 }: Props) {
   const idBase = useId();
   const [abierto, setAbierto] = useState(false);
   const [seleccionados, setSeleccionados] = useState<string[]>(["min_costo"]);
   const [campos, setCampos] = useState<Campos>(CAMPOS_INICIALES);
+  const [dias, setDias] = useState(7);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [intentoEnvio, setIntentoEnvio] = useState(false);
 
@@ -192,11 +204,30 @@ export default function MosaicoObjetivos({
       const desde = camposDesdeTrigger(triggerEdicion);
       setCampos(desde);
       setSeleccionados(desde.objetivos);
+      setDias(triggerEdicion.dias ?? 7);
       setErrores({});
       setIntentoEnvio(false);
       setAbierto(true);
     }
   }, [edicionId, triggerEdicion]);
+
+  useEffect(() => {
+    if (perfilVersion <= 0 || !perfilInicial) {
+      return;
+    }
+    const persona = perfilInicial.persona;
+    setCampos((previos) => ({
+      ...previos,
+      edad: String(persona.edad),
+      sexo: persona.sexo,
+      peso_kg: String(persona.peso_kg),
+      estatura_cm: String(persona.estatura_cm),
+      actividad: persona.actividad,
+      alergias: (perfilInicial.alergias ?? []).join(", "),
+      exclusiones: (perfilInicial.exclusiones ?? []).join(", "),
+    }));
+    setDias(perfilInicial.dias ?? 7);
+  }, [perfilInicial, perfilVersion]);
 
   function alternarObjetivo(tipo: string) {
     setSeleccionados((previos) => {
@@ -226,8 +257,13 @@ export default function MosaicoObjetivos({
 
   function enviarAvanzado(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
+    revisarMosaico();
+  }
+
+  function revisarMosaico() {
     setIntentoEnvio(true);
-    const resultado = validarCampos(campos);
+    const resultado = validarCampos(
+      { ...campos, objetivos: seleccionados }, dias);
     setErrores(resultado.errores);
     if (resultado.trigger) {
       onRevisar(resultado.trigger);
@@ -294,7 +330,7 @@ export default function MosaicoObjetivos({
         <button
           type="button"
           className="boton boton-primario"
-          onClick={() => onRevisar(triggerDeMosaico(seleccionados))}
+          onClick={revisarMosaico}
           disabled={deshabilitado || objetivosSeleccionados.length === 0}
         >
           Revisar {objetivosSeleccionados.length === 1

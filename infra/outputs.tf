@@ -25,3 +25,11 @@ output "pipeline_state_machine_arn" {
 output "pipeline_input" {
   value = jsonencode(local.pipeline_input)
 }
+
+output "cognito_user_pool_id" {
+  value = aws_cognito_user_pool.usuarios.id
+}
+
+output "cognito_client_id" {
+  value = aws_cognito_user_pool_client.web.id
+}

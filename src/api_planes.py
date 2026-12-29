@@ -25,7 +25,16 @@ from src.cache_planes import (
     grupos_alergia,
     item_cache,
 )
-from src.chat_intake import extraer_json, extraer_texto, limpiar_dato_usuario
+from src.chat_intake import extraer_json, extraer_texto
+from src.cuentas import (
+    guardar_perfil,
+    guardar_plan,
+    leer_perfil,
+    listar_planes,
+    ruta_de_evento,
+    sub_de_evento,
+    validar_perfil,
+)
 from src.guardrails import validar_nota_redaccion
 from src.quota import (
     ALPHA_LIMITE_MENSAJE,
@@ -33,14 +42,12 @@ from src.quota import (
     consumir_mensaje_alpha,
     contador_quota,
     devolver_mensaje_alpha,
-    es_titular,
     estimar_tokens,
     extraer_uso_tokens,
     liberar_cuota_global,
     liberar_reserva_tokens,
     liquidar_tokens,
     mensajes_alpha_disponibles,
-    requiere_nombres,
     reservar_tokens,
     tokens_alpha_disponibles,
     tokens_globales_disponibles,
@@ -498,12 +505,79 @@ def redactar_menu(config: dict, canasta: dict, recetas: list,
 
 
 def handler(evento, contexto) -> dict:
-    ruta = evento.get("routeKey") or "POST /planes"
+    ruta = ruta_de_evento(evento)
     if ruta == "GET /precios":
         return precios(evento, contexto)
     if ruta == "GET /historia":
         return historia(evento, contexto)
-    return plan(evento, contexto)
+    if ruta == "GET /cuenta/perfil":
+        return leer_perfil_cuenta(evento)
+    if ruta == "PUT /cuenta/perfil":
+        return guardar_perfil_cuenta(evento)
+    if ruta == "GET /cuenta/planes":
+        return historial_cuenta(evento)
+    if ruta == "POST /cuenta/planes":
+        return plan(evento, contexto)
+    if ruta == "POST /planes":
+        return plan(evento, contexto)
+    return respuesta_invalida("ruta no encontrada")
+
+
+def _respuesta_sin_sesion() -> dict:
+    return {"statusCode": 401, "body": json.dumps(
+        {"error": "autenticacion requerida"})}
+
+
+def _tabla_serving() -> tuple:
+    config = cargar_configuracion()
+    dynamodb = boto3.resource("dynamodb")
+    return dynamodb.Table(config["DYNAMODB_TABLE"])
+
+
+def leer_perfil_cuenta(evento) -> dict:
+    sub = sub_de_evento(evento)
+    if not sub:
+        return _respuesta_sin_sesion()
+    try:
+        tabla = _tabla_serving()
+        return {"statusCode": 200, "body": json.dumps(
+            {"perfil": leer_perfil(tabla, sub)})}
+    except Exception:
+        return {"statusCode": 500, "body": json.dumps(
+            {"error": "no fue posible leer el perfil"})}
+
+
+def guardar_perfil_cuenta(evento) -> dict:
+    sub = sub_de_evento(evento)
+    if not sub:
+        return _respuesta_sin_sesion()
+    cuerpo = leer_cuerpo(evento)
+    if cuerpo is None:
+        return respuesta_invalida("cuerpo invalido")
+    revision = validar_perfil(cuerpo)
+    if revision.get("estado") != "valido":
+        return {"statusCode": 400, "body": json.dumps(revision)}
+    try:
+        tabla = _tabla_serving()
+        guardado = guardar_perfil(tabla, sub, revision["perfil"])
+        return {"statusCode": 200, "body": json.dumps(
+            {"perfil": guardado})}
+    except Exception:
+        return {"statusCode": 500, "body": json.dumps(
+            {"error": "no fue posible guardar el perfil"})}
+
+
+def historial_cuenta(evento) -> dict:
+    sub = sub_de_evento(evento)
+    if not sub:
+        return _respuesta_sin_sesion()
+    try:
+        tabla = _tabla_serving()
+        return {"statusCode": 200, "body": json.dumps(
+            {"planes": listar_planes(tabla, sub)})}
+    except Exception:
+        return {"statusCode": 500, "body": json.dumps(
+            {"error": "no fue posible leer el historial"})}
 
 
 def precios(evento, contexto) -> dict:
@@ -766,22 +840,42 @@ def _revertir_cuota_plan(dynamodb, config: dict, fecha: str,
 
 
 def plan(evento, contexto) -> dict:
+    respuesta = _plan(evento, contexto)
+    ruta = ruta_de_evento(evento)
+    sub = sub_de_evento(evento) if ruta == "POST /cuenta/planes" else None
+    if sub and respuesta.get("statusCode") == 200:
+        try:
+            datos = json.loads(respuesta.get("body") or "{}")
+        except (TypeError, ValueError):
+            datos = None
+        if isinstance(datos, dict) and str(datos.get("estado", "")).startswith(
+                ("optimo", "alternativa_")):
+            try:
+                config = cargar_configuracion()
+                dynamodb = boto3.resource("dynamodb")
+                guardar_plan(
+                    dynamodb.Table(config["DYNAMODB_TABLE"]), sub, datos)
+            except Exception:
+                print(json.dumps({"evento": "historial_no_guardado"}))
+    return respuesta
+
+
+def _plan(evento, contexto) -> dict:
+    ruta = ruta_de_evento(evento)
+    es_cuenta = ruta == "POST /cuenta/planes"
+    sub = sub_de_evento(evento) if es_cuenta else None
+    if es_cuenta and not sub:
+        return {"statusCode": 401, "body": json.dumps(
+            {"error": "autenticacion requerida"})}
     cuerpo = leer_cuerpo(evento)
     if cuerpo is None:
         return respuesta_invalida("cuerpo invalido")
     config = {**cargar_configuracion_nutricional(),
               **cargar_configuracion()}
-    nombre = limpiar_dato_usuario(cuerpo.get("nombre"))
-    apellido = limpiar_dato_usuario(cuerpo.get("apellido"))
-    if requiere_nombres(config) and not (nombre and apellido):
-        return {"statusCode": 400, "body": json.dumps(
-            {"estado": "invalido",
-             "motivo": "nombre y apellido requeridos"})}
-    ilimitado = es_titular(nombre, apellido)
     revision = validar(cuerpo)
     if revision["estado"] != "valido":
         return {"statusCode": 400, "body": json.dumps(revision)}
-    if ilimitado:
+    if es_cuenta:
         huella_alpha = None
     else:
         revision_alpha = verificar_codigo_alpha(
@@ -795,19 +889,20 @@ def plan(evento, contexto) -> dict:
     tabla = dynamodb.Table(config["DYNAMODB_TABLE"])
     if cuerpo.get("solo_revision") is True:
         return {"statusCode": 200, "body": json.dumps(revision)}
-    if not ilimitado:
-        if not tokens_globales_disponibles(
-                dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config):
-            return {"statusCode": 429, "body": json.dumps(
-                {"error": "cupo diario de tokens agotado"})}
-        if (huella_alpha and not tokens_alpha_disponibles(
+    if not tokens_globales_disponibles(
+            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config):
+        return {"statusCode": 429, "body": json.dumps(
+            {"error": "cupo diario de tokens agotado"})}
+    if (not es_cuenta and huella_alpha
+            and not tokens_alpha_disponibles(
                 dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
-            return {"statusCode": 429, "body": json.dumps(
-                {"error": ALPHA_LIMITE_MENSAJE})}
-        if (huella_alpha and not mensajes_alpha_disponibles(
+        return {"statusCode": 429, "body": json.dumps(
+            {"error": ALPHA_LIMITE_MENSAJE})}
+    if (not es_cuenta and huella_alpha
+            and not mensajes_alpha_disponibles(
                 dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
-            return {"statusCode": 429, "body": json.dumps(
-                {"error": ALPHA_LIMITE_MENSAJE})}
+        return {"statusCode": 429, "body": json.dumps(
+            {"error": ALPHA_LIMITE_MENSAJE})}
 
     dias = revision["dias"]
     requerimientos = requerimientos_semanales(revision["requerimientos"], dias)
@@ -823,9 +918,8 @@ def plan(evento, contexto) -> dict:
         str(cuerpo.get("nota_redaccion") or ""))
 
     def revertir(reserva: int = 0) -> None:
-        if not ilimitado:
-            _revertir_cuota_plan(dynamodb, config, fecha_hoy,
-                                 huella_alpha, reserva)
+        _revertir_cuota_plan(dynamodb, config, fecha_hoy,
+                             huella_alpha, reserva)
     requerimientos_dia_bucket = {}
     pasos_bucket = {}
     requerimientos_bucket = {}
@@ -886,22 +980,22 @@ def plan(evento, contexto) -> dict:
                 or narrar_alternativa >= len(todas)
                 or not config.get("BEDROCK_MODEL_ID")):
             return {"statusCode": 200, "body": cacheada["canasta"]}
-        if not ilimitado:
-            if not contador_quota(dynamodb, config["DYNAMODB_TABLE"],
-                                  fecha_hoy,
-                                  int(config.get("QUOTA_DIARIA", 200))):
-                return {"statusCode": 429, "body": json.dumps(
-                    {"error": "cupo diario agotado"})}
-            if (huella_alpha and not consumir_mensaje_alpha(
+        if not contador_quota(dynamodb, config["DYNAMODB_TABLE"],
+                              fecha_hoy,
+                              int(config.get("QUOTA_DIARIA", 200))):
+            return {"statusCode": 429, "body": json.dumps(
+                {"error": "cupo diario agotado"})}
+        if (not es_cuenta and huella_alpha
+                and not consumir_mensaje_alpha(
                     dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
-                revertir()
-                return {"statusCode": 429, "body": json.dumps(
-                    {"error": ALPHA_LIMITE_MENSAJE})}
+            revertir()
+            return {"statusCode": 429, "body": json.dumps(
+                {"error": ALPHA_LIMITE_MENSAJE})}
         try:
             respuesta = renarrar_alternativa(
                 config, tabla, clave, cacheada, plan_cacheado,
                 narrar_alternativa, nota_redaccion, nota_hash,
-                dynamodb=None if ilimitado else dynamodb,
+                dynamodb=dynamodb,
                 fecha=fecha_hoy, alpha_hash=huella_alpha)
         except Exception:
             revertir()
@@ -909,16 +1003,16 @@ def plan(evento, contexto) -> dict:
         if respuesta.get("statusCode") == 429:
             revertir()
         return respuesta
-    if not ilimitado:
-        if not contador_quota(dynamodb, config["DYNAMODB_TABLE"], fecha_hoy,
-                              int(config.get("QUOTA_DIARIA", 200))):
-            return {"statusCode": 429, "body": json.dumps(
-                {"error": "cupo diario agotado"})}
-        if (huella_alpha and not consumir_mensaje_alpha(
+    if not contador_quota(dynamodb, config["DYNAMODB_TABLE"], fecha_hoy,
+                          int(config.get("QUOTA_DIARIA", 200))):
+        return {"statusCode": 429, "body": json.dumps(
+            {"error": "cupo diario agotado"})}
+    if (not es_cuenta and huella_alpha
+            and not consumir_mensaje_alpha(
                 dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
-            revertir()
-            return {"statusCode": 429, "body": json.dumps(
-                {"error": ALPHA_LIMITE_MENSAJE})}
+        revertir()
+        return {"statusCode": 429, "body": json.dumps(
+            {"error": ALPHA_LIMITE_MENSAJE})}
 
     try:
         alimentos, excluidos, edad_datos = construir_alimentos(
@@ -1005,24 +1099,21 @@ def plan(evento, contexto) -> dict:
     except Exception:
         revertir()
         raise
-    if ilimitado:
-        reserva_menu = 0
-    else:
-        try:
-            reserva_menu = reservar_tokens(
-                dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config,
-                huella_alpha,
-                estimar_tokens(
-                    _mensajes_menu(canasta, recetas, nota_redaccion),
-                    MAX_TOKENS_MENU)
-                * INTENTOS_BEDROCK)
-        except Exception:
-            revertir()
-            raise
-        if reserva_menu is None:
-            revertir()
-            return {"statusCode": 429, "body": json.dumps(
-                {"error": "cupo diario de tokens agotado"})}
+    try:
+        reserva_menu = reservar_tokens(
+            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config,
+            huella_alpha,
+            estimar_tokens(
+                _mensajes_menu(canasta, recetas, nota_redaccion),
+                MAX_TOKENS_MENU)
+            * INTENTOS_BEDROCK)
+    except Exception:
+        revertir()
+        raise
+    if reserva_menu is None:
+        revertir()
+        return {"statusCode": 429, "body": json.dumps(
+            {"error": "cupo diario de tokens agotado"})}
     uso_total = {"input_tokens": 0, "output_tokens": 0}
 
     def acumular_uso(uso):
@@ -1040,14 +1131,13 @@ def plan(evento, contexto) -> dict:
                           "rol": "narrativa",
                           "tipo": type(error).__name__}))
         menu = None
-    if not ilimitado:
-        try:
-            liquidar_tokens(
-                dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config,
-                uso_total, huella_alpha, reserva_menu)
-        except Exception:
-            revertir(reserva_menu)
-            raise
+    try:
+        liquidar_tokens(
+            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config,
+            uso_total, huella_alpha, reserva_menu)
+    except Exception:
+        revertir(reserva_menu)
+        raise
     if menu is None:
         canasta["menu"] = menu_determinista(
             canasta, nota_redaccion=nota_redaccion)

@@ -12,16 +12,21 @@ import Chat, {
   type Trigger,
 } from "../../components/Chat";
 import Confirmacion from "../../components/Confirmacion";
+import CuentaBarra, { type PlanHistorial } from "../../components/CuentaBarra";
 import MenuSemanal from "../../components/MenuSemanal";
-import MosaicoObjetivos from "../../components/MosaicoObjetivos";
+import MosaicoObjetivos, {
+  type PerfilInicial,
+} from "../../components/MosaicoObjetivos";
+import {
+  borrarSesion,
+  iniciarSesion,
+  leerSesion,
+  sesionVigente,
+  type SesionCuenta,
+} from "../../lib/cognito";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 const CLAVE_ANONIMA = "canasta_id_anonimo";
-
-function esTitular(nombre: string, apellido: string): boolean {
-  return (nombre.trim().toUpperCase() === "JECT"
-    && apellido.trim().toUpperCase() === "CRUZ");
-}
 
 const PESTANAS = [
   { id: "canasta", etiqueta: "Canasta" },
@@ -162,11 +167,14 @@ export default function Planificador() {
   const [enviandoChat, setEnviandoChat] = useState(false);
   const [errorChat, setErrorChat] = useState<string | null>(null);
   const [avisoChat, setAvisoChat] = useState<string | null>(null);
-  const [nombre, setNombre] = useState("");
-  const [apellido, setApellido] = useState("");
   const [idAnonimo, setIdAnonimo] = useState("");
-  const [accesoConfirmado, setAccesoConfirmado] = useState(false);
-  const [accesoError, setAccesoError] = useState<string | null>(null);
+  const [sesion, setSesion] = useState<SesionCuenta | null>(null);
+  const [nombreVisible, setNombreVisible] = useState("");
+  const [perfilInicial, setPerfilInicial] = useState<PerfilInicial | null>(null);
+  const [perfilVersion, setPerfilVersion] = useState(0);
+  const [historial, setHistorial] = useState<PlanHistorial[]>([]);
+  const [cargandoHistorial, setCargandoHistorial] = useState(false);
+  const [avisoCuenta, setAvisoCuenta] = useState<string | null>(null);
 
   const [revisando, setRevisando] = useState(false);
   const [errorRevision, setErrorRevision] = useState<string | null>(null);
@@ -210,6 +218,185 @@ export default function Planificador() {
     setIdAnonimo(valor);
   }, []);
 
+  useEffect(() => {
+    const guardada = leerSesion();
+    if (guardada) {
+      setSesion(guardada);
+    }
+  }, []);
+
+  const cerrarSesion = useCallback(() => {
+    borrarSesion();
+    setSesion(null);
+    setHistorial([]);
+    setCargandoHistorial(false);
+    setAvisoCuenta(null);
+    setNombreVisible("");
+  }, []);
+
+  const obtenerSesionActiva = useCallback(async () => {
+    if (!sesion) {
+      return null;
+    }
+    const vigente = await sesionVigente(sesion);
+    if (!vigente) {
+      cerrarSesion();
+      return null;
+    }
+    if (vigente.idToken !== sesion.idToken) {
+      setSesion(vigente);
+    }
+    return vigente;
+  }, [cerrarSesion, sesion]);
+
+  const cargarHistorial = useCallback(async () => {
+    if (!sesion) {
+      return;
+    }
+    const activa = await obtenerSesionActiva();
+    if (!activa) {
+      return;
+    }
+    setCargandoHistorial(true);
+    try {
+      const respuesta = await fetch(`${API}/cuenta/planes`, {
+        headers: { authorization: `Bearer ${activa.idToken}` },
+      });
+      if (respuesta.status === 401) {
+        cerrarSesion();
+        return;
+      }
+      const datos = await leerJson(respuesta);
+      if (respuesta.ok && datos && typeof datos === "object") {
+        const lista = (datos as { planes?: PlanHistorial[] }).planes;
+        setHistorial(Array.isArray(lista) ? lista : []);
+      }
+    } catch {
+      setAvisoCuenta("No fue posible cargar tu historial de planes.");
+    } finally {
+      setCargandoHistorial(false);
+    }
+  }, [cerrarSesion, obtenerSesionActiva, sesion]);
+
+  const cargarPerfil = useCallback(async () => {
+    if (!sesion) {
+      return;
+    }
+    const activa = await obtenerSesionActiva();
+    if (!activa) {
+      return;
+    }
+    try {
+      const respuesta = await fetch(`${API}/cuenta/perfil`, {
+        headers: { authorization: `Bearer ${activa.idToken}` },
+      });
+      if (respuesta.status === 401) {
+        cerrarSesion();
+        return;
+      }
+      const datos = await leerJson(respuesta);
+      if (!respuesta.ok || !datos || typeof datos !== "object") {
+        return;
+      }
+      const perfil = (datos as {
+        perfil?: {
+          persona?: PerfilInicial["persona"];
+          alergias?: string[];
+          exclusiones?: string[];
+          dias?: number;
+          nota_menu?: string;
+          nombre?: string;
+        } | null;
+      }).perfil;
+      if (perfil && perfil.persona) {
+        setPerfilInicial({
+          persona: perfil.persona,
+          alergias: perfil.alergias ?? [],
+          exclusiones: perfil.exclusiones ?? [],
+          dias: perfil.dias ?? 7,
+        });
+        setPerfilVersion((valor) => valor + 1);
+        setNota(perfil.nota_menu ?? "");
+        setNombreVisible(perfil.nombre ?? "");
+      }
+    } catch {
+      setAvisoCuenta("No fue posible cargar tu perfil.");
+    }
+  }, [cerrarSesion, obtenerSesionActiva, sesion]);
+
+  useEffect(() => {
+    if (!sesion) {
+      setHistorial([]);
+      return;
+    }
+    void cargarPerfil();
+    void cargarHistorial();
+  }, [sesion?.idToken]);
+
+  const iniciarSesionCuenta = useCallback(
+    async (email: string, password: string): Promise<string | null> => {
+      try {
+        const nueva = await iniciarSesion(email, password);
+        setSesion(nueva);
+        setAvisoCuenta(null);
+        return null;
+      } catch (error) {
+        return error instanceof Error
+          ? error.message
+          : "No fue posible iniciar sesion.";
+      }
+    },
+    []
+  );
+
+  const guardarPerfilCuenta = useCallback(
+    async (trigger: Trigger, notaMenu: string) => {
+      if (!sesion) {
+        return;
+      }
+      const activa = await obtenerSesionActiva();
+      if (!activa) {
+        setAvisoCuenta("Tu sesion expiro. Inicia sesion de nuevo.");
+        return;
+      }
+      try {
+        const respuesta = await fetch(`${API}/cuenta/perfil`, {
+          method: "PUT",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${activa.idToken}`,
+          },
+          body: JSON.stringify({
+            persona: trigger.persona,
+            alergias: trigger.alergias ?? [],
+            exclusiones: trigger.exclusiones ?? [],
+            dias: trigger.dias ?? 7,
+            nota_menu: notaMenu,
+            nombre: nombreVisible,
+          }),
+        });
+        if (respuesta.status === 401) {
+          cerrarSesion();
+          return;
+        }
+        if (!respuesta.ok) {
+          const datos = await leerJson(respuesta);
+          const detalle = datos && typeof datos === "object"
+            ? (datos as { motivo?: string; error?: string })
+            : null;
+          setAvisoCuenta(
+            detalle?.motivo ??
+              detalle?.error ??
+              "No fue posible guardar tu perfil."
+          );
+        }
+      } catch {
+        setAvisoCuenta("No fue posible guardar tu perfil.");
+      }
+    },
+    [cerrarSesion, nombreVisible, obtenerSesionActiva, sesion]
+  );
+
   const revisarTrigger = useCallback(async (trigger: Trigger) => {
     setRevisando(true);
     setErrorRevision(null);
@@ -217,18 +404,42 @@ export default function Planificador() {
     setTriggerActivo(trigger);
     setErrorPlan(null);
     try {
-      const respuesta = await fetch(`${API}/planes`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          ...trigger,
-          solo_revision: true,
-          nombre: nombre.trim(),
-          apellido: apellido.trim(),
-          ...(idAnonimo ? { alpha_code: idAnonimo } : {}),
-        }),
-      });
+      const activa = await obtenerSesionActiva();
+      if (sesion && !activa) {
+        setTriggerActivo(null);
+        setRevision(null);
+        setErrorRevision("Tu sesion expiro. Inicia sesion de nuevo.");
+        return;
+      }
+      const cuerpo: Record<string, unknown> = {
+        ...trigger,
+        solo_revision: true,
+      };
+      if (!activa && idAnonimo) {
+        cuerpo.alpha_code = idAnonimo;
+      }
+      const cabeceras: Record<string, string> = {
+        "content-type": "application/json",
+      };
+      if (activa) {
+        cabeceras.authorization = `Bearer ${activa.idToken}`;
+      }
+      const respuesta = await fetch(
+        `${API}${activa ? "/cuenta/planes" : "/planes"}`,
+        {
+          method: "POST",
+          headers: cabeceras,
+          body: JSON.stringify(cuerpo),
+        }
+      );
       const datos = await leerJson(respuesta);
+      if (respuesta.status === 401) {
+        cerrarSesion();
+        setTriggerActivo(null);
+        setRevision(null);
+        setErrorRevision("Tu sesion expiro. Inicia sesion de nuevo.");
+        return;
+      }
       if (respuesta.status === 403) {
         const detalle =
           datos && typeof datos === "object"
@@ -238,6 +449,18 @@ export default function Planificador() {
         setRevision(null);
         setErrorRevision(
           detalle?.error ?? "No fue posible validar el acceso. Recarga la pagina e intenta de nuevo."
+        );
+        return;
+      }
+      if (respuesta.status === 429) {
+        const detalle =
+          datos && typeof datos === "object"
+            ? (datos as { error?: string })
+            : null;
+        setTriggerActivo(null);
+        setRevision(null);
+        setErrorRevision(
+          detalle?.error ?? "Se agoto el cupo diario. Intenta de nuevo manana."
         );
         return;
       }
@@ -254,7 +477,7 @@ export default function Planificador() {
     } finally {
       setRevisando(false);
     }
-  }, [apellido, idAnonimo, nombre]);
+  }, [cerrarSesion, idAnonimo, obtenerSesionActiva, sesion]);
 
   const solicitarPlan = useCallback(
     async (
@@ -262,23 +485,46 @@ export default function Planificador() {
       extras: Record<string, unknown>
     ): Promise<ResultadoSolicitud> => {
       try {
+        const activa = await obtenerSesionActiva();
+        if (sesion && !activa) {
+          return {
+            ok: false,
+            error: "Tu sesion expiro. Inicia sesion de nuevo.",
+          };
+        }
         const cuerpo: Record<string, unknown> = {
           ...trigger,
           ...extras,
-          nombre: nombre.trim(),
-          apellido: apellido.trim(),
-          ...(idAnonimo ? { alpha_code: idAnonimo } : {}),
         };
-        const respuesta = await fetch(`${API}/planes`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(cuerpo),
-        });
+        if (!activa && idAnonimo) {
+          cuerpo.alpha_code = idAnonimo;
+        }
+        const cabeceras: Record<string, string> = {
+          "content-type": "application/json",
+        };
+        if (activa) {
+          cabeceras.authorization = `Bearer ${activa.idToken}`;
+        }
+        const respuesta = await fetch(
+          `${API}${activa ? "/cuenta/planes" : "/planes"}`,
+          {
+            method: "POST",
+            headers: cabeceras,
+            body: JSON.stringify(cuerpo),
+          }
+        );
         const datos = await leerJson(respuesta);
         const detalle =
           datos && typeof datos === "object"
             ? (datos as { motivo?: string; mensaje?: string; error?: string })
             : null;
+        if (respuesta.status === 401) {
+          cerrarSesion();
+          return {
+            ok: false,
+            error: "Tu sesion expiro. Inicia sesion de nuevo.",
+          };
+        }
         if (respuesta.status === 429 || respuesta.status === 403) {
           return {
             ok: false,
@@ -322,7 +568,7 @@ export default function Planificador() {
         };
       }
     },
-    [apellido, idAnonimo, nombre]
+    [cerrarSesion, idAnonimo, obtenerSesionActiva, sesion]
   );
 
   const enviarMensaje = useCallback(
@@ -334,13 +580,22 @@ export default function Planificador() {
       try {
         const contexto = plan ? contextoDelPlan(plan) : null;
         const borrador = triggerActivo ?? triggerEdicion ?? triggerPlan;
+        const activa = await obtenerSesionActiva();
+        if (sesion && !activa) {
+          setErrorChat("Tu sesion expiro. Inicia sesion de nuevo.");
+          return true;
+        }
         const cuerpo: Record<string, unknown> = {
           mensaje: texto,
           estado: { mensajes },
-          nombre: nombre.trim(),
-          apellido: apellido.trim(),
-          ...(idAnonimo ? { alpha_code: idAnonimo } : {}),
         };
+        if (activa) {
+          if (nombreVisible.trim()) {
+            cuerpo.nombre = nombreVisible.trim();
+          }
+        } else if (idAnonimo) {
+          cuerpo.alpha_code = idAnonimo;
+        }
         if (contexto) {
           cuerpo.contexto_plan = contexto;
         }
@@ -360,18 +615,34 @@ export default function Planificador() {
             preferencia: preferenciaChat,
           };
         }
-        const respuesta = await fetch(`${API}/conversacion`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(cuerpo),
-        });
+        const cabeceras: Record<string, string> = {
+          "content-type": "application/json",
+        };
+        if (activa) {
+          cabeceras.authorization = `Bearer ${activa.idToken}`;
+        }
+        const respuesta = await fetch(
+          `${API}${activa ? "/cuenta/conversacion" : "/conversacion"}`,
+          {
+            method: "POST",
+            headers: cabeceras,
+            body: JSON.stringify(cuerpo),
+          }
+        );
         const datos = (await leerJson(respuesta)) as RespuestaChat | null;
+        if (respuesta.status === 401) {
+          cerrarSesion();
+          setErrorChat("Tu sesion expiro. Inicia sesion de nuevo.");
+          return true;
+        }
         if (respuesta.status === 429 || respuesta.status === 403) {
           setErrorChat(
             datos?.error ??
               (respuesta.status === 403
                 ? "No fue posible validar el acceso. Recarga la pagina e intenta de nuevo."
-                : "Se alcanzo el limite de mensajes de esta conversacion o el cupo diario. Recarga la pagina para iniciar una conversacion nueva; tus datos no se guardan.")
+                : activa
+                  ? "Se alcanzo el cupo diario del servicio. Intenta de nuevo manana."
+                  : "Se alcanzo el limite de mensajes de invitado o el cupo diario. Inicia sesion si tienes cuenta o intenta manana; como invitado tus datos no se guardan.")
           );
           return true;
         }
@@ -440,8 +711,9 @@ export default function Planificador() {
         setEnviandoChat(false);
       }
     },
-    [mensajes, plan, revisarTrigger, revision, nombre, apellido, idAnonimo,
-     triggerActivo, triggerEdicion, triggerPlan, preferenciaChat]
+    [mensajes, plan, revisarTrigger, revision, cerrarSesion, idAnonimo,
+     nombreVisible, obtenerSesionActiva, sesion, triggerActivo, triggerEdicion,
+     triggerPlan, preferenciaChat]
   );
 
   const optimizar = useCallback(async () => {
@@ -452,7 +724,8 @@ export default function Planificador() {
     setErrorPlan(null);
     setErrorResultado(null);
     const notaEfectiva = combinarNota(nota, preferenciaChat);
-    const resultado = await solicitarPlan(triggerActivo, {
+    const triggerUsado = triggerActivo;
+    const resultado = await solicitarPlan(triggerUsado, {
       nota_redaccion: notaEfectiva,
     });
     setEnviandoPlan(false);
@@ -461,14 +734,19 @@ export default function Planificador() {
       return;
     }
     setPlan(resultado.datos);
-    setTriggerPlan(triggerActivo);
+    setTriggerPlan(triggerUsado);
     setNotaPlan(notaEfectiva);
     setPestana("canasta");
     setDesplazarResultado(true);
     setTriggerActivo(null);
     setRevision(null);
     setNota("");
-  }, [enviandoPlan, nota, preferenciaChat, solicitarPlan, triggerActivo]);
+    if (sesion) {
+      void guardarPerfilCuenta(triggerUsado, notaEfectiva);
+      void cargarHistorial();
+    }
+  }, [cargarHistorial, enviandoPlan, guardarPerfilCuenta, nota,
+      preferenciaChat, sesion, solicitarPlan, triggerActivo]);
 
   function volverAEditar() {
     if (triggerActivo) {
@@ -514,6 +792,9 @@ export default function Planificador() {
     }
     setPlan(resultado.datos);
     setPestana("canasta");
+    if (sesion) {
+      void cargarHistorial();
+    }
   }
 
   async function reintentarNarrativa() {
@@ -540,6 +821,9 @@ export default function Planificador() {
       return;
     }
     setPlan(resultado.datos);
+    if (sesion) {
+      void cargarHistorial();
+    }
   }
 
   function manejarTecladoPestanas(
@@ -576,16 +860,6 @@ export default function Planificador() {
       : mensaje
   );
 
-  function confirmarAcceso(evento: React.FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
-    if (!nombre.trim() || !apellido.trim()) {
-      setAccesoError("Ingresa tu nombre y apellido para continuar.");
-      return;
-    }
-    setAccesoError(null);
-    setAccesoConfirmado(true);
-  }
-
   const confirmaTrigger =
     triggerActivo && revision && revision.estado === "valido";
   const rechazoTrigger =
@@ -617,67 +891,6 @@ export default function Planificador() {
     }
   }, [desplazarResultado, enviandoPlan, plan, resultadoRef]);
 
-  if (!accesoConfirmado) {
-    return (
-      <main id="contenido" className="contenedor pagina">
-        <section className="tarjeta" aria-label="Acceso al planificador">
-          <div className="seccion-encabezado">
-            <p className="sobrelinea">Bienvenida</p>
-            <h1>Antes de empezar</h1>
-            <p className="texto-suave">
-              Ingresa tu nombre y apellido una sola vez para usar el
-              planificador. Se usan solo en esta sesion y no se guardan.
-            </p>
-          </div>
-          <form onSubmit={confirmarAcceso} noValidate>
-            <div className="chat-datos">
-              <div className="campo">
-                <label htmlFor="acceso-nombre">Nombre</label>
-                <input
-                  id="acceso-nombre"
-                  type="text"
-                  value={nombre}
-                  onChange={(evento) => {
-                    setNombre(evento.target.value);
-                    if (accesoError) setAccesoError(null);
-                  }}
-                  maxLength={60}
-                  autoComplete="off"
-                  placeholder="Tu nombre"
-                />
-              </div>
-              <div className="campo">
-                <label htmlFor="acceso-apellido">Apellido</label>
-                <input
-                  id="acceso-apellido"
-                  type="text"
-                  value={apellido}
-                  onChange={(evento) => {
-                    setApellido(evento.target.value);
-                    if (accesoError) setAccesoError(null);
-                  }}
-                  maxLength={60}
-                  autoComplete="off"
-                  placeholder="Tu apellido"
-                />
-              </div>
-            </div>
-            {accesoError && (
-              <div className="aviso aviso-error" role="alert">
-                <p>{accesoError}</p>
-              </div>
-            )}
-            <div className="acciones">
-              <button type="submit" className="boton boton-primario">
-                Continuar
-              </button>
-            </div>
-          </form>
-        </section>
-      </main>
-    );
-  }
-
   return (
     <main id="contenido" className="contenedor pagina">
       <div className="cabecera-pagina">
@@ -694,6 +907,17 @@ export default function Planificador() {
         </Link>
       </div>
 
+      <CuentaBarra
+        sesion={sesion}
+        nombreVisible={nombreVisible}
+        onNombreVisible={setNombreVisible}
+        onIniciar={iniciarSesionCuenta}
+        onCerrar={cerrarSesion}
+        historial={historial}
+        cargandoHistorial={cargandoHistorial}
+        avisoCuenta={avisoCuenta}
+      />
+
       {errorRevision && (
         <div className="aviso aviso-error" role="alert">
           <p>{errorRevision}</p>
@@ -705,6 +929,8 @@ export default function Planificador() {
         deshabilitado={revisando || enviandoPlan}
         triggerEdicion={triggerEdicion}
         edicionId={edicionId}
+        perfilInicial={perfilInicial}
+        perfilVersion={perfilVersion}
       />
 
       {revisando && (
@@ -789,7 +1015,7 @@ export default function Planificador() {
         enviando={enviandoChat}
         error={errorChat}
         onEnviar={enviarMensaje}
-        sinLimiteTurnos={esTitular(nombre, apellido)}
+        sinLimiteTurnos={Boolean(sesion)}
       />
 
       {avisoChat && (

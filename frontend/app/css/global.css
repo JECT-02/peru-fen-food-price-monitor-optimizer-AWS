@@ -1114,6 +1114,60 @@ button {
   }
 }
 
+.cuenta-barra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+}
+
+.cuenta-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+.cuenta-cabecera > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  max-width: 70ch;
+}
+
+.cuenta-nombre {
+  max-width: 420px;
+}
+
+.cuenta-historial {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+
+.cuenta-historial h2 {
+  font-size: var(--t-m);
+}
+
+.historial-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+}
+
+.historial-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--esp-2);
+  padding: var(--esp-2);
+  border: 1px solid var(--c-borde);
+  border-radius: var(--radio);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

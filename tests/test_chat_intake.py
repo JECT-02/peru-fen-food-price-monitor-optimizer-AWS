@@ -372,15 +372,56 @@ class ClienteGuardrailFalso:
         return {"body": CuerpoFalso(self.respuesta)}
 
 
-class PruebasNombresObligatorios(unittest.TestCase):
-    def test_sin_nombre_y_apellido_responde_400(self):
-        with mock.patch.dict("os.environ",
-                             {"NOMBRES_OBLIGATORIOS": "1"}), \
-             mock.patch("src.chat_intake.cargar_configuracion",
-                        return_value={"NOMBRES_OBLIGATORIOS": "1"}):
-            respuesta = handler(evento_con("quiero ahorrar en mi canasta"), None)
-        self.assertEqual(respuesta["statusCode"], 400)
-        self.assertIn("nombre", json.loads(respuesta["body"])["error"])
+class PruebasInvitadoYCuenta(unittest.TestCase):
+    def test_invitado_sin_nombre_ni_apellido_usa_el_asistente(self):
+        respuesta_modelo = {"choices": [{"message": {"content": json.dumps(
+            {"mensaje": "Listo.", "trigger": None})}}]}
+        with mock.patch.dict("os.environ", {"DYNAMODB_TABLE": "t"}), \
+             mock.patch("src.chat_intake.boto3.client",
+                        return_value=ClienteFalso(respuesta_modelo)), \
+             mock.patch("src.chat_intake.boto3.resource",
+                        return_value=DynamoFalso()):
+            respuesta = handler(
+                evento_con("quiero ahorrar en mi canasta"), None)
+        self.assertEqual(respuesta["statusCode"], 200)
+        self.assertEqual(json.loads(respuesta["body"])["respuesta"], "Listo.")
+
+    def test_cuenta_omite_limite_de_turnos_y_no_pide_alpha(self):
+        respuesta_modelo = {"choices": [{"message": {"content": json.dumps(
+            {"mensaje": "Listo.", "trigger": None})}}]}
+        estado = {"mensajes": [
+            {"role": "user", "content": f"mensaje {i}"}
+            if i % 2 == 0 else {"role": "assistant", "content": f"respuesta {i}"}
+            for i in range(10)
+        ]}
+        evento = {
+            "routeKey": "POST /cuenta/conversacion",
+            "requestContext": {"authorizer": {"jwt": {
+                "claims": {"sub": "sub-1"}}}},
+            "body": json.dumps({
+                "mensaje": "otro mensaje",
+                "estado": estado,
+            }),
+        }
+        with mock.patch.dict("os.environ", {
+                "DYNAMODB_TABLE": "t", "QUOTA_DIARIA": "20"}), \
+             mock.patch("src.chat_intake.boto3.client",
+                        return_value=ClienteFalso(respuesta_modelo)), \
+             mock.patch("src.chat_intake.boto3.resource",
+                        return_value=DynamoFalso()):
+            respuesta = handler(evento, None)
+        self.assertEqual(respuesta["statusCode"], 200)
+        cuerpo = json.loads(respuesta["body"])
+        self.assertEqual(cuerpo["respuesta"], "Listo.")
+        self.assertEqual(cuerpo["turnos"], 6)
+
+    def test_cuenta_sin_token_devuelve_401(self):
+        respuesta = handler({
+            "routeKey": "POST /cuenta/conversacion",
+            "body": json.dumps({"mensaje": "hola",
+                                "estado": {"mensajes": []}}),
+        }, None)
+        self.assertEqual(respuesta["statusCode"], 401)
 
 
 class PruebasGuardrailChat(unittest.TestCase):
