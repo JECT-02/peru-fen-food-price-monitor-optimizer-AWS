@@ -45,8 +45,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               embarazo, lactancia ni condiciones medicas.
             </p>
             <p>
-              Los datos de tu perfil y tu conversacion no se guardan en el
-              navegador ni en el servidor.
+              Tu nombre, apellido y conversacion no se guardan en el servidor.
+              Solo se guarda un identificador anonimo en el navegador para
+              limitar el uso.
+            </p>
+            <p>
+              Version 1.0. Autores: CRUZ TAIRO, JHON EDMILSON. Todos los
+              derechos reservados.
             </p>
           </div>
         </footer>

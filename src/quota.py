@@ -2,6 +2,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import time
 
 from decimal import Decimal
@@ -14,7 +15,7 @@ TTL_SEGUNDOS = 48 * 3600
 ALPHA_MAX_MENSAJES_DEFAULT = 5
 ALPHA_TTL_SEGUNDOS = 30 * 24 * 3600
 ALPHA_LIMITE_MENSAJE = (
-    "Alcanzaste el limite de la prueba alpha. Escribenos tus comentarios "
+    "Alcanzaste el limite de uso de esta prueba. Escribenos tus comentarios "
     "para mejorar la app."
 )
 
@@ -36,7 +37,7 @@ def _consumir_con_limite(tabla, key: dict, campo: str, limite: int,
     try:
         respuesta = tabla.update_item(
             Key=key,
-            UpdateExpression=f"ADD {campo} :uno SET expires_at :ttl",
+            UpdateExpression=f"SET expires_at = :ttl ADD {campo} :uno",
             ConditionExpression=(
                 f"attribute_not_exists({campo}) OR {campo} < :limite"),
             ExpressionAttributeValues={
@@ -77,16 +78,38 @@ def hash_codigo_alpha(codigo: str) -> str:
     return hashlib.sha256(str(codigo).strip().upper().encode()).hexdigest()
 
 
+def _bandera_activa(valor) -> bool:
+    return str(valor or "").strip().lower() in ("1", "true", "si", "yes")
+
+
+def requiere_nombres(config: dict) -> bool:
+    return _bandera_activa(config.get("NOMBRES_OBLIGATORIOS"))
+
+
+def es_titular(nombre, apellido) -> bool:
+    return (str(nombre or "").strip().upper() == "JECT"
+            and str(apellido or "").strip().upper() == "CRUZ")
+
+
 def verificar_codigo_alpha(config: dict, codigo) -> dict:
     hashes = config_alpha_hashes(config)
-    if not hashes:
-        return {"ok": True, "hash": None, "activo": False}
-    if not isinstance(codigo, str) or not codigo.strip():
-        return {"ok": False, "motivo": "codigo alpha requerido"}
-    huella = hash_codigo_alpha(codigo)
-    if huella not in hashes:
-        return {"ok": False, "motivo": "codigo alpha invalido"}
-    return {"ok": True, "hash": huella, "activo": True}
+    if hashes:
+        if not isinstance(codigo, str) or not codigo.strip():
+            return {"ok": False, "motivo": "codigo requerido"}
+        huella = hash_codigo_alpha(codigo)
+        if huella not in hashes:
+            return {"ok": False, "motivo": "codigo invalido"}
+        return {"ok": True, "hash": huella, "activo": True}
+    if _bandera_activa(config.get("ALPHA_AUTO")):
+        if not isinstance(codigo, str):
+            return {"ok": False, "motivo": "identificador anonimo requerido"}
+        limpio = codigo.strip()
+        if (len(limpio) < 8 or len(limpio) > 128
+                or not re.fullmatch(r"[A-Za-z0-9._:-]+", limpio)):
+            return {"ok": False, "motivo": "identificador anonimo requerido"}
+        return {"ok": True, "hash": hash_codigo_alpha(limpio),
+                "activo": True}
+    return {"ok": True, "hash": None, "activo": False}
 
 
 def _leer_item(tabla, pk: str, fecha: str) -> dict:
@@ -227,7 +250,7 @@ def _ajustar_tokens(tabla, key: dict, cantidad: int,
         return
     tabla.update_item(
         Key=key,
-        UpdateExpression="ADD tokens :cant SET expires_at :ttl",
+        UpdateExpression="SET expires_at = :ttl ADD tokens :cant",
         ExpressionAttributeValues={
             ":cant": int(cantidad),
             ":ttl": int(time.time()) + ttl_segundos,
@@ -247,7 +270,7 @@ def _ajustar_tokens_limite(tabla, key: dict, cantidad: int, limite: int,
     try:
         respuesta = tabla.update_item(
             Key=key,
-            UpdateExpression="ADD tokens :cant SET expires_at :ttl",
+            UpdateExpression="SET expires_at = :ttl ADD tokens :cant",
             ConditionExpression=(
                 "attribute_not_exists(tokens) OR tokens <= :tope"),
             ExpressionAttributeValues={
@@ -284,7 +307,7 @@ def _reservar_contador(tabla, key: dict, limite: int, cantidad: int,
     try:
         respuesta = tabla.update_item(
             Key=key,
-            UpdateExpression="ADD tokens :cant SET expires_at :ttl",
+            UpdateExpression="SET expires_at = :ttl ADD tokens :cant",
             ConditionExpression=(
                 "attribute_not_exists(tokens) OR tokens <= :tope"),
             ExpressionAttributeValues={
@@ -406,7 +429,7 @@ def registrar_uso_tokens(dynamodb, tabla_nombre: str, fecha: str,
     ahora = int(time.time())
     tabla.update_item(
         Key={"pk": f"QUOTA#{fecha}", "fecha": fecha},
-        UpdateExpression="ADD tokens :total SET expires_at :ttl",
+        UpdateExpression="SET expires_at = :ttl ADD tokens :total",
         ExpressionAttributeValues={
             ":total": total,
             ":ttl": ahora + TTL_SEGUNDOS,
@@ -416,7 +439,7 @@ def registrar_uso_tokens(dynamodb, tabla_nombre: str, fecha: str,
     if huella_alpha:
         tabla.update_item(
             Key={"pk": f"ALPHA#{huella_alpha}", "fecha": "actual"},
-            UpdateExpression="ADD tokens :total SET expires_at :ttl",
+            UpdateExpression="SET expires_at = :ttl ADD tokens :total",
             ExpressionAttributeValues={
                 ":total": total,
                 ":ttl": ahora + ALPHA_TTL_SEGUNDOS,

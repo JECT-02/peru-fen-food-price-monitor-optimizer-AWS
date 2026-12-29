@@ -17,3 +17,11 @@ output "lambda_sisap" {
 output "param_root" {
   value = "/${var.project}/${var.environment}"
 }
+
+output "pipeline_state_machine_arn" {
+  value = aws_sfn_state_machine.pipeline.arn
+}
+
+output "pipeline_input" {
+  value = jsonencode(local.pipeline_input)
+}

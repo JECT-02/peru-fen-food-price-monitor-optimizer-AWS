@@ -16,6 +16,7 @@ from src.quota import (
     ALPHA_LIMITE_MENSAJE,
     cargar_configuracion,
     consumir_mensaje_alpha,
+    es_titular,
     contador_quota,
     devolver_mensaje_alpha,
     estimar_tokens,
@@ -24,6 +25,7 @@ from src.quota import (
     liberar_reserva_tokens,
     liquidar_tokens,
     mensajes_alpha_disponibles,
+    requiere_nombres,
     reservar_tokens,
     tokens_alpha_disponibles,
     tokens_globales_disponibles,
@@ -34,7 +36,7 @@ from src.validador_trigger import MENSAJE_FUERA_DE_ALCANCE, validar
 MAX_MENSAJES_EN_ESTADO = 10
 MAX_TURNOS = MAX_MENSAJES_EN_ESTADO // 2
 MAX_CONTEXTO_PLAN = 16000
-MODELO_DEFAULT = "deepseek.v3.2"
+MODELO_DEFAULT = "openai.gpt-oss-120b-1:0"
 RESPUESTA_SEGURA = (
     "Puedo ayudarte solo con tu plan de alimentacion. Cuentame tu edad, "
     "peso, estatura, actividad, objetivo y presupuesto semanal."
@@ -119,7 +121,11 @@ def extraer_texto(respuesta) -> str | None:
     ):
         valor = buscar_ruta(respuesta, ruta)
         if isinstance(valor, str) and valor.strip():
-            return valor
+            limpio = re.sub(
+                r"<(?:reasoning|analysis)>.*?</(?:reasoning|analysis)>",
+                "", valor, flags=re.DOTALL | re.IGNORECASE).strip()
+            if limpio:
+                return limpio
     return None
 
 
@@ -147,7 +153,8 @@ def invocar_modelo(config: dict, mensajes: list,
     cliente = boto3.client("bedrock-runtime")
     parametros = {
         "modelId": modelo,
-        "body": json.dumps({"messages": mensajes, "max_tokens": 1000}),
+        "body": json.dumps({"messages": mensajes, "max_tokens": 1000,
+                            "reasoning_effort": "low"}),
     }
     if config.get("GUARDRAIL_ID") and config.get("GUARDRAIL_VERSION"):
         parametros["guardrailIdentifier"] = config["GUARDRAIL_ID"]
@@ -246,6 +253,12 @@ def handler(evento, contexto) -> dict:
         return {"statusCode": 400, "body": json.dumps(
             {"estado": "invalido", "motivo": "cuerpo invalido"})}
     config = cargar_configuracion()
+    nombre = limpiar_dato_usuario(cuerpo.get("nombre"))
+    apellido = limpiar_dato_usuario(cuerpo.get("apellido"))
+    if requiere_nombres(config) and not (nombre and apellido):
+        return {"statusCode": 400, "body": json.dumps(
+            {"error": "nombre y apellido requeridos"})}
+    ilimitado = es_titular(nombre, apellido)
     estado = cuerpo.get("estado") or {}
     revision_entrada = validar_entrada_chat(cuerpo.get("mensaje"), estado)
     if not revision_entrada["ok"]:
@@ -266,49 +279,52 @@ def handler(evento, contexto) -> dict:
                           if m["role"] == "user"),
             "estado": conservado,
         })}
-    revision_alpha = verificar_codigo_alpha(config, cuerpo.get("alpha_code"))
-    if not revision_alpha["ok"]:
-        return {"statusCode": 403, "body": json.dumps(
-            {"error": revision_alpha["motivo"]})}
-    huella_alpha = revision_alpha["hash"]
+    if ilimitado:
+        huella_alpha = None
+    else:
+        revision_alpha = verificar_codigo_alpha(
+            config, cuerpo.get("alpha_code"))
+        if not revision_alpha["ok"]:
+            return {"statusCode": 403, "body": json.dumps(
+                {"error": revision_alpha["motivo"]})}
+        huella_alpha = revision_alpha["hash"]
     historial = [m for m in estado.get("mensajes", [])
                  if isinstance(m, dict)
                  and m.get("role") in ("user", "assistant")
                  and str(m.get("content", "")).strip()]
     turnos_previos = sum(1 for m in historial if m["role"] == "user")
-    if turnos_previos >= MAX_TURNOS:
+    if not ilimitado and turnos_previos >= MAX_TURNOS:
         return {"statusCode": 429, "body": json.dumps(
             {"error": "limite de turnos por conversacion"})}
     dynamodb = boto3.resource("dynamodb")
     fecha_hoy = datetime.now(timezone.utc).date().isoformat()
-    if not tokens_globales_disponibles(
-            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config):
-        return {"statusCode": 429, "body": json.dumps(
-            {"error": "cupo diario de tokens agotado"})}
-    if (huella_alpha and not tokens_alpha_disponibles(
-            dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
-        return {"statusCode": 429, "body": json.dumps(
-            {"error": ALPHA_LIMITE_MENSAJE})}
-    if (huella_alpha and not mensajes_alpha_disponibles(
-            dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
-        return {"statusCode": 429, "body": json.dumps(
-            {"error": ALPHA_LIMITE_MENSAJE})}
-    if not contador_quota(
-            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy,
-            int(config.get("QUOTA_DIARIA", 200))):
-        return {"statusCode": 429, "body": json.dumps(
-            {"error": "cupo diario agotado"})}
-    if (huella_alpha and not consumir_mensaje_alpha(
-            dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
-        liberar_cuota_global(
-            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy)
-        return {"statusCode": 429, "body": json.dumps(
-            {"error": ALPHA_LIMITE_MENSAJE})}
+    if not ilimitado:
+        if not tokens_globales_disponibles(
+                dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config):
+            return {"statusCode": 429, "body": json.dumps(
+                {"error": "cupo diario de tokens agotado"})}
+        if (huella_alpha and not tokens_alpha_disponibles(
+                dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
+            return {"statusCode": 429, "body": json.dumps(
+                {"error": ALPHA_LIMITE_MENSAJE})}
+        if (huella_alpha and not mensajes_alpha_disponibles(
+                dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
+            return {"statusCode": 429, "body": json.dumps(
+                {"error": ALPHA_LIMITE_MENSAJE})}
+        if not contador_quota(
+                dynamodb, config["DYNAMODB_TABLE"], fecha_hoy,
+                int(config.get("QUOTA_DIARIA", 200))):
+            return {"statusCode": 429, "body": json.dumps(
+                {"error": "cupo diario agotado"})}
+        if (huella_alpha and not consumir_mensaje_alpha(
+                dynamodb, config["DYNAMODB_TABLE"], huella_alpha, config)):
+            liberar_cuota_global(
+                dynamodb, config["DYNAMODB_TABLE"], fecha_hoy)
+            return {"statusCode": 429, "body": json.dumps(
+                {"error": ALPHA_LIMITE_MENSAJE})}
     bloque_usuario = ("<mensaje_usuario>"
                       f"{escapar_delimitadores(revision_entrada['mensaje'])}"
                       "</mensaje_usuario>")
-    nombre = limpiar_dato_usuario(cuerpo.get("nombre"))
-    apellido = limpiar_dato_usuario(cuerpo.get("apellido"))
     bloque_nombre = ""
     nombre_completo = " ".join(parte for parte in (nombre, apellido)
                                if parte)
@@ -323,25 +339,29 @@ def handler(evento, contexto) -> dict:
     mensajes_modelo = (
         [{"role": "system", "content": INSTRUCCIONES}]
         + conversacion_modelo)
-    try:
-        reserva_tokens = reservar_tokens(
-            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config,
-            huella_alpha, estimar_tokens(mensajes_modelo, 1000))
-    except Exception:
-        _revertir_consumo_chat(
-            dynamodb, config, fecha_hoy, huella_alpha)
-        raise
-    if reserva_tokens is None:
-        _revertir_consumo_chat(
-            dynamodb, config, fecha_hoy, huella_alpha)
-        return {"statusCode": 429, "body": json.dumps(
-            {"error": "cupo diario de tokens agotado"})}
+    if ilimitado:
+        reserva_tokens = 0
+    else:
+        try:
+            reserva_tokens = reservar_tokens(
+                dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config,
+                huella_alpha, estimar_tokens(mensajes_modelo, 1000))
+        except Exception:
+            _revertir_consumo_chat(
+                dynamodb, config, fecha_hoy, huella_alpha)
+            raise
+        if reserva_tokens is None:
+            _revertir_consumo_chat(
+                dynamodb, config, fecha_hoy, huella_alpha)
+            return {"statusCode": 429, "body": json.dumps(
+                {"error": "cupo diario de tokens agotado"})}
     try:
         resultado_modelo = invocar_modelo(
             config, mensajes_modelo, devolver_uso=True)
     except Exception:
-        _revertir_consumo_chat(
-            dynamodb, config, fecha_hoy, huella_alpha, reserva_tokens)
+        if not ilimitado:
+            _revertir_consumo_chat(
+                dynamodb, config, fecha_hoy, huella_alpha, reserva_tokens)
         raise
     intervenido = False
     if isinstance(resultado_modelo, tuple) and len(resultado_modelo) == 3:
@@ -350,14 +370,15 @@ def handler(evento, contexto) -> dict:
         texto, uso = resultado_modelo
     else:
         texto, uso = resultado_modelo, None
-    try:
-        liquidar_tokens(
-            dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config, uso,
-            huella_alpha, reserva_tokens)
-    except Exception:
-        _revertir_consumo_chat(
-            dynamodb, config, fecha_hoy, huella_alpha, reserva_tokens)
-        raise
+    if not ilimitado:
+        try:
+            liquidar_tokens(
+                dynamodb, config["DYNAMODB_TABLE"], fecha_hoy, config, uso,
+                huella_alpha, reserva_tokens)
+        except Exception:
+            _revertir_consumo_chat(
+                dynamodb, config, fecha_hoy, huella_alpha, reserva_tokens)
+            raise
     sobre = extraer_json(texto or "")
     if intervenido:
         respuesta = RESPUESTA_SEGURA

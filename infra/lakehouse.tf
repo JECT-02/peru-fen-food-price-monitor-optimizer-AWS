@@ -261,6 +261,32 @@ resource "aws_s3_bucket_public_access_block" "staging" {
   restrict_public_buckets = true
 }
 
+locals {
+  pipeline_input = {
+    fuentes = concat(
+      [for tienda in split(",", replace(lookup(var.config, "INGESTA_TIENDAS", "plazavea,wong,metro"), " ", "")) : {
+        fuente  = "vtex-${tienda}"
+        tienda  = tienda
+        funcion = aws_lambda_function.scraper_vtex.function_name
+        topicos = { alertas = aws_sns_topic.alertas.arn }
+      }],
+      [{
+        fuente  = "sisap"
+        funcion = aws_lambda_function.scraper_sisap.function_name
+        topicos = { alertas = aws_sns_topic.alertas.arn }
+      }]
+    )
+    topicos = { alertas = aws_sns_topic.alertas.arn }
+    athena  = { workgroup = aws_athena_workgroup.principal.id }
+    funciones = {
+      silver   = aws_lambda_function.silver.function_name
+      cargador = aws_lambda_function.dynamodb_loader.function_name
+      catalogo = aws_lambda_function.catalogo_loader.function_name
+    }
+    dynamodb = { tabla = aws_dynamodb_table.precios.name }
+  }
+}
+
 resource "aws_scheduler_schedule" "pipeline_0500" {
   name                = "${var.project}-${var.environment}-pipeline-0500"
   schedule_expression = "cron(0 10 * * ? *)"
@@ -272,29 +298,7 @@ resource "aws_scheduler_schedule" "pipeline_0500" {
   target {
     arn      = aws_sfn_state_machine.pipeline.arn
     role_arn = aws_iam_role.stepfunctions.arn
-    input = jsonencode({
-      fuentes = concat(
-        [for tienda in split(",", replace(lookup(var.config, "INGESTA_TIENDAS", "plazavea,wong,metro"), " ", "")) : {
-          fuente  = "vtex-${tienda}"
-          tienda  = tienda
-          funcion = aws_lambda_function.scraper_vtex.function_name
-          topicos = { alertas = aws_sns_topic.alertas.arn }
-        }],
-        [{
-          fuente  = "sisap"
-          funcion = aws_lambda_function.scraper_sisap.function_name
-          topicos = { alertas = aws_sns_topic.alertas.arn }
-        }]
-      )
-      topicos = { alertas = aws_sns_topic.alertas.arn }
-      athena  = { workgroup = aws_athena_workgroup.principal.id }
-      funciones = {
-        silver   = aws_lambda_function.silver.function_name
-        cargador = aws_lambda_function.dynamodb_loader.function_name
-        catalogo = aws_lambda_function.catalogo_loader.function_name
-      }
-      dynamodb = { tabla = aws_dynamodb_table.precios.name }
-    })
+    input    = jsonencode(local.pipeline_input)
   }
 }
 
@@ -309,28 +313,6 @@ resource "aws_scheduler_schedule" "pipeline_2100" {
   target {
     arn      = aws_sfn_state_machine.pipeline.arn
     role_arn = aws_iam_role.stepfunctions.arn
-    input = jsonencode({
-      fuentes = concat(
-        [for tienda in split(",", replace(lookup(var.config, "INGESTA_TIENDAS", "plazavea,wong,metro"), " ", "")) : {
-          fuente  = "vtex-${tienda}"
-          tienda  = tienda
-          funcion = aws_lambda_function.scraper_vtex.function_name
-          topicos = { alertas = aws_sns_topic.alertas.arn }
-        }],
-        [{
-          fuente  = "sisap"
-          funcion = aws_lambda_function.scraper_sisap.function_name
-          topicos = { alertas = aws_sns_topic.alertas.arn }
-        }]
-      )
-      topicos = { alertas = aws_sns_topic.alertas.arn }
-      athena  = { workgroup = aws_athena_workgroup.principal.id }
-      funciones = {
-        silver   = aws_lambda_function.silver.function_name
-        cargador = aws_lambda_function.dynamodb_loader.function_name
-        catalogo = aws_lambda_function.catalogo_loader.function_name
-      }
-      dynamodb = { tabla = aws_dynamodb_table.precios.name }
-    })
+    input    = jsonencode(local.pipeline_input)
   }
 }

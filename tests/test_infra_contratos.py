@@ -54,6 +54,8 @@ class PruebasContratosInfra(unittest.TestCase):
         self.assertIn("terraform apply", deploy)
         self.assertIn("TF_STATE_BUCKET", deploy)
         self.assertIn("-backend-config", deploy)
+        self.assertIn("pipeline_state_machine_arn", deploy)
+        self.assertIn("start-execution", deploy)
         self.assertIn('backend "s3"', leer("infra/providers.tf"))
         self.assertTrue((RAIZ / "infra" / "terraform.dev.tfvars").is_file())
         self.assertTrue((RAIZ / "infra" / "terraform.prod.tfvars").is_file())
@@ -72,9 +74,8 @@ class PruebasContratosInfra(unittest.TestCase):
         for archivo in ("infra/terraform.dev.tfvars",
                         "infra/terraform.prod.tfvars"):
             contenido = leer(archivo)
-            valor = contenido.split("ALPHA_CODIGOS_HASH")[1].split("\n")[0]
-            huella = valor.split("=")[1].strip().strip('"')
-            self.assertRegex(huella, r"^[0-9a-f]{64}$", archivo)
+            self.assertIn("ALPHA_AUTO", contenido, archivo)
+            self.assertIn("NOMBRES_OBLIGATORIOS", contenido, archivo)
 
     def test_pipeline_automatiza_lakehouse_y_catalogo(self):
         asl = leer("infra/stepfunctions.asl.json")
@@ -107,7 +108,7 @@ class PruebasContratosInfra(unittest.TestCase):
         self.assertIn("dynamodb:Query", politica_silver)
         producto = leer("infra/producto.tf")
         self.assertNotIn('Resource = ["*"]', producto)
-        self.assertIn("foundation-model/deepseek.v3.2", producto)
+        self.assertIn("foundation-model/openai.gpt-oss-120b-1:0", producto)
         self.assertIn("dynamodb:BatchGetItem", producto)
         self.assertNotIn('"dynamodb:Scan"', producto)
         politica_chat = producto.split('resource "aws_iam_role_policy" "chat"')[1]

@@ -89,6 +89,9 @@ class PruebasChatIntake(unittest.TestCase):
         self.assertEqual(extraer_texto(
             {"content": [{"text": "c"}]}), "c")
         self.assertIsNone(extraer_texto({}))
+        self.assertEqual(extraer_texto({"choices": [{"message": {
+            "content": "<reasoning>piensa</reasoning>{\"mensaje\":\"hola\"}"
+        }}]}), '{"mensaje":"hola"}')
 
     def test_extraer_json_directo_e_incrustado(self):
         self.assertEqual(extraer_json('{"mensaje": "hola"}'),
@@ -250,6 +253,17 @@ class ClienteGuardrailFalso:
     def invoke_model(self, **kwargs):
         self.parametros.append(kwargs)
         return {"body": CuerpoFalso(self.respuesta)}
+
+
+class PruebasNombresObligatorios(unittest.TestCase):
+    def test_sin_nombre_y_apellido_responde_400(self):
+        with mock.patch.dict("os.environ",
+                             {"NOMBRES_OBLIGATORIOS": "1"}), \
+             mock.patch("src.chat_intake.cargar_configuracion",
+                        return_value={"NOMBRES_OBLIGATORIOS": "1"}):
+            respuesta = handler(evento_con("quiero ahorrar en mi canasta"), None)
+        self.assertEqual(respuesta["statusCode"], 400)
+        self.assertIn("nombre", json.loads(respuesta["body"])["error"])
 
 
 class PruebasGuardrailChat(unittest.TestCase):

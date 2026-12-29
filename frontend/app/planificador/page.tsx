@@ -16,6 +16,12 @@ import MenuSemanal from "../../components/MenuSemanal";
 import MosaicoObjetivos from "../../components/MosaicoObjetivos";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "";
+const CLAVE_ANONIMA = "canasta_id_anonimo";
+
+function esTitular(nombre: string, apellido: string): boolean {
+  return (nombre.trim().toUpperCase() === "JECT"
+    && apellido.trim().toUpperCase() === "CRUZ");
+}
 
 const PESTANAS = [
   { id: "canasta", etiqueta: "Canasta" },
@@ -145,7 +151,9 @@ export default function Planificador() {
   const [avisoChat, setAvisoChat] = useState<string | null>(null);
   const [nombre, setNombre] = useState("");
   const [apellido, setApellido] = useState("");
-  const [alphaCode, setAlphaCode] = useState("");
+  const [idAnonimo, setIdAnonimo] = useState("");
+  const [accesoConfirmado, setAccesoConfirmado] = useState(false);
+  const [accesoError, setAccesoError] = useState<string | null>(null);
 
   const [revisando, setRevisando] = useState(false);
   const [errorRevision, setErrorRevision] = useState<string | null>(null);
@@ -168,10 +176,20 @@ export default function Planificador() {
   const [reintentandoNarrativa, setReintentandoNarrativa] = useState(false);
 
   useEffect(() => {
-    const codigo = new URLSearchParams(window.location.search).get("alpha");
-    if (codigo) {
-      setAlphaCode(codigo);
+    let valor = "";
+    try {
+      valor = window.localStorage.getItem(CLAVE_ANONIMA) ?? "";
+      if (!valor) {
+        valor = typeof crypto !== "undefined"
+          && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+        window.localStorage.setItem(CLAVE_ANONIMA, valor);
+      }
+    } catch {
+      valor = `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
     }
+    setIdAnonimo(valor);
   }, []);
 
   const revisarTrigger = useCallback(async (trigger: Trigger) => {
@@ -187,7 +205,9 @@ export default function Planificador() {
         body: JSON.stringify({
           ...trigger,
           solo_revision: true,
-          ...(alphaCode.trim() ? { alpha_code: alphaCode.trim() } : {}),
+          nombre: nombre.trim(),
+          apellido: apellido.trim(),
+          ...(idAnonimo ? { alpha_code: idAnonimo } : {}),
         }),
       });
       const datos = await leerJson(respuesta);
@@ -199,7 +219,7 @@ export default function Planificador() {
         setTriggerActivo(null);
         setRevision(null);
         setErrorRevision(
-          detalle?.error ?? "El codigo de prueba alpha no es valido."
+          detalle?.error ?? "No fue posible validar el acceso. Recarga la pagina e intenta de nuevo."
         );
         return;
       }
@@ -216,7 +236,7 @@ export default function Planificador() {
     } finally {
       setRevisando(false);
     }
-  }, [alphaCode]);
+  }, [apellido, idAnonimo, nombre]);
 
   const solicitarPlan = useCallback(
     async (
@@ -227,7 +247,9 @@ export default function Planificador() {
         const cuerpo: Record<string, unknown> = {
           ...trigger,
           ...extras,
-          ...(alphaCode.trim() ? { alpha_code: alphaCode.trim() } : {}),
+          nombre: nombre.trim(),
+          apellido: apellido.trim(),
+          ...(idAnonimo ? { alpha_code: idAnonimo } : {}),
         };
         const respuesta = await fetch(`${API}/planes`, {
           method: "POST",
@@ -246,7 +268,7 @@ export default function Planificador() {
               detalle?.error ??
               (respuesta.status === 429
                 ? "Se agoto el cupo diario de planes o tokens. Intenta de nuevo manana."
-                : "El codigo de prueba alpha no es valido."),
+                : "No fue posible validar el acceso. Recarga la pagina e intenta de nuevo."),
           };
         }
         if (respuesta.status === 400) {
@@ -277,7 +299,7 @@ export default function Planificador() {
         };
       }
     },
-    [alphaCode]
+    [apellido, idAnonimo, nombre]
   );
 
   const enviarMensaje = useCallback(
@@ -291,9 +313,9 @@ export default function Planificador() {
         const cuerpo: Record<string, unknown> = {
           mensaje: texto,
           estado: { mensajes },
-          ...(nombre.trim() ? { nombre: nombre.trim() } : {}),
-          ...(apellido.trim() ? { apellido: apellido.trim() } : {}),
-          ...(alphaCode.trim() ? { alpha_code: alphaCode.trim() } : {}),
+          nombre: nombre.trim(),
+          apellido: apellido.trim(),
+          ...(idAnonimo ? { alpha_code: idAnonimo } : {}),
         };
         if (contexto) {
           cuerpo.contexto_plan = contexto;
@@ -308,14 +330,15 @@ export default function Planificador() {
           setErrorChat(
             datos?.error ??
               (respuesta.status === 403
-                ? "El codigo de prueba alpha no es valido."
+                ? "No fue posible validar el acceso. Recarga la pagina e intenta de nuevo."
                 : "Se alcanzo el limite de mensajes de esta conversacion o el cupo diario. Recarga la pagina para iniciar una conversacion nueva; tus datos no se guardan.")
           );
           return true;
         }
         if (!respuesta.ok || !datos) {
           setErrorChat(
-            "No fue posible obtener respuesta del asistente. Intenta de nuevo."
+            datos?.error ??
+              "No fue posible obtener respuesta del asistente. Intenta de nuevo."
           );
           return false;
         }
@@ -370,7 +393,7 @@ export default function Planificador() {
         setEnviandoChat(false);
       }
     },
-    [mensajes, plan, revisarTrigger, nombre, apellido, alphaCode]
+    [mensajes, plan, revisarTrigger, nombre, apellido, idAnonimo]
   );
 
   const optimizar = useCallback(async () => {
@@ -502,6 +525,16 @@ export default function Planificador() {
       : mensaje
   );
 
+  function confirmarAcceso(evento: React.FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    if (!nombre.trim() || !apellido.trim()) {
+      setAccesoError("Ingresa tu nombre y apellido para continuar.");
+      return;
+    }
+    setAccesoError(null);
+    setAccesoConfirmado(true);
+  }
+
   const confirmaTrigger =
     triggerActivo && revision && revision.estado === "valido";
   const rechazoTrigger =
@@ -509,6 +542,67 @@ export default function Planificador() {
   const infactible = plan ? esInfactible(plan) : false;
   const accionesPlanOcupadas =
     cargandoAlternativa !== null || reintentandoNarrativa;
+
+  if (!accesoConfirmado) {
+    return (
+      <main id="contenido" className="contenedor pagina">
+        <section className="tarjeta" aria-label="Acceso al planificador">
+          <div className="seccion-encabezado">
+            <p className="sobrelinea">Bienvenida</p>
+            <h1>Antes de empezar</h1>
+            <p className="texto-suave">
+              Ingresa tu nombre y apellido para usar el planificador. Se usan
+              solo en esta sesion y no se guardan.
+            </p>
+          </div>
+          <form onSubmit={confirmarAcceso} noValidate>
+            <div className="chat-datos">
+              <div className="campo">
+                <label htmlFor="acceso-nombre">Nombre</label>
+                <input
+                  id="acceso-nombre"
+                  type="text"
+                  value={nombre}
+                  onChange={(evento) => {
+                    setNombre(evento.target.value);
+                    if (accesoError) setAccesoError(null);
+                  }}
+                  maxLength={60}
+                  autoComplete="off"
+                  placeholder="Tu nombre"
+                />
+              </div>
+              <div className="campo">
+                <label htmlFor="acceso-apellido">Apellido</label>
+                <input
+                  id="acceso-apellido"
+                  type="text"
+                  value={apellido}
+                  onChange={(evento) => {
+                    setApellido(evento.target.value);
+                    if (accesoError) setAccesoError(null);
+                  }}
+                  maxLength={60}
+                  autoComplete="off"
+                  placeholder="Tu apellido"
+                />
+              </div>
+            </div>
+            {accesoError && (
+              <div className="aviso aviso-error" role="alert">
+                <p>{accesoError}</p>
+              </div>
+            )}
+            <div className="acciones">
+              <button type="submit" className="boton boton-primario">
+                Continuar
+              </button>
+            </div>
+          </form>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main id="contenido" className="contenedor pagina">
@@ -620,10 +714,9 @@ export default function Planificador() {
         onEnviar={enviarMensaje}
         nombre={nombre}
         apellido={apellido}
-        alphaCode={alphaCode}
+        sinLimiteTurnos={esTitular(nombre, apellido)}
         onNombre={setNombre}
         onApellido={setApellido}
-        onAlphaCode={setAlphaCode}
       />
 
       {avisoChat && (

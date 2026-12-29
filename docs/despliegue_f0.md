@@ -31,15 +31,15 @@ terraform -chdir=infra plan -var-file=terraform.dev.tfvars
 
 Revision punto por punto del plan antes de aprobar: 4 buckets S3 (bronze, staging, athena-resultados, recetario) con bloqueo publico y cifrado, 1 objeto `recetario.json` en el bucket de recetario, roles y politicas IAM separados (scrapers, silver, dataloader, catalogo_loader, chat, planes, stepfunctions), 7 log groups (retencion 14), 1 topico SNS + 1 suscripcion email, 1 Budget (10 USD), 1 guardrail de Bedrock con su version, 7 Lambdas (arm64, python3.12: scraper-vtex, scraper-sisap, silver, dynamodb-loader, planes, chat, catalogo-loader), 2 schedules, 1 API Gateway HTTP, 1 workgroup Athena, 1 tabla DynamoDB y 23 parametros SSM en la plantilla de ejemplo o 24 en dev y prod con `ALPHA_CODIGOS_HASH` configurado. Cero recursos que se deban reemplazar o destruir.
 
-### Configuracion de la prueba alpha
+### Configuracion del limite de uso
 
-`config.ALPHA_CODIGOS_HASH` contiene los SHA-256 de los codigos anonimos de invitacion separados por coma; en `infra/terraform.dev.tfvars` e `infra/terraform.prod.tfvars` se incluye un hash generado para la prueba y `infra/terraform.tfvars.example` deja el valor vacio como plantilla. El backend normaliza cada codigo con `strip().upper()` antes de hashear. Para rotar o agregar codigos, generar el SHA-256 sin versionar el codigo en texto plano:
+En `dev` y `prod`, `ALPHA_AUTO = "1"` habilita el identificador anonimo generado por el navegador: el frontend crea un UUID en `localStorage` y el backend guarda solo su SHA-256 en `ALPHA#{hash}` con los contadores de mensajes y tokens. No se crean codigos manuales por usuario y no se almacenan IP ni datos personales. `ALPHA_CODIGOS_HASH` queda vacio en la plantilla y permite el modo legado de codigos estaticos si se configura; para generar un hash se usa sha256 sin versionar el codigo en texto plano:
 
 ```
 python -c "import hashlib; print(hashlib.sha256('ALPHA-XXXX-XXXX-XXXX'.strip().upper().encode()).hexdigest())"
 ```
 
-Los limites configurables son `ALPHA_MAX_MENSAJES` (5 por defecto), `ALPHA_MAX_TOKENS` (20000 por defecto) y `QUOTA_TOKENS_DIARIA` (200000 por defecto). El apply publica `ALPHA_CODIGOS_HASH` en las Lambdas chat y planes y crea el parametro SSM correspondiente cuando la lista no esta vacia.
+Los limites configurables son `ALPHA_MAX_MENSAJES` (5 por defecto), `ALPHA_MAX_TOKENS` (40000 en dev y prod) y `QUOTA_TOKENS_DIARIA` (200000 por defecto). El tope diario global y el plan cache siguen siendo el control de costo de referencia. `NOMBRES_OBLIGATORIOS = "1"` exige nombre y apellido en el planificador; se mantienen solo en memoria y no se guardan.
 
 ## Paso 2. Apply (tarea 3, con visto bueno)
 

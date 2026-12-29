@@ -66,10 +66,9 @@ type Props = {
   onEnviar: (texto: string) => Promise<boolean>;
   nombre: string;
   apellido: string;
-  alphaCode: string;
+  sinLimiteTurnos: boolean;
   onNombre: (valor: string) => void;
   onApellido: (valor: string) => void;
-  onAlphaCode: (valor: string) => void;
 };
 
 export default function Chat({
@@ -80,10 +79,9 @@ export default function Chat({
   onEnviar,
   nombre,
   apellido,
-  alphaCode,
+  sinLimiteTurnos,
   onNombre,
   onApellido,
-  onAlphaCode,
 }: Props) {
   const idBase = useId();
   const entradaId = `${idBase}-entrada`;
@@ -100,12 +98,16 @@ export default function Chat({
     }
   }, [mensajes, enviando]);
   const ocupado = enviando || procesando;
-  const limiteAlcanzado =
-    turnos >= MAX_TURNOS_CHAT || mensajes.length >= MAX_MENSAJES_ESTADO;
+  const limiteAlcanzado = !sinLimiteTurnos && (
+    turnos >= MAX_TURNOS_CHAT || mensajes.length >= MAX_MENSAJES_ESTADO);
 
   async function manejarEnvio(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     if (ocupado || limiteAlcanzado) {
+      return;
+    }
+    if (!nombre.trim() || !apellido.trim()) {
+      setErrorLocal("Nombre y apellido son obligatorios.");
       return;
     }
     const limpio = texto.trim();
@@ -169,19 +171,6 @@ export default function Chat({
             maxLength={60}
             autoComplete="off"
             placeholder="Tu apellido"
-            disabled={ocupado}
-          />
-        </div>
-        <div className="campo">
-          <label htmlFor={`${idBase}-alpha`}>Codigo de prueba alpha</label>
-          <input
-            id={`${idBase}-alpha`}
-            type="text"
-            value={alphaCode}
-            onChange={(evento) => onAlphaCode(evento.target.value)}
-            maxLength={80}
-            autoComplete="off"
-            placeholder="ALPHA-XXXX-XXXX"
             disabled={ocupado}
           />
         </div>

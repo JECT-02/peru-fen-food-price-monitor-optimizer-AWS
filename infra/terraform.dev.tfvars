@@ -26,7 +26,9 @@ config = {
   BRECHA_FACTOR_MARGEN       = "1.0"
   UMBRAL_ALERTA_SALTO        = "0.30"
   ALPHA_MAX_MENSAJES         = "5"
-  ALPHA_MAX_TOKENS           = "20000"
+  ALPHA_MAX_TOKENS           = "40000"
   QUOTA_TOKENS_DIARIA        = "200000"
-  ALPHA_CODIGOS_HASH         = "e2c933b8bd79e11f21fc49c5c31315aa56b332906f501c6d355ae0259f974d30"
+  ALPHA_CODIGOS_HASH         = ""
+  ALPHA_AUTO                 = "1"
+  NOMBRES_OBLIGATORIOS       = "1"
 }

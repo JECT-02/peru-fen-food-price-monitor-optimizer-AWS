@@ -43,3 +43,12 @@ jobs:
           terraform init -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=fen-monitor/${{ inputs.environment }}/terraform.tfstate" -backend-config="region=${AWS_REGION_TF}" -backend-config="use_lockfile=true"
           terraform plan -var-file="terraform.${{ inputs.environment }}.tfvars" -out=tfplan
           terraform apply -auto-approve tfplan
+      - name: Ejecutar pipeline inicial
+        working-directory: infra
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          AWS_REGION_TF: ${{ vars.AWS_REGION }}
+        run: |
+          ARN=$(terraform output -raw pipeline_state_machine_arn)
+          INPUT=$(terraform output -raw pipeline_input)
+          aws stepfunctions start-execution --state-machine-arn "$ARN" --input "$INPUT"

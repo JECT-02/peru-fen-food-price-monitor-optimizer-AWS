@@ -119,6 +119,16 @@ class PruebasAlpha(unittest.TestCase):
         self.assertFalse(verificar_codigo_alpha(config, None)["ok"])
         self.assertTrue(verificar_codigo_alpha({}, None)["ok"])
 
+    def test_verificar_identificador_anonimo_automatico(self):
+        config = {"ALPHA_AUTO": "1"}
+        token = "550e8400-e29b-41d4-a716-446655440000"
+        revision = verificar_codigo_alpha(config, token)
+        self.assertTrue(revision["ok"])
+        self.assertEqual(revision["hash"], hash_codigo_alpha(token))
+        self.assertFalse(verificar_codigo_alpha(config, "")["ok"])
+        self.assertFalse(verificar_codigo_alpha(config, "corto")["ok"])
+        self.assertFalse(verificar_codigo_alpha(config, None)["ok"])
+
     def test_limites_y_tokens_alpha(self):
         tabla = TablaAlphaFalsa()
         dynamo = DynamoAlphaFalso(tabla)
@@ -231,7 +241,7 @@ class PruebasAlpha(unittest.TestCase):
                 {"routeKey": "POST /planes", "body": json.dumps(cuerpo)},
                 None)
         self.assertEqual(respuesta["statusCode"], 429)
-        self.assertIn("alpha", json.loads(respuesta["body"])["error"])
+        self.assertIn("limite", json.loads(respuesta["body"])["error"])
 
     def test_planes_revierte_cuota_si_falla_el_solver(self):
         from src.api_planes import plan
@@ -468,7 +478,7 @@ class PruebasAlpha(unittest.TestCase):
             segundo = pedir({**cuerpo,
                              "mensaje": "Quiero ahorrar en mi canasta"})
             self.assertEqual(segundo["statusCode"], 429)
-            self.assertIn("alpha", json.loads(segundo["body"])["error"])
+            self.assertIn("limite", json.loads(segundo["body"])["error"])
             self.assertEqual(len(bedrock.llamadas), 1)
 
     def test_cupo_diario_no_consume_mensaje_alpha(self):

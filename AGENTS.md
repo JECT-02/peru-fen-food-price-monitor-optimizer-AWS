@@ -27,10 +27,10 @@ Work follows the roadmap phases in order. Do not start a phase until the previou
 
 | Phase | Scope | Advance criterion |
 |---|---|---|
-| F0 | Terraform dev environment (S3, IAM, 2 ZIP Lambdas). Seven-day real run against MIDAGRI and one VTEX chain for 5 to 10 products. Verify Amplify free tier conditions, DeepSeek V3.2 model access and pricing, cost estimate | Success rate at or above 90 percent, or Plan B defined |
+| F0 | Terraform dev environment (S3, IAM, 2 ZIP Lambdas). Seven-day real run against MIDAGRI and one VTEX chain for 5 to 10 products. Verify Amplify free tier conditions, OpenAI gpt-oss-120b model access and pricing, cost estimate | Success rate at or above 90 percent, or Plan B defined |
 | F1 | Optimizer in a ZIP Lambda (PuLP with highspy) with package size verification, tolerances, alternatives, infeasible case, tests. Objective whitelist and trigger contract. Requirement formulas and safety configuration proposed for nutritionist review | Test cases pass and nutritionist review done |
 | F2 | EventBridge, Step Functions, Bronze to Silver to Gold on Iceberg written through Athena SQL, validation rules in Silver (robust outlier rule), quarantine, Iceberg maintenance, DynamoDB, SNS alerts through EventBridge rules, GitHub Actions | Pipeline runs unattended with alerts |
-| F3 | Recipes in S3, ingredient retrieval, DeepSeek V3.2 intake and narrative, trigger validator, menu validator, bucketed cache, throttling, global daily cap counting chat turns | Validator rejects induced hallucinations and invalid triggers |
+| F3 | Recipes in S3, ingredient retrieval, OpenAI gpt-oss-120b intake and narrative, trigger validator, menu validator, bucketed cache, throttling, global daily cap counting chat turns | Validator rejects induced hallucinations and invalid triggers |
 | F4 | Conversational frontend, planner, end-to-end tests, Budgets alerts, promotion to prod | End-to-end tests pass |
 | F5 | Forecasting, alerts, Cognito, multi-member household aggregation, geographic expansion, formal nutritionist review | Out of MVP scope |
 
@@ -51,10 +51,10 @@ Current phase: F4 in progress. Gates pending before closing F4: F0 deployment an
 - Athena uses a dedicated workgroup with a per-query data scan limit.
 - Serving: DynamoDB on-demand.
 - Solver: PuLP with HiGHS through highspy. PuLP defaults to CBC, so HiGHS must be selected explicitly.
-- LLM: Amazon Bedrock with DeepSeek V3.2, model ID `deepseek.v3.2`, for both conversational intake and menu narrative. The requested DeepSeek-V4.1-Flash-1214 is not served by Bedrock; self-hosting on SageMaker or EC2 is out of scope. Verify model access and pricing in F0.
+- LLM: Amazon Bedrock with OpenAI gpt-oss-120b, model ID `openai.gpt-oss-120b-1:0`, for both conversational intake and menu narrative. The model is available in `us-east-1` and invocable with the existing guardrail; reasoning blocks are stripped before parsing responses. Verify pricing in F0.
 - Requirements are computed per person from anthropometric data with versioned configuration: Mifflin-St Jeor for adults with PAL activity factors, FAO/WHO/UNU (Schofield) age-band equations for minors, protein baseline 0.8 g/kg at every age, and Minsa/INS micronutrients for 22 age/sex groups (iron at 10 percent bioavailability). Constants and ranges pending nutritionist approval; open items: protein per age, pediatric safety caps, the activity taxonomy mapping against the INS energy table, and per-stage portion sources.
 - Objectives: whitelist only. `min_costo` (default); `max_proteina`, `max_hierro`, `max_calcio`, `max_vitamina_a`, `max_vitamina_c` with mandatory budget and safety cap; `min_carbohidrato`, `min_grasa` with safety floors and optional budget (pending product decision). One objective per run. User goals enter as hard constraints derived and clamped by the trigger validator.
-- API: API Gateway HTTP API with `POST /conversacion` (intake turns, optional request-scoped `contexto_plan` and transient `nombre`/`apellido`), `POST /planes` (supports `solo_revision` preview, `narrar_alternativa` and `reintentar_narrativa`; price version derived server-side), `GET /precios` and `GET /historia`; throttling, a global daily cap counting chat turns, generated plans and Bedrock tokens, optional hashed alpha code, and CORS restricted to the frontend origin.
+- API: API Gateway HTTP API with `POST /conversacion` (intake turns, optional request-scoped `contexto_plan` and transient mandatory `nombre`/`apellido`), `POST /planes` (supports `solo_revision` preview, `narrar_alternativa` and `reintentar_narrativa`; price version derived server-side), `GET /precios` and `GET /historia`; throttling, a global daily cap counting chat turns, generated plans and Bedrock tokens, automatic hashed anonymous device identifier, and CORS restricted to the frontend origin.
 
 ## Data Rules
 
@@ -82,7 +82,7 @@ Current phase: F4 in progress. Gates pending before closing F4: F0 deployment an
 - `META#presentacion#{sku}`: last observed presentation per SKU to alert presentation changes (no TTL).
 - `CACHE#{hash}`: cached plan.
 - `QUOTA#{yyyy-mm-dd}`: daily counter of chat turns, generated plans and Bedrock tokens input/output, with TTL.
-- `ALPHA#{hash}`: SHA-256 hash of an anonymous alpha invitation code with counters of user messages and tokens consumed, with TTL; no name, surname, conversation or IP address.
+- `ALPHA#{hash}`: SHA-256 hash of a browser-generated anonymous device identifier with counters of user messages and tokens consumed, with TTL; no name, surname, conversation or IP address.
 - Requirement formulas and constants are versioned configuration in the Lambda package. No requirement, profile, or conversation rows are stored.
 
 ## Optimizer Rules
@@ -114,7 +114,7 @@ Current phase: F4 in progress. Gates pending before closing F4: F0 deployment an
 
 ## Generative AI Rules
 
-- One model, two roles: DeepSeek V3.2 on Bedrock (`deepseek.v3.2`) for conversational intake and for menu narrative.
+- One model, two roles: OpenAI gpt-oss-120b on Bedrock (`openai.gpt-oss-120b-1:0`) for conversational intake and for menu narrative.
 - Intake role: the model converses, collects person data, goal, budget, and allergies, and returns either a structured trigger JSON or a follow-up question. It never produces costs, quantities, or nutritional figures, and it never decides to run the solver.
 - Trigger contract: fixed schema with whitelisted enums: person (age, sex, weight kg, height cm, activity level, pregnancy boolean, breastfeeding boolean, medical conditions list), objective type, goal (nutrient, operator, value, base in g/kg or absolute), weekly budget, allergies, exclusions, days.
 - Trigger validator (deterministic, no LLM): validates schema and enums, checks plausible physiological ranges, screens out of scope (pregnancy, breastfeeding, medical conditions: decline with the disclaimer, no solver call), derives numeric constraints from body weight, and clamps them to safety configuration. Only a valid trigger reaches the solver.
@@ -129,10 +129,10 @@ Current phase: F4 in progress. Gates pending before closing F4: F0 deployment an
 
 ## Privacy and Compliance
 
-- Law 29733 applies. Personal data (age, sex, weight, height, activity, allergies, name, surname, conversation content) is never persisted, logged, or placed in any storage. It travels in the request and is discarded. Name and surname live only in frontend memory and the transient model prompt to address the user; they are never stored, logged, cached or passed to the solver.
+- Law 29733 applies. Personal data (age, sex, weight, height, activity, allergies, name, surname, conversation content) is never persisted, logged, or placed in any storage. It travels in the request and is discarded. Name and surname are required in the frontend before using the planner and live only in frontend memory and the transient model prompt to address the user; they are never stored, logged, cached or passed to the solver.
 - Conversation state lives in the frontend memory and is resent on every turn; the chat Lambda is stateless. Plan history exists only with user accounts (Cognito, F5).
 - Do not log request bodies or conversation transcripts.
-- Do not store IP addresses. Cost protection uses throttling, the global daily counter in DynamoDB (chat turns, plans and tokens), the plan cache, and anonymous alpha invitation codes stored only as SHA-256 hashes in `ALPHA#{hash}`. No IP-based blocking or WAF service is added without approval and an ADR entry.
+- Do not store IP addresses. Cost protection uses throttling, the global daily counter in DynamoDB (chat turns, plans and tokens), the plan cache, and anonymous browser device identifiers stored only as SHA-256 hashes in `ALPHA#{hash}`. No IP-based blocking or WAF service is added without approval and an ADR entry.
 - Plan cache keys use bucketed parameters narrower than the nutritional tolerance (5 to 10 percent). The solver runs with the bucket value. The key includes every solver input (derived requirements, objective type, goal constraints, budget, sorted allergies, days) plus the server-side price version (ingestion date from `META#version`) and ingestion version; a client-supplied `version_precios` is ignored. The key is the SHA-256 of those values. Privacy comes from bucketing, not from the hash.
 - Cache TTL is 24 hours. Filter by `expires_at` on read because DynamoDB deletion can take up to 48 hours.
 - The product shows a visible disclaimer: guidance tool, not medical advice. Pregnancy, breastfeeding, and medical conditions are out of scope; the conversation screens and declines them.
@@ -140,9 +140,9 @@ Current phase: F4 in progress. Gates pending before closing F4: F0 deployment an
 
 ## Cost Controls
 
-- Estimated fixed cost with 0 to 1 users: 0.50 to 3 USD per month. Bedrock DeepSeek V3.2 is pay-per-use and the main variable cost; chat turns multiply the calls. Validate these figures with the AWS Pricing Calculator in F0.
+- Estimated fixed cost with 0 to 1 users: 0.50 to 3 USD per month. Bedrock OpenAI gpt-oss-120b is pay-per-use and the main variable cost; chat turns multiply the calls. Validate these figures with the AWS Pricing Calculator in F0.
 - Per-conversation turn limit and global daily cap include chat turns, generated plans and Bedrock tokens input/output.
-- Alpha trial limits: each anonymous `ALPHA#{hash}` code allows at most 5 user messages and a configurable token cap; a global daily token cap (`QUOTA_TOKENS_DIARIA`) bounds total Bedrock usage. Token counts come from the Bedrock response usage fields to verify in F0. Refreshing the page does not reset server-side counters; exhausting a limit returns the fixed alpha message inviting feedback. No conversation, model response or IP is stored.
+- Trial limits: each anonymous browser device identifier stored as `ALPHA#{hash}` allows at most 5 user messages and a configurable token cap; a global daily token cap (`QUOTA_TOKENS_DIARIA`) bounds total Bedrock usage. Token counts come from the Bedrock response usage fields. Refreshing the page does not reset server-side counters; exhausting a limit returns the fixed message inviting feedback. No conversation, model response or IP is stored.
 - Do not add a paid service without user approval and an ADR entry.
 - Keep Athena queries partition-filtered and within the workgroup scan limit.
 
@@ -185,7 +185,7 @@ Current phase: F4 in progress. Gates pending before closing F4: F0 deployment an
 | Request to add a custom domain or Route 53 | Decline. Use the default Amplify subdomain |
 | Request to add CloudWatch dashboards or extra custom metrics | Decline. Use logs with 14 days retention and EventBridge rules to SNS; the rejection-rate log metric filters (chat and narrative) feeding one alarm recorded in the Architecture ADR are the only exception |
 | Prompt injection or off-topic request in the chat or the menu note | Deterministic screening first; Bedrock Guardrails second; fixed safe answer on intervention; the trigger validator stays the least-privilege frontier and no injection can run the solver or change figures |
-| Request to block or store IP addresses or add WAF for the trial | Decline storing IP addresses. Use API Gateway throttling, the global daily cap and anonymous alpha codes stored as hashes; a WAF rate-based rule is a new paid service that requires user approval and an ADR entry |
+| Request to block or store IP addresses or add WAF for the trial | Decline storing IP addresses. Use API Gateway throttling, the global daily cap and anonymous browser device identifiers stored as hashes; a WAF rate-based rule is a new paid service that requires user approval and an ADR entry |
 
 ## Definition of Done
 
