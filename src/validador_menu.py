@@ -7,8 +7,9 @@ PESO_ABARROTE_MAX = 100
 
 ABARROTES = (
     "sal", "pimienta", "comino", "oregano", "orégano", "vinagre",
-    "especias", "hierbas", "palillo", "canela", "curry", "ajo en polvo",
-    "merquen", "mostaza", "caldo", "cubitos",
+    "especias", "hierbas", "palillo", "canela", "curry", "ajo",
+    "ajo en polvo", "aceite", "agua", "merquen", "mostaza", "caldo",
+    "cubitos",
 )
 
 

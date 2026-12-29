@@ -133,7 +133,8 @@ class PruebasProducto(unittest.TestCase):
         for nombre in ("salmon", "salchicha", "ensalada", "salsa"):
             with self.subTest(nombre=nombre):
                 self.assertFalse(es_abarrote(nombre))
-        for nombre in ("sal", "pimienta", "ajo en polvo", "caldo"):
+        for nombre in ("sal", "pimienta", "ajo", "ajo en polvo", "aceite",
+                       "agua", "caldo"):
             with self.subTest(nombre=nombre):
                 self.assertTrue(es_abarrote(nombre))
         canasta = {

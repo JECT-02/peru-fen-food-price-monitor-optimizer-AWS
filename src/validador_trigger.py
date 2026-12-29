@@ -19,7 +19,6 @@ RANGOS_PERSONA = {
     "estatura_cm": (60.0, 230.0),
 }
 DIAS_RANGO = (1, 14)
-MENSAJE_FUERA_DE_ALCANCE = "Herramienta de orientacion, no consejo medico."
 
 
 def rechazo(estado: str, motivo: str) -> dict:
