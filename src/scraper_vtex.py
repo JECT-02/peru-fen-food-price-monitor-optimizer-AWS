@@ -119,6 +119,7 @@ def procesar(config: dict, contexto=None, tienda: str | None = None) -> dict:
     s3 = boto3.client("s3")
     resumen = {"escritos": 0, "fallos": 0, "descartados": 0,
                "interrumpidos": 0, "detalles_descartes": []}
+    respuestas_con_productos = 0
     with httpx.Client(follow_redirects=True) as cliente:
         for inicio in range(0, len(consultas), lote):
             for indice, (termino, tienda) in enumerate(
@@ -157,6 +158,7 @@ def procesar(config: dict, contexto=None, tienda: str | None = None) -> dict:
                             {"motivo": "sin_resultados", "tienda": tienda,
                              "termino": termino})
                         continue
+                    respuestas_con_productos += 1
                     if esquema_inesperado(respuesta):
                         resumen["descartados"] += 1
                         resumen["detalles_descartes"].append(
@@ -168,8 +170,11 @@ def procesar(config: dict, contexto=None, tienda: str | None = None) -> dict:
                         float(config["INGESTA_JITTER_MAX"])))
             if resumen["interrumpidos"]:
                 break
-    if (resumen["fallos"] or resumen["descartados"]
-            or resumen["interrumpidos"]):
+    hay_esquema = any(
+        detalle.get("motivo") == "esquema_inesperado"
+        for detalle in resumen["detalles_descartes"])
+    if (resumen["fallos"] or resumen["interrumpidos"] or hay_esquema
+            or respuestas_con_productos == 0):
         publicar_alerta("vtex", resumen, config)
     return resumen
 

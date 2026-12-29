@@ -151,6 +151,42 @@ class PruebasScrapers(unittest.TestCase):
                       json.loads(sns.mensajes[0]["Message"])[
                           "detalles_descartes"][0]["motivo"])
 
+    def test_vtex_no_alerta_si_solo_algunas_consultas_estan_vacias(self):
+        s3 = S3Falso()
+        sns = SnsFalso()
+        respuestas = {
+            "arroz": RespuestaFalsa(datos=[{
+                "productName": "Arroz extra 5 kg",
+                "items": [{"name": "Bolsa 5 kg", "sellers": [{
+                    "commertialOffer": {"Price": 20.0,
+                                        "Available": True}}]}]}]),
+            "tarhui": RespuestaFalsa(datos=[]),
+        }
+
+        class Cliente:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def get(self, url, headers=None, **kwargs):
+                for clave, respuesta in respuestas.items():
+                    if clave in url:
+                        return respuesta
+                return respuestas["arroz"]
+
+        with mock.patch.object(vtex, "TERMINOS",
+                               {"Arroz": "arroz", "Tarhui": "tarhui"}), \
+             mock.patch.object(vtex, "construir_url",
+                               side_effect=lambda base, termino, n:
+                               f"{base}/{termino}"), \
+             mock.patch.object(vtex, "boto3") as aws, \
+             mock.patch.object(vtex.httpx, "Client", return_value=Cliente()), \
+             mock.patch.object(vtex, "time"):
+            aws.client.side_effect = clientes_falsos(s3, sns)
+            resumen = vtex.procesar(CONFIG_VTEX)
+        self.assertEqual(resumen["descartados"], 1)
+        self.assertEqual(len(sns.mensajes), 0)
+
     def test_vtex_descarta_respuesta_json_que_no_es_lista(self):
         s3 = S3Falso()
         sns = SnsFalso()

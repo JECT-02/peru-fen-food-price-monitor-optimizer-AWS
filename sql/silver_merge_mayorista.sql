@@ -12,10 +12,29 @@ USING (
         year,
         month,
         day
-    FROM staging_mayorista
-    WHERE year = CAST(year(current_date) AS varchar)
-      AND month = lpad(CAST(month(current_date) AS varchar), 2, '0')
-      AND day = lpad(CAST(day(current_date) AS varchar), 2, '0')
+    FROM (
+        SELECT
+            producto_sisap,
+            variedad,
+            mercado,
+            fecha_dato,
+            ingesta,
+            precio_min,
+            precio_prom,
+            precio_max,
+            year,
+            month,
+            day,
+            ROW_NUMBER() OVER (
+                PARTITION BY producto_sisap, variedad, mercado, fecha_dato
+                ORDER BY ingesta DESC
+            ) AS rn
+        FROM staging_mayorista
+        WHERE year = CAST(year(current_date) AS varchar)
+          AND month = lpad(CAST(month(current_date) AS varchar), 2, '0')
+          AND day = lpad(CAST(day(current_date) AS varchar), 2, '0')
+    )
+    WHERE rn = 1
 ) s
 ON t.producto_sisap = s.producto_sisap
    AND t.variedad = s.variedad
