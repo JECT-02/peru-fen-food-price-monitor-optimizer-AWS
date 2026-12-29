@@ -209,7 +209,7 @@ data "aws_iam_policy_document" "sisap_github_assume" {
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:JECT-02/peru-fen-food-price-monitor-optimizer-AWS:ref:refs/heads/main"]
+      values   = ["repo:JECT-02@206560869/peru-fen-food-price-monitor-optimizer-AWS@1503977274:ref:refs/heads/main"]
     }
   }
 }
