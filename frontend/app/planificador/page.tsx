@@ -1171,6 +1171,8 @@ export default function Planificador() {
               {pestana === "menu" && (
                 <MenuSemanal
                   menu={plan.menu}
+                  alimentos={plan.alimentos ?? []}
+                  nota={notaPlan}
                   onReintentarNarrativa={() => void reintentarNarrativa()}
                   reintentando={reintentandoNarrativa}
                 />

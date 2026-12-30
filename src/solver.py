@@ -343,6 +343,8 @@ def extraer_solucion(x, alimentos, objetivo, margen_abarrote, perfil,
                 "gramos": gramos,
                 "costo": round(gramos * a["precio_por_gramo"], 2),
                 "precio_por_gramo": a["precio_por_gramo"],
+                "precio_kg": a.get("precio_kg"),
+                "fuente": a.get("fuente") or "",
                 "nutrientes": a["nutrientes"],
                 "desperdicio": a["desperdicio"],
                 "kcal_aporte": round(kcal_por_100g * (1.0 - a["desperdicio"])

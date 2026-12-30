@@ -155,7 +155,8 @@ export default function Confirmacion({
           <h3>Metas del objetivo</h3>
           <p className="texto-s texto-suave">
             Restricciones duras que el optimizador aplicara al calcular la
-            canasta.
+            canasta. Cuando un nutriente tiene meta, reemplaza su valor base y
+            no se muestra como requerimiento aparte.
           </p>
           <ul className="lista-simple">
             {metas.map(([clave, meta]) => {
@@ -174,11 +175,10 @@ export default function Confirmacion({
       )}
 
       <div className="seccion-encabezado">
-        <h3>Requerimientos diarios base</h3>
+        <h3>Requerimientos diarios de referencia</h3>
         <p className="texto-s texto-suave">
-          Valores de referencia de las formulas (por ejemplo, la proteina base
-          es 0.8 g/kg). Si un nutriente tiene una meta del objetivo, el
-          optimizador exige esa meta y no solo este valor base.
+          Solo se listan los nutrientes sin meta del objetivo. El optimizador
+          cubre estos valores base ademas de las metas.
         </p>
         {Object.keys(requerimientos).length === 0 ? (
           <p className="texto-s texto-suave">
@@ -191,10 +191,15 @@ export default function Confirmacion({
               if (valor === undefined) {
                 return null;
               }
-              const meta = metas.find(([claveMeta]) => claveMeta === clave)?.[1];
+              const tieneMeta = metas.some(
+                ([claveMeta]) => claveMeta === clave
+              );
+              if (tieneMeta) {
+                return null;
+              }
               return (
                 <div className="dato" key={clave}>
-                  <dt>{meta ? `${etiqueta} (base)` : etiqueta}</dt>
+                  <dt>{etiqueta}</dt>
                   <dd>
                     {clave === "kcal"
                       ? `${numero(valor * 0.9, 0)} a ${numero(
@@ -202,12 +207,6 @@ export default function Confirmacion({
                           0
                         )} ${unidad} (banda 90-110 %)`
                       : `${numero(valor, 1)} ${unidad}`}
-                    {meta && (
-                      <>
-                        {" · meta "}
-                        {meta.operador} {numero(meta.valor_dia, 1)} {unidad}
-                      </>
-                    )}
                   </dd>
                 </div>
               );
@@ -239,8 +238,8 @@ export default function Confirmacion({
           disabled={enviando}
         />
         <p id={notaAyudaId} className="campo-ayuda">
-          {nota.length} de 500 caracteres. Se envia al redactor del menu como
-          preferencia y el validador revisa que respete la canasta.
+          {nota.length} de 500 caracteres. Se envia con prioridad alta al
+          redactor del menu y el validador revisa que respete la canasta.
         </p>
         {preferenciaChat.trim() && (
           <p className="texto-s texto-suave">

@@ -78,6 +78,7 @@ export default function Chat({
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
   const [procesando, setProcesando] = useState(false);
   const listaMensajesRef = useRef<HTMLDivElement | null>(null);
+  const entradaRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     const lista = listaMensajesRef.current;
@@ -85,6 +86,15 @@ export default function Chat({
       lista.scrollTop = lista.scrollHeight;
     }
   }, [mensajes, enviando]);
+
+  useEffect(() => {
+    const entrada = entradaRef.current;
+    if (!entrada) {
+      return;
+    }
+    entrada.style.height = "auto";
+    entrada.style.height = `${Math.min(entrada.scrollHeight, 220)}px`;
+  }, [texto]);
   const ocupado = enviando || procesando;
   const limiteAlcanzado = !sinLimiteTurnos && (
     turnos >= MAX_TURNOS_CHAT || mensajes.length >= MAX_MENSAJES_ESTADO);
@@ -140,8 +150,9 @@ export default function Chat({
       >
         {mensajes.length === 0 && (
           <p className="chat-vacio">
-            Escribe, por ejemplo: tengo 30 anos, mido 170 cm, peso 70 kg,
-            trabajo sedentario y quiero ahorrar con mas proteina.
+            El asistente ya recibe los datos del formulario. Escribe solo si
+            quieres ajustar algo, por ejemplo: quiero mas proteina y menos
+            calorias, o excluye el cerdo.
           </p>
         )}
         {mensajes.map((mensaje, indice) => (
@@ -166,10 +177,11 @@ export default function Chat({
       <form className="chat-form" onSubmit={manejarEnvio} noValidate>
         <div className="campo">
           <label htmlFor={entradaId}>Mensaje</label>
-          <input
+          <textarea
+            ref={entradaRef}
             id={entradaId}
-            type="text"
             value={texto}
+            rows={1}
             onChange={(evento) => {
               setTexto(evento.target.value);
               if (errorLocal) {
@@ -180,7 +192,7 @@ export default function Chat({
             placeholder={
               limiteAlcanzado
                 ? "Limite de turnos alcanzado"
-                : "Escribe tu respuesta"
+                : "Ajusta un objetivo o agrega una preferencia"
             }
             autoComplete="off"
             disabled={ocupado || limiteAlcanzado}

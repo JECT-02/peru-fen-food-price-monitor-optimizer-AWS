@@ -3,6 +3,7 @@
 import { useId } from "react";
 
 import type { MenuDatos } from "./MenuSemanal";
+import { etiquetaTienda } from "../lib/tiendas";
 
 export type AlimentoPlan = {
   nombre: string;
@@ -12,6 +13,9 @@ export type AlimentoPlan = {
   grupo?: string;
   fecha_precio?: string | null;
   edad_precio?: number | null;
+  precio_kg?: number | null;
+  precio_por_gramo?: number;
+  fuente?: string | null;
 };
 
 export type Alternativa = {
@@ -158,6 +162,10 @@ export default function CanastaVista({ plan }: { plan: PlanCanasta }) {
                   <th scope="col" className="th-numerica">
                     Gramos (crudo)
                   </th>
+                  <th scope="col">Tienda</th>
+                  <th scope="col" className="th-numerica">
+                    Precio/kg
+                  </th>
                   <th scope="col" className="th-numerica">
                     Antiguedad
                   </th>
@@ -176,6 +184,12 @@ export default function CanastaVista({ plan }: { plan: PlanCanasta }) {
                     <td className="celda-numerica">
                       {gramos(alimento.gramos)}
                     </td>
+                    <td>{etiquetaTienda(alimento.fuente)}</td>
+                    <td className="celda-numerica">
+                      {typeof alimento.precio_kg === "number"
+                        ? `${soles(alimento.precio_kg)}/kg`
+                        : "-"}
+                    </td>
                     <td className="celda-numerica">
                       {typeof alimento.edad_precio === "number"
                         ? alimento.edad_precio === 0
@@ -188,7 +202,7 @@ export default function CanastaVista({ plan }: { plan: PlanCanasta }) {
                     </td>
                     <td className="celda-numerica">
                       {alimento.kcal_aporte === undefined
-                        ? "—"
+                        ? "-"
                         : `${numero(alimento.kcal_aporte, 1)} kcal`}
                     </td>
                   </tr>
@@ -206,6 +220,8 @@ export default function CanastaVista({ plan }: { plan: PlanCanasta }) {
                       )
                     )}
                   </td>
+                  <td className="celda-numerica">-</td>
+                  <td className="celda-numerica">-</td>
                   <td className="celda-numerica">?</td>
                   <td className="celda-numerica">
                     {soles(plan.costo_alimentos)}

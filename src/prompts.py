@@ -12,6 +12,7 @@ def cargar_prompts() -> dict:
 
 
 _PROMPTS = cargar_prompts()
+PROMPTS_VERSION = str(_PROMPTS.get("version") or "")
 CHAT_SISTEMA = (_PROMPTS["chat_sistema"] + " "
                 + texto_capacidades())
 MENU_SISTEMA = _PROMPTS["menu_sistema"]

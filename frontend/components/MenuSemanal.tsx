@@ -2,6 +2,9 @@
 
 import { useId } from "react";
 
+import type { AlimentoPlan } from "./CanastaVista";
+import { etiquetaTienda } from "../lib/tiendas";
+
 export type MenuComida = {
   nombre?: string;
   ingredientes?: Record<string, number>;
@@ -20,6 +23,8 @@ export type MenuDatos = {
 
 type Props = {
   menu: MenuDatos | null | undefined;
+  alimentos?: AlimentoPlan[];
+  nota?: string;
   onReintentarNarrativa: () => void;
   reintentando: boolean;
 };
@@ -30,8 +35,14 @@ function formatearGramos(valor: number): string {
   })} g (crudo)`;
 }
 
+function soles(valor: number): string {
+  return `S/ ${valor.toFixed(2)}`;
+}
+
 export default function MenuSemanal({
   menu,
+  alimentos = [],
+  nota = "",
   onReintentarNarrativa,
   reintentando,
 }: Props) {
@@ -42,6 +53,33 @@ export default function MenuSemanal({
   );
   const sinNarrativa = dias.length === 0;
   const recetas = menu?.recetas_sugeridas ?? [];
+  const porNombre = new Map(alimentos.map((alimento) => [
+    alimento.nombre,
+    alimento,
+  ]));
+  const notaAplicada = nota.trim();
+
+  function detalleIngrediente(nombre: string, cantidad: number) {
+    const alimento = porNombre.get(nombre);
+    if (!alimento) {
+      return null;
+    }
+    const precioKg = alimento.precio_kg ??
+      (typeof alimento.precio_por_gramo === "number"
+        ? alimento.precio_por_gramo * 1000
+        : null);
+    const precioGramo = typeof alimento.precio_por_gramo === "number"
+      ? alimento.precio_por_gramo
+      : (precioKg !== null ? precioKg / 1000 : null);
+    const costoPorcion = precioGramo !== null
+      ? cantidad * precioGramo
+      : null;
+    return [
+      precioKg !== null ? `${soles(precioKg)}/kg` : null,
+      costoPorcion !== null ? `porcion ${soles(costoPorcion)}` : null,
+      etiquetaTienda(alimento.fuente),
+    ].filter(Boolean).join(" · ");
+  }
 
   return (
     <section className="tarjeta" aria-labelledby={tituloId}>
@@ -50,7 +88,14 @@ export default function MenuSemanal({
         <p className="texto-s texto-suave">
           Preparaciones armadas solo con los ingredientes y gramos de la
           canasta. Todos los gramos son peso en crudo (antes de cocinar).
+          Cada ingrediente muestra su precio por kg, el costo de la porcion
+          diaria y la tienda del precio minimo registrado.
         </p>
+        {notaAplicada && (
+          <p className="texto-s texto-suave">
+            Indicacion aplicada al menu: {notaAplicada}
+          </p>
+        )}
       </div>
 
       {sinNarrativa ? (
@@ -109,12 +154,20 @@ export default function MenuSemanal({
                           className="lista-ingredientes"
                           aria-label="Ingredientes y gramos en crudo"
                         >
-                          {ingredientes.map(([nombre, cantidad]) => (
-                            <li key={nombre}>
-                              <strong>{nombre}</strong>{" "}
-                              {formatearGramos(cantidad)}
-                            </li>
-                          ))}
+                          {ingredientes.map(([nombre, cantidad]) => {
+                            const detalle = detalleIngrediente(nombre, cantidad);
+                            return (
+                              <li key={nombre}>
+                                <strong>{nombre}</strong>{" "}
+                                {formatearGramos(cantidad)}
+                                {detalle && (
+                                  <span className="ingrediente-detalle">
+                                    {detalle}
+                                  </span>
+                                )}
+                              </li>
+                            );
+                          })}
                         </ul>
                       ) : (
                         <p className="texto-xs texto-suave">

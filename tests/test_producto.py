@@ -63,6 +63,10 @@ class PruebasProducto(unittest.TestCase):
                       "ingredientes se pesan en crudo", MENU_SISTEMA)
         self.assertIn("pasos genericos", MENU_SISTEMA)
         self.assertIn("Sancochar", MENU_SISTEMA)
+        self.assertIn("PRIORIDAD ALTA", MENU_SISTEMA)
+        self.assertIn("ensaladas dulces", MENU_SISTEMA)
+        self.assertIn("nunca mezcles legumbres con fruta", MENU_SISTEMA)
+        self.assertIn("Cocina siempre carnes", MENU_SISTEMA)
 
     def test_bucket_redondea_y_difiere_del_valor_exacto(self):
         valuado = bucket(50022.0, 0.07)

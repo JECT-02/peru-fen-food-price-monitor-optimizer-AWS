@@ -57,7 +57,7 @@ from src.requerimientos import KCAL_POR_GRASA
 from src.requerimientos import (
     cargar_configuracion as cargar_configuracion_nutricional,
 )
-from src.prompts import MENU_SISTEMA
+from src.prompts import MENU_SISTEMA, PROMPTS_VERSION
 from src.reparto_comidas import menu_determinista, repartir_comidas
 from src.retrieval import cargar_recetario, filtrar_por_ingredientes
 from src.solver import (
@@ -265,6 +265,8 @@ def construir_alimentos(dynamodb, tabla_nombre, catalogo: list, tabla=None) -> t
             "nombre": entrada["nombre"],
             "grupo": entrada["grupo"],
             "precio_por_gramo": round(precio_min / 1000.0, 5),
+            "precio_kg": round(precio_min, 2),
+            "fuente": str(item.get("fuente") or ""),
             "unidad_precio": "kg",
             "desperdicio": float(entrada.get("desperdicio") or 0.0),
             "m_gramos": float(entrada.get("porcion_minima_g") or 50.0),
@@ -388,9 +390,11 @@ def _mensajes_menu(canasta: dict, recetas: list, nota_redaccion: str,
     return [
         {"role": "system", "content": INSTRUCCIONES_MENU.format(dias=dias)},
         {"role": "user", "content": json.dumps({
+            "prioridad_preferencia": "alta",
+            "preferencia": preferencias,
             "reparto_comidas": reparto,
             "dias_plan": dias,
-            "recetas": recetas[:10], "preferencia": preferencias})},
+            "recetas": recetas[:10]})},
     ]
 
 
@@ -485,7 +489,8 @@ def redactar_menu(config: dict, canasta: dict, recetas: list,
         validacion = None
         for candidato in candidatos:
             validacion = validar_menu(
-                candidato, canasta, recetas[:10], reparto=reparto)
+                candidato, canasta, recetas[:10], reparto=reparto,
+                nota_redaccion=nota_redaccion)
             if validacion["valido"]:
                 print(json.dumps({"evento": "narrativa_intento",
                                   "intento": intento,
@@ -970,16 +975,27 @@ def _plan(evento, contexto) -> dict:
     ahora = int(time.time())
     nota_hash = hashlib.sha256(
         nota_redaccion.strip().lower().encode()).hexdigest()[:12]
+    cacheada_vigente = None
     if cacheada and cacheada.get("expires_at", 0) > ahora:
         plan_cacheado = json.loads(cacheada["canasta"])
         todas = plan_cacheado.get("todas", [])
+        datos_completos = bool(todas) and all(
+            "fuente" in alimento and "precio_kg" in alimento
+            for alternativa in todas
+            for alimento in alternativa.get("alimentos", []))
+        if datos_completos:
+            cacheada_vigente = cacheada
+    if cacheada_vigente is not None:
         narrada_previa = plan_cacheado.get("narrada", 0)
         misma_nota = plan_cacheado.get("nota_hash") == nota_hash
-        sin_cambio = narrar_alternativa == narrada_previa and misma_nota
+        misma_version_narrativa = (
+            plan_cacheado.get("version_narrativa") == PROMPTS_VERSION)
+        sin_cambio = (narrar_alternativa == narrada_previa and misma_nota
+                      and misma_version_narrativa)
         if (sin_cambio and not reintentar_narrativa
                 or narrar_alternativa >= len(todas)
                 or not config.get("BEDROCK_MODEL_ID")):
-            return {"statusCode": 200, "body": cacheada["canasta"]}
+            return {"statusCode": 200, "body": cacheada_vigente["canasta"]}
         if not contador_quota(dynamodb, config["DYNAMODB_TABLE"],
                               fecha_hoy,
                               int(config.get("QUOTA_DIARIA", 200))):
@@ -993,7 +1009,7 @@ def _plan(evento, contexto) -> dict:
                 {"error": ALPHA_LIMITE_MENSAJE})}
         try:
             respuesta = renarrar_alternativa(
-                config, tabla, clave, cacheada, plan_cacheado,
+                config, tabla, clave, cacheada_vigente, plan_cacheado,
                 narrar_alternativa, nota_redaccion, nota_hash,
                 dynamodb=dynamodb,
                 fecha=fecha_hoy, alpha_hash=huella_alpha)
@@ -1063,6 +1079,7 @@ def _plan(evento, contexto) -> dict:
     ]
     canasta["narrada"] = narrada
     canasta["nota_hash"] = nota_hash
+    canasta["version_narrativa"] = PROMPTS_VERSION
     canasta["excluidos"] = [e[0] for e in excluidos]
     canasta["clamps"] = revision["clamps"]
     canasta["edad_datos"] = edad_datos
@@ -1218,6 +1235,7 @@ def renarrar_alternativa(config: dict, tabla, clave: str, cacheada: dict,
     plan_cacheado["base_peso"] = "crudo"
     plan_cacheado["narrada"] = narrar_alternativa
     plan_cacheado["nota_hash"] = nota_hash
+    plan_cacheado["version_narrativa"] = PROMPTS_VERSION
     plan_cacheado["alternativas"] = [
         a for i, a in enumerate(todas) if i != narrar_alternativa
     ]

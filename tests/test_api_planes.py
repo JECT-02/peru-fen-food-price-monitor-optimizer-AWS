@@ -203,14 +203,16 @@ class PruebasApiPlanes(unittest.TestCase):
     def test_construir_alimentos_expone_edad_por_alimento_y_la_mas_vieja(self):
         items = [
             {"pk": "PRICE#Arroz grano blanco", "precio_min": "4.50",
-             "fecha": "2026-12-21"},
+             "fecha": "2026-12-21", "fuente": "metro"},
             {"pk": "PRICE#Queso fresco", "precio_min": "18.0",
-             "fecha": "2026-12-27"},
+             "fecha": "2026-12-27", "fuente": "wong"},
             {"pk": "PRICE#Atun en aceite", "precio_min": "0",
              "fecha": "2020-01-01"},
         ]
         alimentos, _, edad = construir_alimentos_falso(items)
         por_nombre = {a["nombre"]: a for a in alimentos}
+        self.assertEqual(por_nombre["Arroz grano blanco"]["fuente"], "metro")
+        self.assertEqual(por_nombre["Arroz grano blanco"]["precio_kg"], 4.5)
         self.assertEqual(por_nombre["Arroz grano blanco"]["fecha_precio"],
                          "2026-12-21")
         self.assertGreater(por_nombre["Arroz grano blanco"]["edad_precio"],
@@ -566,6 +568,8 @@ class PruebasPlanCompleto(unittest.TestCase):
         self.assertNotIn("todas", contenido)
         self.assertNotIn("alternativas", contenido)
         self.assertIn("Arroz grano blanco", contenido)
+        self.assertIn('"prioridad_preferencia": "alta"', contenido)
+        self.assertIn("sin picante", contenido)
         self.assertLess(
             api.estimar_tokens(mensajes, 2000) * 2, 16000)
 
@@ -1122,6 +1126,7 @@ class PruebasCuotaRenarracion(unittest.TestCase):
                        "costo_alimentos": 1.0, "costo_total": 1.0}],
             "narrada": 0,
             "nota_hash": api.hashlib.sha256(b"").hexdigest()[:12],
+            "version_narrativa": api.PROMPTS_VERSION,
             "alternativas": [],
             "menu": {"nota": "sin narrativa"},
         }
@@ -1153,6 +1158,51 @@ class PruebasCuotaRenarracion(unittest.TestCase):
         self.assertFalse(redactar.called)
         self.assertEqual(json.loads(respuesta["body"])["menu"]["nota"],
                          "sin narrativa")
+
+    def test_cache_renarra_si_cambia_version_narrativa(self):
+        plan_cacheado = {
+            "todas": [{"estado": "optimo", "objetivo": "min_costo",
+                       "alimentos": [], "nutrientes": {},
+                       "costo_alimentos": 1.0, "costo_total": 1.0}],
+            "narrada": 0,
+            "nota_hash": api.hashlib.sha256(b"").hexdigest()[:12],
+            "version_narrativa": "version-anterior",
+            "alternativas": [],
+            "menu": {"nota": "menu viejo"},
+        }
+        cacheada = {"canasta": json.dumps(plan_cacheado),
+                    "expires_at": 9999999999}
+
+        class Tabla:
+            def get_item(self, Key):
+                if Key["pk"].startswith("CACHE#"):
+                    return {"Item": cacheada}
+                return {}
+
+            def put_item(self, Item):
+                pass
+
+        class Dynamo:
+            def Table(self, nombre):
+                return Tabla()
+
+        evento = {"body": json.dumps(TRIGGER_PLAN)}
+        with mock.patch("src.api_planes.cargar_configuracion",
+                        return_value={**CONFIG_PLAN,
+                                      "BEDROCK_MODEL_ID": "deepseek.v3.2"}), \
+             mock.patch("src.api_planes.boto3.resource",
+                        return_value=Dynamo()), \
+             mock.patch("src.api_planes.contador_quota",
+                        return_value=True), \
+             mock.patch("src.api_planes.renarrar_alternativa",
+                        return_value={"statusCode": 200,
+                                      "body": json.dumps({
+                                          "menu": {"nota": "menu nuevo"}})}) as renarrar:
+            respuesta = api.plan(evento, None)
+        self.assertEqual(respuesta["statusCode"], 200)
+        self.assertTrue(renarrar.called)
+        self.assertEqual(json.loads(respuesta["body"])["menu"]["nota"],
+                         "menu nuevo")
 
     def test_renarrar_consume_cuota(self):
         plan_cacheado = {

@@ -102,8 +102,11 @@ opcional desplegable. Los objetivos se eligen solo en el mosaico (sin
 casillas duplicadas); no pide presupuesto, embarazo, lactancia ni condiciones
 medicas. Salida: misma tarjeta de confirmacion.
 
-Chat (siempre visible): burbujas user/assistant, input abajo, limite de turnos
-mostrado sutilmente para invitados (turnos usados). Las cuentas no tienen
+Chat (siempre visible): burbujas user/assistant, textarea que crece hacia
+abajo con el texto (hasta 220 px), limite de turnos mostrado sutilmente para
+invitados (turnos usados). El mensaje vacio indica que el asistente ya recibe
+los datos del formulario y solo hay que escribir para ajustar algo. Las
+cuentas no tienen
 limite de turnos. `contexto_plan` viaja en cada request mientras exista plan
 activo y `contexto_borrador` lleva el trigger actual del formulario para que
 el asistente no repita preguntas. Las respuestas son compactas por diseño del
@@ -122,22 +125,26 @@ request bodies no se guardan en ningun caso.
 Pantalla de confirmacion unificada (chat y mosaico y formulario):
 - Persona (edad, sexo, peso, estatura con un decimal, actividad), objetivos
   seleccionados, metas del objetivo que exige el optimizador primero (por
-  ejemplo `Proteina >= 130 g/dia`) y luego requerimientos diarios base como
-  referencia (por ejemplo proteina base 0.8 g/kg = 52 g/dia); los nutrientes
-  con meta se marcan `(base)` y repiten la meta. Incluye clamps si los hay y
-  campo de indicaciones de menu (500 chars).
+  ejemplo `Proteina >= 130 g/dia`) y luego requerimientos diarios de
+  referencia solo para los nutrientes sin meta del objetivo. Si un nutriente
+  tiene meta, su valor base no se muestra porque la meta lo reemplaza. Incluye
+  clamps si los hay y campo de indicaciones de menu (500 chars) que viaja con
+  prioridad alta al redactor.
 - Botones: "Optimizar" (primario) y "Volver" (editar datos).
 
 Resultado con pestañas: **Canasta** / **Menú** / **Alternativas**.
-- Canasta: lista con gramos en crudo (peso comprado antes de cocinar), costo y
-  kcal por alimento (del `kcal_aporte` del solver), rango de gasto semanal,
-  excluidos, aviso de edad de datos. La cabecera de gramos indica `crudo` y el
+- Canasta: lista con gramos en crudo (peso comprado antes de cocinar), tienda,
+  precio por kg, costo y kcal por alimento (del `kcal_aporte` del solver),
+  rango de gasto semanal, excluidos, aviso de edad de datos. La cabecera de
+  gramos indica `crudo` y el
   aporte nutricional usa la composicion del alimento en crudo y su parte
   comestible.
 - Menu semanal: para cada dia del `menu.dias`, sus comidas con ingredientes y
-  gramos en crudo (etiquetados `g (crudo)`); los pasos indican pesar en crudo
-  antes de cocinar. Si el plan vino sin narrativa, mostrar las recetas
-  sugeridas y el boton "Reintentar narrativa".
+  gramos en crudo (etiquetados `g (crudo)`), y en la misma linea el precio por
+  kg, el costo de la porcion diaria y la tienda del precio minimo registrado;
+  los pasos indican pesar en crudo antes de cocinar. Muestra la indicacion de
+  menu aplicada. Si el plan vino sin narrativa, mostrar las recetas sugeridas
+  y el boton "Reintentar narrativa".
 - Alternativas: tarjetas por alternativa con costo, nº alimentos y las
   diferencias clave vs la elegida (lista corta de alimentos que entran/salen);
   boton "Usar esta canasta" que llama `/planes` con `narrar_alternativa`.

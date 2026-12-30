@@ -127,8 +127,43 @@ def _validar_reparto(menu: dict, reparto: list) -> list:
     return problemas
 
 
+def _problemas_preferencia_rapida(menu: dict, nota_redaccion: str) -> list:
+    from src.reparto_comidas import es_preferencia_rapida
+    if not es_preferencia_rapida(nota_redaccion):
+        return []
+    problemas = []
+    terminos = (
+        "hornear", "horno", "guisar", "guiso", "remojar", "remojo",
+        "licuar", "freir profundo",
+    )
+    for numero_dia, dia in enumerate(menu.get("dias", []), start=1):
+        if not isinstance(dia, dict):
+            continue
+        for comida in dia.get("comidas", []) or []:
+            if not isinstance(comida, dict):
+                continue
+            pasos = comida.get("pasos")
+            if not isinstance(pasos, list):
+                continue
+            if len(pasos) > 3:
+                problemas.append(
+                    f"dia {numero_dia}: la preferencia rapida pide maximo 3 "
+                    f"pasos y {comida.get('nombre')} tiene {len(pasos)}")
+            texto = normalizar_nombre(" ".join(
+                paso for paso in pasos if isinstance(paso, str)))
+            for termino in terminos:
+                if re.search(
+                        r"(?<![a-z0-9])" + re.escape(termino)
+                        + r"(?![a-z0-9])", texto):
+                    problemas.append(
+                        f"dia {numero_dia}: la preferencia rapida no admite "
+                        f"{termino}")
+    return problemas
+
+
 def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
-                 dias: int | None = None, reparto: list | None = None) -> dict:
+                 dias: int | None = None, reparto: list | None = None,
+                 nota_redaccion: str = "") -> dict:
     problemas = []
     if not isinstance(menu, dict) or not isinstance(menu.get("dias"), list):
         return {"valido": False, "problemas": ["menu sin dias"]}
@@ -261,6 +296,7 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
             problemas.append(
                 f"{nutriente}: el menu declara {valor_menu} y no cubre "
                 f"{valor_canasta} de la canasta")
+    problemas.extend(_problemas_preferencia_rapida(menu, nota_redaccion))
     if not problemas:
         return {
             "valido": True,

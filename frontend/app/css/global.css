@@ -854,6 +854,14 @@ button {
   flex: 1 1 220px;
 }
 
+.chat-form .campo textarea {
+  min-height: 44px;
+  max-height: 220px;
+  resize: vertical;
+  overflow-y: auto;
+  line-height: 1.5;
+}
+
 .chat-pie {
   display: flex;
   flex-wrap: wrap;
@@ -882,6 +890,13 @@ button {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--esp-2);
+}
+
+.ingrediente-detalle {
+  display: block;
+  margin-top: 2px;
+  color: var(--c-texto-suave);
+  font-size: var(--t-xs);
 }
 
 .dato {
