@@ -14,7 +14,7 @@ PERSONA = {"edad": 30, "sexo": "varon", "peso_kg": 70.0,
            "estatura_cm": 170.0, "actividad": "moderado"}
 GRUPOS_PROTEINA = ("Carnes y pescados", "Lacteos y huevos", "Legumbres")
 GRUPOS_VERDURA = ("Hortalizas",)
-SIN_COMPOSICION = {"Espinaca", "Pescado bonito", "Leche evaporada", "Huevos"}
+SIN_COMPOSICION = {"Espinaca", "Pescado bonito", "Leche evaporada"}
 
 
 def alimentos_sinteticos() -> list:
@@ -53,6 +53,13 @@ class PruebasCatalogoReal(unittest.TestCase):
         nombres = {a["nombre"] for a in CATALOGO["alimentos"]
                    if any(a["nutrientes"].get(n) is None for n in NUTRIENTES)}
         self.assertEqual(nombres, SIN_COMPOSICION)
+        por_nombre = {a["nombre"]: a for a in CATALOGO["alimentos"]}
+        self.assertNotIn("Pavo", por_nombre)
+        self.assertIn("Pechuga de pavo", por_nombre)
+        self.assertEqual(
+            por_nombre["Huevos"]["nutrientes"]["carbohidrato"], 2.9)
+        self.assertIsNotNone(
+            por_nombre["Huevos"]["nutrientes"]["vitamina_c"])
 
     def test_min_costo_cubre_banda_baja_con_datos_reales(self):
         inicio = time.perf_counter()

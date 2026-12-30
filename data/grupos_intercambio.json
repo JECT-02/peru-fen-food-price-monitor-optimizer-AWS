@@ -67,7 +67,7 @@
       "candidatos": [
         "Pollo entero",
         "Pechuga de pollo",
-        "Pavo",
+        "Pechuga de pavo",
         "Res",
         "Cerdo",
         "Higado de pollo"
@@ -83,7 +83,8 @@
       "candidatos": [
         "Leche en polvo",
         "Leche fresca",
-        "Queso fresco"
+        "Queso fresco",
+        "Huevos"
       ]
     },
     {

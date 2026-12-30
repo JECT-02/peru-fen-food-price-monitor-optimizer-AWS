@@ -44,6 +44,8 @@ DECISIONES = {
     "Mango": ("3-66", 85.0, "unidad mediana"),
     "Pollo entero": ("6-108", 66.0, "fila Pollo (entero con hueso)"),
     "Pechuga de pollo": ("6-96", 100.0, "fila Pollo, filete de"),
+    "Pechuga de pavo": (None, 0.0,
+                        "sin dato: no hay fila de desperdicio para pechuga de pavo en TAFERA"),
     "Huevos": ("8-3", 88.0, "huevo de gallina, unidad mediana con cascaron"),
     "Frijol grano seco": ("11-34", 100.0, "grano seco"),
     "Lenteja": ("11-111", 100.0, "grano seco"),

@@ -37,6 +37,7 @@ candidatos = {
     "Mango": "Mango",
     "Pollo entero": "Pollo, carne",
     "Pechuga de pollo": "Gallina, pechuga",
+    "Pechuga de pavo": "Pavo, pechuga",
     "Pescado bonito": "Pescado bonito",
     "Huevos": "Huevo de gallina entero",
     "Leche evaporada": "Leche evaporada",

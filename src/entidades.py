@@ -124,7 +124,20 @@ EXCLUSIONES_POR_CANONICO = {
                        "porcion"),
     "Cerdo": ("cecina", "mixta", "mostaza", "miel", "jamon",
               "salchicha", "chorizo", "hamburguesa", "apanad"),
-    "Pavo": ("pechuga", "vegano", "ahumad"),
+    "Pechuga de pavo": (
+        "pierna", "muslo", "entero", "alita", "alas", "pescuezo", "higado",
+        "corazon", "molleja", "menudencia", "molida", "jamon", "jamonada",
+        "chicharron", "apanad", "nugget", "salchicha", "chorizo", "pavita",
+        "corte", "presas", "pata", "rollito", "strip", "milanesa", "dedito",
+        "empanizad", "hamburguesa", "muslito", "pollada", "brasa", "asado",
+        "rostizad", "broaster", "hornead", "horno", "plancha", "parrilla",
+        "caldo", "sopa", "sazonador", "sazonad", "marinad", "macerad",
+        "aderezad", "sabor", "preparad", "elaborad", "trozad", "piezas",
+        "alimento para", "comida para", "gato", "perro", "mascota",
+        "galleta", "disfraz", "aderezo", "empanada", "croissant",
+        "sandwich", "tamal", "wantan", "tipakay", "estofado", "guiso",
+        "ensalada", "vegano", "ahumad",
+    ),
     "Res": ("ternero", "chanfainita"),
     "Queso fresco": (
         "edam", "belpaese", "andino", "mozzarella", "cottage", "oveja",
@@ -229,6 +242,11 @@ def _menciona_pollo(objetivo: str) -> bool:
     )
 
 
+def _menciona_pavo(objetivo: str) -> bool:
+    return re.search(
+        r"(?<![a-z0-9])pavo(?:s|es)?(?![a-z0-9])", objetivo) is not None
+
+
 def _resolver_pollo(objetivo: str) -> str | None:
     es_pechuga = bool(re.search(
         r"(?<![a-z0-9])(pechuga|suprema)(?:s|es)?(?![a-z0-9])", objetivo))
@@ -242,7 +260,8 @@ def resolver_entidad(nombre: str) -> str | None:
         return None
     if any(excluido in objetivo for excluido in EXCLUIDOS):
         return None
-    if _menciona_pollo(objetivo) and "higado" not in objetivo:
+    if (_menciona_pollo(objetivo) and "higado" not in objetivo
+            and not _menciona_pavo(objetivo)):
         return _resolver_pollo(objetivo)
     candidatos = []
     for canonico, alias in ALIAS.items():

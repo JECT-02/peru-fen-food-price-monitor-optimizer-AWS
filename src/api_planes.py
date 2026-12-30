@@ -74,6 +74,9 @@ from src.validador_trigger import validar
 INTENTOS_BEDROCK = 1
 MAX_TOKENS_MENU = 5000
 LIMITE_SEGUNDOS_MENU = 18
+VERSION_PLAN = "2026-12-30-fuentes-max-proteina"
+GRUPOS_PROTEICOS = ("Carnes y pescados", "Lacteos y huevos", "Legumbres")
+FUENTES_MAX_PROTEINA = ("Pechuga de pollo", "Pechuga de pavo", "Huevos")
 DIAS_HISTORIA_DEFAULT = 7
 DIAS_HISTORIA_MAX = 365
 TAMANO_LOTE_DYNAMO = 100
@@ -322,6 +325,30 @@ def ids_excluidos(alimentos: list, alergias: tuple, exclusiones: tuple) -> tuple
                or _contiene_termino(grupo, t) for t in exclusiones_grupo):
             ids.add(a["id"])
     return tuple(sorted(ids))
+
+
+def filtrar_para_max_proteina(alimentos: list, ranuras: list) -> tuple:
+    permitidos = {
+        alimento.get("nombre")
+        for alimento in alimentos
+        if (alimento.get("grupo") not in GRUPOS_PROTEICOS
+            or alimento.get("nombre") in FUENTES_MAX_PROTEINA)
+    }
+    filtrados = [
+        alimento for alimento in alimentos
+        if alimento.get("nombre") in permitidos
+    ]
+    ranuras_filtradas = []
+    for ranura in ranuras or []:
+        candidatos = [
+            candidato for candidato in ranura.get("candidatos", [])
+            if candidato in permitidos
+        ]
+        if candidatos:
+            efectiva = dict(ranura)
+            efectiva["candidatos"] = candidatos
+            ranuras_filtradas.append(efectiva)
+    return filtrados, ranuras_filtradas
 
 
 def requerimientos_semanales(requerimientos_dia: dict, dias: int) -> dict:
@@ -979,10 +1006,14 @@ def _plan(evento, contexto) -> dict:
     if cacheada and cacheada.get("expires_at", 0) > ahora:
         plan_cacheado = json.loads(cacheada["canasta"])
         todas = plan_cacheado.get("todas", [])
-        datos_completos = bool(todas) and all(
-            "fuente" in alimento and "precio_kg" in alimento
-            for alternativa in todas
-            for alimento in alternativa.get("alimentos", []))
+        datos_completos = (
+            bool(todas)
+            and plan_cacheado.get("version_plan") == VERSION_PLAN
+            and all(
+                "fuente" in alimento and "precio_kg" in alimento
+                for alternativa in todas
+                for alimento in alternativa.get("alimentos", []))
+        )
         if datos_completos:
             cacheada_vigente = cacheada
     if cacheada_vigente is not None:
@@ -1037,6 +1068,9 @@ def _plan(evento, contexto) -> dict:
     except Exception:
         revertir()
         raise
+    if "max_proteina" in objetivos:
+        alimentos, ranuras_catalogo = filtrar_para_max_proteina(
+            alimentos, ranuras_catalogo)
     excluidos_por_usuario = ids_excluidos(
         alimentos, revision["alergias"], revision["exclusiones"])
     ranuras, sin_candidatos = ranuras_del_catalogo(
@@ -1080,6 +1114,7 @@ def _plan(evento, contexto) -> dict:
     canasta["narrada"] = narrada
     canasta["nota_hash"] = nota_hash
     canasta["version_narrativa"] = PROMPTS_VERSION
+    canasta["version_plan"] = VERSION_PLAN
     canasta["excluidos"] = [e[0] for e in excluidos]
     canasta["clamps"] = revision["clamps"]
     canasta["edad_datos"] = edad_datos
@@ -1236,6 +1271,7 @@ def renarrar_alternativa(config: dict, tabla, clave: str, cacheada: dict,
     plan_cacheado["narrada"] = narrar_alternativa
     plan_cacheado["nota_hash"] = nota_hash
     plan_cacheado["version_narrativa"] = PROMPTS_VERSION
+    plan_cacheado["version_plan"] = VERSION_PLAN
     plan_cacheado["alternativas"] = [
         a for i, a in enumerate(todas) if i != narrar_alternativa
     ]

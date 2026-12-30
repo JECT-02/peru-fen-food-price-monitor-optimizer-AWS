@@ -148,7 +148,7 @@ class PruebasRepartoComidas(unittest.TestCase):
                 {"nombre": "Queso fresco", "gramos": 546.7},
                 {"nombre": "Azucar comercial", "gramos": 108.5},
                 {"nombre": "Palta fuerte", "gramos": 1216.6},
-                {"nombre": "Pavo", "gramos": 2020.2},
+                {"nombre": "Pechuga de pavo", "gramos": 2020.2},
                 {"nombre": "Fideos tallarin", "gramos": 1500.1},
                 {"nombre": "Lechuga", "gramos": 49.7},
                 {"nombre": "Tomate", "gramos": 212.8},
@@ -162,7 +162,7 @@ class PruebasRepartoComidas(unittest.TestCase):
         por_nombre = {c["nombre"]: set(c["ingredientes"]) for c in reparto}
         self.assertIn("Sandia", por_nombre["Desayuno"])
         self.assertIn("Queso fresco", por_nombre["Desayuno"])
-        self.assertIn("Pavo", por_nombre["Almuerzo"])
+        self.assertIn("Pechuga de pavo", por_nombre["Almuerzo"])
         self.assertIn("Fideos tallarin", por_nombre["Almuerzo"])
         self.assertIn("Lenteja", por_nombre["Cena"])
         self.assertIn("Papa blanca", por_nombre["Cena"])
@@ -235,7 +235,7 @@ class PruebasRepartoComidas(unittest.TestCase):
                 {"nombre": "Queso fresco", "gramos": 546.4},
                 {"nombre": "Azucar comercial", "gramos": 108.2},
                 {"nombre": "Palta fuerte", "gramos": 1216.4},
-                {"nombre": "Pavo", "gramos": 2020.4},
+                {"nombre": "Pechuga de pavo", "gramos": 2020.4},
                 {"nombre": "Fideos tallarin", "gramos": 1500.0},
                 {"nombre": "Lechuga", "gramos": 50.0},
                 {"nombre": "Tomate", "gramos": 213.1},
@@ -258,7 +258,7 @@ class PruebasRepartoComidas(unittest.TestCase):
                 "queso y sandia no deben ir en la misma comida")
         self.assertIn("Papa blanca", por_nombre["Desayuno"])
         self.assertIn("Queso fresco", por_nombre["Desayuno"])
-        self.assertIn("Pavo", por_nombre["Almuerzo"])
+        self.assertIn("Pechuga de pavo", por_nombre["Almuerzo"])
         self.assertIn("Fideos tallarin", por_nombre["Almuerzo"])
         self.assertIn("Sandia", por_nombre["Almuerzo"])
         menu = menu_determinista(canasta, reparto, nota_redaccion=nota)

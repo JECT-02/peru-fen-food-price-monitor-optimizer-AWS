@@ -827,6 +827,42 @@ class PruebasPlanCompleto(unittest.TestCase):
             respuesta = api.plan(evento, None)
         self.assertEqual(respuesta["statusCode"], 200)
 
+    def test_max_proteina_limita_fuentes_a_pollo_pavo_y_huevos(self):
+        alimentos = [
+            {"nombre": "Pechuga de pollo", "grupo": "Carnes y pescados"},
+            {"nombre": "Pollo entero", "grupo": "Carnes y pescados"},
+            {"nombre": "Pavo", "grupo": "Carnes y pescados"},
+            {"nombre": "Pechuga de pavo", "grupo": "Carnes y pescados"},
+            {"nombre": "Huevos", "grupo": "Lacteos y huevos"},
+            {"nombre": "Queso fresco", "grupo": "Lacteos y huevos"},
+            {"nombre": "Lenteja", "grupo": "Legumbres"},
+            {"nombre": "Arroz grano blanco", "grupo": "Cereales y derivados"},
+        ]
+        ranuras = [
+            {"ranura": "proteina_animal", "candidatos": [
+                "Pollo entero", "Pechuga de pollo", "Pavo",
+                "Pechuga de pavo"]},
+            {"ranura": "lacteos_huevos", "candidatos": [
+                "Queso fresco", "Huevos"]},
+            {"ranura": "legumbres", "candidatos": ["Lenteja"]},
+            {"ranura": "cereales", "candidatos": ["Arroz grano blanco"]},
+        ]
+        filtrados, ranuras_filtradas = api.filtrar_para_max_proteina(
+            alimentos, ranuras)
+        self.assertEqual(
+            {a["nombre"] for a in filtrados},
+            {"Pechuga de pollo", "Pechuga de pavo", "Huevos",
+             "Arroz grano blanco"})
+        self.assertEqual(
+            [r["ranura"] for r in ranuras_filtradas],
+            ["proteina_animal", "lacteos_huevos", "cereales"])
+        por_ranura = {r["ranura"]: r for r in ranuras_filtradas}
+        self.assertEqual(
+            por_ranura["proteina_animal"]["candidatos"],
+            ["Pechuga de pollo", "Pechuga de pavo"])
+        self.assertEqual(por_ranura["lacteos_huevos"]["candidatos"],
+                         ["Huevos"])
+
     def test_plan_ignora_presupuesto_enviado_por_el_cliente(self):
         dynamo = DynamoFalsoPlan()
         alternativa = {
@@ -1127,6 +1163,7 @@ class PruebasCuotaRenarracion(unittest.TestCase):
             "narrada": 0,
             "nota_hash": api.hashlib.sha256(b"").hexdigest()[:12],
             "version_narrativa": api.PROMPTS_VERSION,
+            "version_plan": api.VERSION_PLAN,
             "alternativas": [],
             "menu": {"nota": "sin narrativa"},
         }
@@ -1167,6 +1204,7 @@ class PruebasCuotaRenarracion(unittest.TestCase):
             "narrada": 0,
             "nota_hash": api.hashlib.sha256(b"").hexdigest()[:12],
             "version_narrativa": "version-anterior",
+            "version_plan": api.VERSION_PLAN,
             "alternativas": [],
             "menu": {"nota": "menu viejo"},
         }

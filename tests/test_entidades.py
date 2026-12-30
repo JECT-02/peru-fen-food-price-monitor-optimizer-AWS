@@ -14,6 +14,7 @@ class PruebasEntidades(unittest.TestCase):
             "Pollo Fresco Sin Menudencia Artisan x kg": "Pollo entero",
             "Pechuga de Pollo San Fernando": "Pechuga de pollo",
             "Suprema de Pollo": "Pechuga de pollo",
+            "Pechuga de Pavo San Fernando": "Pechuga de pavo",
             "Palta Fuerte": "Palta fuerte",
             "Naranja Valenciana": "Naranja",
             "Aji Amarillo Fresco": "Aji fresco",
@@ -57,6 +58,9 @@ class PruebasEntidades(unittest.TestCase):
             "Pollo Rostizado Sin Papas",
             "Aderezo de Pollo PIKI Doypack 350g",
             "Alimento para Gato CHURU Pollo Pouch 56g",
+            "Pierna de Pavo Metro x kg",
+            "Pavo entero Metro x kg",
+            "Pavo horneado",
             "Corazón de Pollo x kg",
         ):
             self.assertIsNone(resolver_entidad(titulo), titulo)
