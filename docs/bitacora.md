@@ -2,6 +2,12 @@
 
 Registro de corridas y decisiones de la rama `ingesta-local`.
 
+## 2026-12-30. Datos exactos del usuario y metas visibles antes de optimizar
+
+- Se agrego la regla `REGLA DE DATOS EXACTOS` al prompt del chat para copiar edad, peso, estatura y actividad sin redondear ni estimar, con conversion solo cuando el usuario expresa metros (`1.61 m = 161 cm`). El frontend envia el borrador actual del formulario en `contexto_borrador` mediante `onCambio` del mosaico, tambien para invitados, de modo que el asistente parte de los valores escritos por el usuario.
+- La confirmacion previa reordena la informacion: primero muestra las metas del objetivo que exige el optimizador (por ejemplo `Proteina >= 130 g/dia` para 65 kg con mas proteina) y luego los requerimientos base aclarando que son referencia (proteina base 0.8 g/kg = 52 g/dia); la fila del nutriente con meta indica `(base)` y repite la meta. La estatura se muestra con un decimal para no ocultar diferencias.
+- En `prod`, el chat con 65 kg, 161 cm y mas proteina devolvio `estatura_cm = 161` y meta de proteina 130 g/dia; la Lambda `chat` se actualizo con el prompt nuevo. Pruebas locales: 420 en verde y build de Next.js correcto.
+
 ## 2026-12-29. Dos tipos de usuario: invitado y cuenta creada por el titular
 
 - Se adelanto a F4 la parte de F5 de Cognito y plan history: `infra/cognito.tf` crea un User Pool con alta administrativa (`allow_admin_create_user_only = true`), inicio de sesion `USER_PASSWORD_AUTH` y refresh, sin registro publico. API Gateway agrega un autorizador JWT y las rutas `POST /cuenta/conversacion`, `POST /cuenta/planes`, `GET/PUT /cuenta/perfil` y `GET /cuenta/planes`; CORS admite `PUT` y `Authorization`.

@@ -1,3 +1,4 @@
+import itertools
 import json
 import uuid
 from datetime import datetime, timezone
@@ -10,6 +11,7 @@ from src.validador_trigger import validar
 NOMBRE_MAX = 60
 PLANES_MAX = 20
 CLAVES_PERSONA = ("edad", "sexo", "peso_kg", "estatura_cm", "actividad")
+_SECUENCIA_PLAN = itertools.count()
 
 
 def reclamaciones(evento) -> dict:
@@ -142,7 +144,8 @@ def resumen_plan(plan: dict) -> dict:
 
 def guardar_plan(tabla, sub: str, plan: dict) -> dict:
     creado_en = _ahora_iso()
-    plan_id = f"{creado_en}#{uuid.uuid4().hex[:8]}"
+    plan_id = (f"{creado_en}#{next(_SECUENCIA_PLAN):06d}"
+               f"#{uuid.uuid4().hex[:8]}")
     resumen = {
         "plan_id": plan_id,
         "creado_en": creado_en,

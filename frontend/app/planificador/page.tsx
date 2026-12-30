@@ -183,6 +183,8 @@ export default function Planificador() {
   const [nota, setNota] = useState("");
   const [preferenciaChat, setPreferenciaChat] = useState("");
   const [triggerEdicion, setTriggerEdicion] = useState<Trigger | null>(null);
+  const [borradorFormulario, setBorradorFormulario] =
+    useState<Trigger | null>(null);
   const [edicionId, setEdicionId] = useState(0);
 
   const [plan, setPlan] = useState<PlanCanasta | null>(null);
@@ -594,16 +596,18 @@ export default function Planificador() {
       try {
         const contexto = plan ? contextoDelPlan(plan) : null;
         const activa = await obtenerSesionActiva();
-        const borrador: Partial<Trigger> | null =
-          triggerActivo ?? triggerEdicion ?? triggerPlan ??
-          (activa && perfilInicial
+        const borradorPerfil: Partial<Trigger> | null =
+          activa && perfilInicial
             ? {
                 persona: perfilInicial.persona,
                 alergias: perfilInicial.alergias ?? [],
                 exclusiones: perfilInicial.exclusiones ?? [],
                 dias: perfilInicial.dias ?? 7,
               }
-            : null);
+            : null;
+        const borrador: Partial<Trigger> | null =
+          triggerActivo ?? triggerEdicion ?? triggerPlan ??
+          borradorFormulario ?? borradorPerfil;
         if (sesion && !activa) {
           setErrorChat("Tu sesion expiro. Inicia sesion de nuevo.");
           return true;
@@ -734,9 +738,9 @@ export default function Planificador() {
         setEnviandoChat(false);
       }
     },
-    [mensajes, plan, revisarTrigger, revision, cerrarSesion, idAnonimo,
-     nombreVisible, obtenerSesionActiva, perfilInicial, sesion, triggerActivo,
-     triggerEdicion, triggerPlan, preferenciaChat]
+    [mensajes, plan, revisarTrigger, revision, borradorFormulario,
+     cerrarSesion, idAnonimo, nombreVisible, obtenerSesionActiva, perfilInicial,
+     sesion, triggerActivo, triggerEdicion, triggerPlan, preferenciaChat]
   );
 
   const optimizar = useCallback(async () => {
@@ -954,6 +958,7 @@ export default function Planificador() {
         edicionId={edicionId}
         perfilInicial={perfilInicial}
         perfilVersion={perfilVersion}
+        onCambio={setBorradorFormulario}
       />
 
       {revisando && (

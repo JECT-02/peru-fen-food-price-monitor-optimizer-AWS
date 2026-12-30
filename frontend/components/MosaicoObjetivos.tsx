@@ -181,6 +181,7 @@ type Props = {
   edicionId: number;
   perfilInicial?: PerfilInicial | null;
   perfilVersion?: number;
+  onCambio?: (trigger: Trigger | null) => void;
 };
 
 export default function MosaicoObjetivos({
@@ -190,6 +191,7 @@ export default function MosaicoObjetivos({
   edicionId,
   perfilInicial = null,
   perfilVersion = 0,
+  onCambio,
 }: Props) {
   const idBase = useId();
   const [abierto, setAbierto] = useState(false);
@@ -228,6 +230,15 @@ export default function MosaicoObjetivos({
     }));
     setDias(perfilInicial.dias ?? 7);
   }, [perfilInicial, perfilVersion]);
+
+  useEffect(() => {
+    if (!onCambio) {
+      return;
+    }
+    const resultado = validarCampos(
+      { ...campos, objetivos: seleccionados }, dias);
+    onCambio(resultado.trigger);
+  }, [campos, dias, onCambio, seleccionados]);
 
   function alternarObjetivo(tipo: string) {
     setSeleccionados((previos) => {

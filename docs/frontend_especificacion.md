@@ -120,9 +120,12 @@ invitados usan las rutas publicas con `alpha_code`. La conversacion y los
 request bodies no se guardan en ningun caso.
 
 Pantalla de confirmacion unificada (chat y mosaico y formulario):
-- Persona (edad, sexo, peso, estatura, actividad), objetivos seleccionados,
-  metas derivadas por el servidor (kcal rango, proteina g/dia, clamps si los
-  hay), campo de indicaciones de menu (500 chars).
+- Persona (edad, sexo, peso, estatura con un decimal, actividad), objetivos
+  seleccionados, metas del objetivo que exige el optimizador primero (por
+  ejemplo `Proteina >= 130 g/dia`) y luego requerimientos diarios base como
+  referencia (por ejemplo proteina base 0.8 g/kg = 52 g/dia); los nutrientes
+  con meta se marcan `(base)` y repiten la meta. Incluye clamps si los hay y
+  campo de indicaciones de menu (500 chars).
 - Botones: "Optimizar" (primario) y "Volver" (editar datos).
 
 Resultado con pestañas: **Canasta** / **Menú** / **Alternativas**.

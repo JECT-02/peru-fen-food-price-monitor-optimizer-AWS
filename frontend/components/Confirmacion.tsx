@@ -112,7 +112,7 @@ export default function Confirmacion({
         </div>
         <div className="dato">
           <dt>Estatura</dt>
-          <dd>{numero(persona.estatura_cm, 0)} cm</dd>
+          <dd>{numero(persona.estatura_cm, 1)} cm</dd>
         </div>
         <div className="dato">
           <dt>Actividad</dt>
@@ -150,40 +150,13 @@ export default function Confirmacion({
         </div>
       )}
 
-      <div className="seccion-encabezado">
-        <h3>Requerimientos diarios derivados</h3>
-        {Object.keys(requerimientos).length === 0 ? (
-          <p className="texto-s texto-suave">
-            El servidor no devolvio requerimientos para esta revision.
-          </p>
-        ) : (
-          <dl className="datos-lista">
-            {Object.entries(NUTRIENTES).map(([clave, { etiqueta, unidad }]) => {
-              const valor = requerimientos[clave];
-              if (valor === undefined) {
-                return null;
-              }
-              return (
-                <div className="dato" key={clave}>
-                  <dt>{etiqueta}</dt>
-                  <dd>
-                    {clave === "kcal"
-                      ? `${numero(valor * 0.9, 0)} a ${numero(
-                          valor * 1.1,
-                          0
-                        )} ${unidad} (banda 90-110 %)`
-                      : `${numero(valor, 1)} ${unidad}`}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-        )}
-      </div>
-
       {metas.length > 0 && (
         <div className="seccion-encabezado">
-          <h3>Metas derivadas por el servidor</h3>
+          <h3>Metas del objetivo</h3>
+          <p className="texto-s texto-suave">
+            Restricciones duras que el optimizador aplicara al calcular la
+            canasta.
+          </p>
           <ul className="lista-simple">
             {metas.map(([clave, meta]) => {
               const dato = NUTRIENTES[clave];
@@ -199,6 +172,49 @@ export default function Confirmacion({
           </ul>
         </div>
       )}
+
+      <div className="seccion-encabezado">
+        <h3>Requerimientos diarios base</h3>
+        <p className="texto-s texto-suave">
+          Valores de referencia de las formulas (por ejemplo, la proteina base
+          es 0.8 g/kg). Si un nutriente tiene una meta del objetivo, el
+          optimizador exige esa meta y no solo este valor base.
+        </p>
+        {Object.keys(requerimientos).length === 0 ? (
+          <p className="texto-s texto-suave">
+            El servidor no devolvio requerimientos para esta revision.
+          </p>
+        ) : (
+          <dl className="datos-lista">
+            {Object.entries(NUTRIENTES).map(([clave, { etiqueta, unidad }]) => {
+              const valor = requerimientos[clave];
+              if (valor === undefined) {
+                return null;
+              }
+              const meta = metas.find(([claveMeta]) => claveMeta === clave)?.[1];
+              return (
+                <div className="dato" key={clave}>
+                  <dt>{meta ? `${etiqueta} (base)` : etiqueta}</dt>
+                  <dd>
+                    {clave === "kcal"
+                      ? `${numero(valor * 0.9, 0)} a ${numero(
+                          valor * 1.1,
+                          0
+                        )} ${unidad} (banda 90-110 %)`
+                      : `${numero(valor, 1)} ${unidad}`}
+                    {meta && (
+                      <>
+                        {" · meta "}
+                        {meta.operador} {numero(meta.valor_dia, 1)} {unidad}
+                      </>
+                    )}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        )}
+      </div>
 
       {clamps.length > 0 && (
         <div className="aviso aviso-advertencia" role="status">

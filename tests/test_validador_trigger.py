@@ -347,6 +347,19 @@ class PruebasValidadorTrigger(unittest.TestCase):
                                techo, places=1)
         self.assertTrue(resultado["clamps"])
 
+    def test_altura_exacta_y_meta_proteina_por_peso(self):
+        persona = {"edad": 30, "sexo": "varon", "peso_kg": 65.0,
+                   "estatura_cm": 161.0, "actividad": "moderado"}
+        resultado = validar({
+            "persona": persona,
+            "objetivo": {"tipo": "max_proteina",
+                         "tipos": ["max_proteina"]},
+        })
+        self.assertEqual(resultado["estado"], "valido")
+        self.assertEqual(resultado["persona"]["estatura_cm"], 161.0)
+        self.assertEqual(resultado["requerimientos"]["proteina"], 52.0)
+        self.assertEqual(resultado["metas"]["proteina"]["valor_dia"], 130.0)
+
     def test_lactancia_y_condicion_ignoradas(self):
         persona = {**BASE["persona"], "lactancia": True,
                    "condiciones_medicas": ["renal"]}

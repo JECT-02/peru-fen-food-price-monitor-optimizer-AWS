@@ -115,9 +115,18 @@ class PruebasContratosInfra(unittest.TestCase):
         self.assertNotIn("nombre y apellido", frontend)
         self.assertIn("guardarPerfilCuenta", frontend)
         self.assertIn("perfilInicial", frontend)
+        self.assertIn("borradorFormulario", frontend)
         bloque_chat = frontend.split("const enviarMensaje")[1].split(
             "const optimizar")[0]
         self.assertIn("perfilInicial", bloque_chat)
+        self.assertIn("borradorFormulario", bloque_chat)
+        confirmacion = leer("frontend/components/Confirmacion.tsx")
+        self.assertIn("Metas del objetivo", confirmacion)
+        self.assertIn("Requerimientos diarios base", confirmacion)
+        self.assertIn("0.8 g/kg", confirmacion)
+        mosaico = leer("frontend/components/MosaicoObjetivos.tsx")
+        self.assertIn("onCambio", mosaico)
+        self.assertIn("Metas del objetivo", confirmacion)
         cognito_ts = leer("frontend/lib/cognito.ts")
         self.assertIn("USER_PASSWORD_AUTH", cognito_ts)
         self.assertIn("REFRESH_TOKEN_AUTH", cognito_ts)
