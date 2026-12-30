@@ -29,6 +29,11 @@ class PruebasCapacidades(unittest.TestCase):
         for objetivo in OBJETIVOS:
             self.assertIn(objetivo, texto)
         self.assertIn("expresar_preferencia_menu", texto)
+        self.assertIn("carbohidratos ligeros", texto)
+        catalogo = cargar_capacidades()
+        self.assertIn(
+            "no es un objetivo nutricional",
+            catalogo["restricciones"]["preferencia_menu"])
         self.assertIn("siempre minimiza el costo", texto)
         for eliminado in ("presupuesto", "embarazo", "condiciones medicas"):
             self.assertNotIn(eliminado, texto.lower())

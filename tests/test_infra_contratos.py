@@ -120,6 +120,12 @@ class PruebasContratosInfra(unittest.TestCase):
             "const optimizar")[0]
         self.assertIn("perfilInicial", bloque_chat)
         self.assertIn("borradorFormulario", bloque_chat)
+        self.assertIn("notaBasePlan", bloque_chat)
+        self.assertIn("Actualizando tu menu con tu preferencia",
+                      bloque_chat)
+        self.assertIn("reintentar_narrativa: true", bloque_chat)
+        self.assertIn("Actualizando tu plan con el cambio solicitado",
+                      bloque_chat)
         confirmacion = leer("frontend/components/Confirmacion.tsx")
         self.assertIn("Metas del objetivo", confirmacion)
         self.assertIn("Requerimientos diarios de referencia", confirmacion)

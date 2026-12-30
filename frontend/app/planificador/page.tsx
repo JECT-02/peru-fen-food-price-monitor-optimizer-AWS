@@ -190,6 +190,7 @@ export default function Planificador() {
   const [plan, setPlan] = useState<PlanCanasta | null>(null);
   const [triggerPlan, setTriggerPlan] = useState<Trigger | null>(null);
   const [notaPlan, setNotaPlan] = useState("");
+  const [notaBasePlan, setNotaBasePlan] = useState("");
   const [enviandoPlan, setEnviandoPlan] = useState(false);
   const [errorPlan, setErrorPlan] = useState<string | null>(null);
   const [errorResultado, setErrorResultado] = useState<string | null>(null);
@@ -705,9 +706,13 @@ export default function Planificador() {
             { role: "assistant", content: datos.respuesta ?? "" },
           ]);
         }
-        if (typeof datos.preferencia === "string" && datos.preferencia.trim()) {
-          setPreferenciaChat(datos.preferencia.trim());
-        }
+        const preferenciaRecibida = typeof datos.preferencia === "string"
+          ? datos.preferencia.trim()
+          : "";
+        const preferenciaEfectiva =
+          preferenciaRecibida || preferenciaChat;
+        const preferenciaCambiada =
+          preferenciaEfectiva !== preferenciaChat;
         if (typeof datos.turnos === "number") {
           setTurnos(datos.turnos);
         } else if (mensajesServidor) {
@@ -717,13 +722,77 @@ export default function Planificador() {
           );
         }
         if (datos.trigger && typeof datos.trigger === "object") {
-          setDesplazarConfirmacion(true);
-          void revisarTrigger(datos.trigger);
+          if (plan && triggerPlan) {
+            const notaLigada = combinarNota(
+              notaBasePlan, preferenciaEfectiva);
+            setAvisoChat("Actualizando tu plan con el cambio solicitado...");
+            const resultado = await solicitarPlan(datos.trigger, {
+              nota_redaccion: notaLigada,
+            });
+            if (!resultado.ok || !resultado.datos) {
+              setAvisoChat(
+                resultado.error ?? "No fue posible actualizar tu plan.");
+              if (preferenciaRecibida) {
+                setPreferenciaChat(preferenciaRecibida);
+              }
+            } else {
+              setPlan(resultado.datos);
+              setTriggerPlan(datos.trigger);
+              setTriggerEdicion(datos.trigger);
+              setNotaPlan(notaLigada);
+              setPreferenciaChat(preferenciaEfectiva);
+              setErrorResultado(null);
+              setAvisoChat(null);
+              setDesplazarResultado(true);
+              if (preferenciaCambiada) {
+                setPestana("menu");
+              }
+              if (sesion) {
+                void guardarPerfilCuenta(datos.trigger, notaLigada);
+                void cargarHistorial();
+              }
+            }
+          } else {
+            if (preferenciaRecibida) {
+              setPreferenciaChat(preferenciaRecibida);
+            }
+            setDesplazarConfirmacion(true);
+            void revisarTrigger(datos.trigger);
+          }
         } else if (datos.revision && datos.revision.estado !== "valido") {
           setAvisoChat(
             datos.revision.motivo ??
               "El asistente no pudo preparar un plan valido con esos datos. Ajusta la informacion en la conversacion."
           );
+        } else if (plan && triggerPlan && preferenciaRecibida &&
+          preferenciaCambiada) {
+          const notaLigada = combinarNota(
+            notaBasePlan, preferenciaRecibida);
+          setAvisoChat("Actualizando tu menu con tu preferencia...");
+          const resultado = await solicitarPlan(triggerPlan, {
+            nota_redaccion: notaLigada,
+            reintentar_narrativa: true,
+            narrar_alternativa: plan.narrada ?? 0,
+          });
+          if (!resultado.ok || !resultado.datos) {
+            setAvisoChat(
+              resultado.error ?? "No fue posible actualizar tu menu.");
+            setPreferenciaChat(preferenciaRecibida);
+          } else {
+            setPlan(resultado.datos);
+            setNotaPlan(notaLigada);
+            setPreferenciaChat(preferenciaRecibida);
+            setErrorResultado(null);
+            setAvisoChat(null);
+            setPestana("menu");
+            setDesplazarResultado(true);
+            if (sesion) {
+              void guardarPerfilCuenta(triggerPlan, notaLigada);
+              void cargarHistorial();
+            }
+          }
+        } else if (preferenciaRecibida) {
+          setPreferenciaChat(preferenciaRecibida);
         }
         if (triggerActivo && revision?.estado === "valido") {
           setDesplazarConfirmacion(true);
@@ -740,7 +809,8 @@ export default function Planificador() {
     },
     [mensajes, plan, revisarTrigger, revision, borradorFormulario,
      cerrarSesion, idAnonimo, nombreVisible, obtenerSesionActiva, perfilInicial,
-     sesion, triggerActivo, triggerEdicion, triggerPlan, preferenciaChat]
+     sesion, triggerActivo, triggerEdicion, triggerPlan, preferenciaChat,
+     notaBasePlan, solicitarPlan, guardarPerfilCuenta, cargarHistorial]
   );
 
   const optimizar = useCallback(async () => {
@@ -750,7 +820,8 @@ export default function Planificador() {
     setEnviandoPlan(true);
     setErrorPlan(null);
     setErrorResultado(null);
-    const notaEfectiva = combinarNota(nota, preferenciaChat);
+    const notaBase = nota;
+    const notaEfectiva = combinarNota(notaBase, preferenciaChat);
     const triggerUsado = triggerActivo;
     const resultado = await solicitarPlan(triggerUsado, {
       nota_redaccion: notaEfectiva,
@@ -762,6 +833,7 @@ export default function Planificador() {
     }
     setPlan(resultado.datos);
     setTriggerPlan(triggerUsado);
+    setNotaBasePlan(notaBase);
     setNotaPlan(notaEfectiva);
     setPestana("canasta");
     setDesplazarResultado(true);

@@ -2,6 +2,7 @@ import unittest
 
 from src.reparto_comidas import (
     cargar_familias,
+    es_preferencia_ligera,
     es_preferencia_rapida,
     menu_determinista,
     normalizar,
@@ -226,6 +227,30 @@ class PruebasRepartoComidas(unittest.TestCase):
             nota_redaccion="muy rapido y simple")
         self.assertFalse(revision["valido"])
         self.assertTrue(any("hornear" in p for p in revision["problemas"]))
+
+    def test_preferencia_ligera_cambia_presentacion_del_respaldo(self):
+        self.assertTrue(
+            es_preferencia_ligera("mezclar proteina con carbos ligeros"))
+        self.assertTrue(es_preferencia_ligera(
+            "acompanamientos de bajo aporte calorico"))
+        reparto = repartir_comidas(CANASTA)
+        normal = menu_determinista(CANASTA, reparto)
+        ligero = menu_determinista(
+            CANASTA, reparto,
+            nota_redaccion="mezclar la proteina con carbos ligeros")
+        nombres_normales = [
+            comida["nombre"] for comida in normal["dias"][0]["comidas"]]
+        nombres_ligeros = [
+            comida["nombre"] for comida in ligero["dias"][0]["comidas"]]
+        self.assertNotEqual(nombres_normales, nombres_ligeros)
+        self.assertTrue(any(
+            nombre.lower().startswith(("pechuga", "pavo", "pollo",
+                                       "lentejas", "frejoles"))
+            for nombre in nombres_ligeros))
+        revision = validar_menu(
+            ligero, CANASTA, [], reparto=reparto,
+            nota_redaccion="mezclar la proteina con carbos ligeros")
+        self.assertTrue(revision["valido"], revision["problemas"])
 
     def test_preferencia_rapida_limita_pasos_en_respaldo(self):
         self.assertTrue(es_preferencia_rapida("comidas muy rapidas"))

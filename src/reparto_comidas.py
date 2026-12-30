@@ -288,6 +288,21 @@ def es_preferencia_rapida(nota) -> bool:
     return any(termino in texto for termino in terminos)
 
 
+def es_preferencia_ligera(nota) -> bool:
+    texto = normalizar(nota)
+    if not texto:
+        return False
+    terminos = (
+        "carbohidrato ligero", "carbohidratos ligeros", "carbos ligeros",
+        "poco contenido calorico", "bajo aporte calorico",
+        "bajo contenido calorico", "acompanamiento ligero",
+        "acompanamientos ligeros", "comida ligera", "comidas ligeras",
+        "plato ligero", "platos ligeros", "opcion ligera",
+        "opciones ligeras",
+    )
+    return any(termino in texto for termino in terminos)
+
+
 def _minuscula_inicial(nombre: str) -> str:
     if not nombre:
         return nombre
@@ -380,7 +395,8 @@ def _con_ensalada(base: str, verduras: list, tiene_almidon: bool) -> str:
         verduras[0])
 
 
-def _nombre_plato(comida: dict, roles: dict | None = None) -> str:
+def _nombre_plato(comida: dict, roles: dict | None = None,
+                  ligera: bool = False) -> str:
     grupos = _por_rol(comida, roles)
     frutas = grupos.get("fruta", [])
     cereales_desayuno = grupos.get("cereal_desayuno", [])
@@ -408,6 +424,17 @@ def _nombre_plato(comida: dict, roles: dict | None = None) -> str:
     verduras = grupos.get("verdura", []) + grupos.get("palta", [])
     if legumbres:
         legumbre = _minuscula_inicial(_plural_legumbre(legumbres[0]))
+        if ligera and verduras:
+            if tuberculos:
+                return _capitalizar(
+                    f"{legumbre} con {tuberculos[0]} y ensalada")
+            if cereales:
+                return _capitalizar(
+                    f"{legumbre} con {_minuscula_inicial(cereales[0])} y "
+                    "ensalada")
+            return _capitalizar(
+                f"{legumbre} con ensalada de "
+                f"{_minuscula_inicial(verduras[0])}")
         if tuberculos:
             base = f"Guiso de {legumbre} con {_minuscula_inicial(tuberculos[0])}"
             base = _con_ensalada(base, verduras, True)
@@ -426,6 +453,17 @@ def _nombre_plato(comida: dict, roles: dict | None = None) -> str:
         return _capitalizar(base)
     if proteinas:
         proteina = _minuscula_inicial(proteinas[0])
+        if ligera and verduras:
+            if cereales:
+                return _capitalizar(
+                    f"{proteina} con {_minuscula_inicial(cereales[0])} y "
+                    "ensalada")
+            if tuberculos:
+                return _capitalizar(
+                    f"{proteina} con {tuberculos[0]} y ensalada")
+            return _capitalizar(
+                f"{proteina} con ensalada de "
+                f"{_minuscula_inicial(verduras[0])}")
         if cereales:
             cereal = normalizar(cereales[0])
             if "arroz" in cereal:
@@ -610,6 +648,7 @@ def menu_determinista(canasta: dict, reparto: list | None = None,
     if reparto is None:
         reparto = repartir_comidas(canasta, familias)
     rapida = es_preferencia_rapida(nota_redaccion)
+    ligera = es_preferencia_ligera(nota_redaccion)
     comidas = []
     for comida in reparto:
         roles = {
@@ -617,7 +656,7 @@ def menu_determinista(canasta: dict, reparto: list | None = None,
             for nombre in comida["ingredientes"]
         }
         comidas.append({
-            "nombre": _nombre_plato(comida, roles),
+            "nombre": _nombre_plato(comida, roles, ligera),
             "ingredientes": dict(comida["ingredientes"]),
             "pasos": _pasos_deterministas(comida, roles, rapida),
         })

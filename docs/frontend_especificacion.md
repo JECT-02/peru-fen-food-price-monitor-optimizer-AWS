@@ -110,7 +110,7 @@ cuentas no tienen
 limite de turnos. `contexto_plan` viaja en cada request mientras exista plan
 activo y `contexto_borrador` lleva el trigger actual del formulario para que
 el asistente no repita preguntas. Las respuestas son compactas por diseño del
-prompt; el frontend no agrega texto.
+prompt; el frontend no agrega texto. Si hay un plan activo y el chat devuelve una preferencia nueva, el frontend re-narra el menu del plan con `nota_redaccion` actualizada y lo muestra; si el chat devuelve un trigger modificado, vuelve a solicitar el plan completo y actualiza el resultado sin pedir confirmacion manual.
 
 Cuenta e historial: `GET/PUT /cuenta/perfil` guarda persona, alergias,
 exclusiones, dias, nota de menu y nombre visible opcional; `GET /cuenta/planes`

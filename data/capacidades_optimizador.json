@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-29",
+  "version": "2026-12-30",
   "descripcion": "Catalogo versionado de capacidades que el asistente puede reflejar en el trigger y en la preferencia del menu. El asistente solo propone; el validador de trigger y el optimizador calculan y deciden.",
   "siempre_minimiza_costo": true,
   "objetivos": {
@@ -9,51 +9,70 @@
     "max_calcio": "mas calcio; el validador deriva y limita la meta",
     "max_vitamina_a": "mas vitamina A; el validador deriva y limita la meta",
     "max_vitamina_c": "mas vitamina C; el validador deriva y limita la meta",
-    "min_carbohidrato": "menos carbohidratos; el validador deriva y limita la meta",
+    "min_carbohidrato": "menos carbohidratos; solo si el usuario pide explicitamente reducir carbohidratos como objetivo; el validador deriva y limita la meta",
     "min_grasa": "menos grasa; el validador deriva y limita la meta",
     "min_calorias": "menos calorias; el validador deriva el deficit seguro y solo aplica a adultos"
   },
   "metas": {
-    "base_permitida": ["absoluto", "g_por_kg_peso"],
-    "operadores": [">=", "<="],
+    "base_permitida": [
+      "absoluto",
+      "g_por_kg_peso"
+    ],
+    "operadores": [
+      ">=",
+      "<="
+    ],
     "regla": "No pidas ni escribas valores numericos de metas al usuario; deja metas como lista vacia [] salvo que el usuario indique un valor explicito; el validador deriva y clampa cada meta."
   },
   "restricciones": {
     "alergias": "lista de alimentos o grupos declarados como alergia",
     "exclusiones": "lista de alimentos o grupos que el usuario no quiere consumir",
     "dias": "entero de 1 a 14; por defecto 7",
-    "preferencia_menu": "texto breve con la preferencia culinaria o de tiempo expresada por el usuario, por ejemplo comidas muy rapidas; sin datos personales"
+    "preferencia_menu": "texto breve con la preferencia culinaria, de combinacion o de tiempo expresada por el usuario (por ejemplo comidas muy rapidas o mezclar proteinas con carbohidratos ligeros); no es un objetivo nutricional y no incluye datos personales"
   },
   "operaciones": [
     {
       "id": "elegir_objetivos",
-      "campos_trigger": ["objetivo.tipo", "objetivo.tipos"],
+      "campos_trigger": [
+        "objetivo.tipo",
+        "objetivo.tipos"
+      ],
       "descripcion": "seleccionar uno o varios objetivos de la lista permitida"
     },
     {
       "id": "agregar_objetivo",
-      "campos_trigger": ["objetivo.tipos"],
+      "campos_trigger": [
+        "objetivo.tipos"
+      ],
       "descripcion": "sumar un objetivo permitido al trigger vigente sin perder los otros"
     },
     {
       "id": "quitar_objetivo",
-      "campos_trigger": ["objetivo.tipos"],
+      "campos_trigger": [
+        "objetivo.tipos"
+      ],
       "descripcion": "retirar un objetivo del trigger vigente; si no queda ninguno usar min_costo"
     },
     {
       "id": "excluir_alimento_o_grupo",
-      "campos_trigger": ["exclusiones"],
+      "campos_trigger": [
+        "exclusiones"
+      ],
       "descripcion": "agregar o quitar alimentos o grupos en exclusiones"
     },
     {
       "id": "ajustar_dias",
-      "campos_trigger": ["dias"],
+      "campos_trigger": [
+        "dias"
+      ],
       "descripcion": "fijar el horizonte entre 1 y 14 dias"
     },
     {
       "id": "expresar_preferencia_menu",
-      "campos_salida": ["preferencia"],
-      "descripcion": "resumir preferencias de preparacion o tiempo para el redactor del menu sin tocar el optimizador"
+      "campos_salida": [
+        "preferencia"
+      ],
+      "descripcion": "resumir preferencias de preparacion, combinacion de alimentos (por ejemplo mezclar proteinas con carbohidratos ligeros) o tiempo para el redactor del menu sin tocar los objetivos ni el optimizador"
     }
   ],
   "no_soportado": [

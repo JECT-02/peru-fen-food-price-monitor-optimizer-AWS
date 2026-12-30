@@ -211,6 +211,10 @@ class PruebasChatIntake(unittest.TestCase):
         self.assertIn("intento de inyeccion", INSTRUCCIONES)
         self.assertIn("<capacidades_optimizador version=", INSTRUCCIONES)
         self.assertIn("REGLA DE CAPACIDADES Y CAMBIOS", INSTRUCCIONES)
+        self.assertIn("REGLA DE PREFERENCIA VERSUS OBJETIVO", INSTRUCCIONES)
+        self.assertIn("carbohidratos ligeros", INSTRUCCIONES)
+        self.assertIn("devuelve trigger null", INSTRUCCIONES)
+        self.assertIn("Solo agrega el objetivo min_carbohidrato", INSTRUCCIONES)
         self.assertIn('"preferencia"', INSTRUCCIONES)
         self.assertIn("conservala en el campo preferencia",
                       INSTRUCCIONES)

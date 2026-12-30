@@ -72,6 +72,8 @@ class PruebasProducto(unittest.TestCase):
         self.assertIn("nunca mezcles legumbres con fruta", MENU_SISTEMA)
         self.assertIn("nunca mezclada en un bol", MENU_SISTEMA)
         self.assertIn("nunca se mezcla dentro de un guiso", MENU_SISTEMA)
+        self.assertIn("carbohidratos ligeros, de bajo aporte calorico",
+                      MENU_SISTEMA)
         self.assertIn("Cocina siempre carnes", MENU_SISTEMA)
 
     def test_bucket_redondea_y_difiere_del_valor_exacto(self):
