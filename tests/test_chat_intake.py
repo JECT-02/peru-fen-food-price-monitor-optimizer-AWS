@@ -216,7 +216,11 @@ class PruebasChatIntake(unittest.TestCase):
         self.assertIn("devuelve trigger null", INSTRUCCIONES)
         self.assertIn("Solo agrega el objetivo min_carbohidrato", INSTRUCCIONES)
         self.assertIn('"preferencia"', INSTRUCCIONES)
-        self.assertIn("conservala en el campo preferencia",
+        self.assertIn("combina ambos en el campo preferencia",
+                      INSTRUCCIONES)
+        self.assertIn("si no la cambia, conservala", INSTRUCCIONES)
+        self.assertIn("evitar queso con sandia", INSTRUCCIONES)
+        self.assertIn("no se me hace apetecible queso con sandia",
                       INSTRUCCIONES)
         self.assertIn("peso en crudo", INSTRUCCIONES)
         self.assertIn("REGLA DE DATOS EXACTOS", INSTRUCCIONES)

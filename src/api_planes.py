@@ -386,7 +386,7 @@ def _mensajes_menu(canasta: dict, recetas: list, nota_redaccion: str,
                         + "</preferencia_usuario>")
     dias = int(canasta.get("dias") or 7)
     if reparto is None:
-        reparto = repartir_comidas(canasta)
+        reparto = repartir_comidas(canasta, nota_redaccion=nota_redaccion)
     return [
         {"role": "system", "content": INSTRUCCIONES_MENU.format(dias=dias)},
         {"role": "user", "content": json.dumps({
@@ -433,7 +433,7 @@ def redactar_menu(config: dict, canasta: dict, recetas: list,
                   on_uso=None, limite_segundos: float = LIMITE_SEGUNDOS_MENU
                   ) -> dict | None:
     inicio = time.monotonic()
-    reparto = repartir_comidas(canasta)
+    reparto = repartir_comidas(canasta, nota_redaccion=nota_redaccion)
     for intento in range(1, INTENTOS_BEDROCK + 1):
         restante = limite_segundos - (time.monotonic() - inicio)
         if restante <= 2.0:

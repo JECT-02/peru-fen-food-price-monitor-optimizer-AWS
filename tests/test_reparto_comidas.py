@@ -228,6 +228,49 @@ class PruebasRepartoComidas(unittest.TestCase):
         self.assertFalse(revision["valido"])
         self.assertTrue(any("hornear" in p for p in revision["problemas"]))
 
+    def test_preferencia_proteina_carbos_evita_queso_con_sandia(self):
+        canasta = {
+            "dias": 7,
+            "alimentos": [
+                {"nombre": "Queso fresco", "gramos": 546.4},
+                {"nombre": "Azucar comercial", "gramos": 108.2},
+                {"nombre": "Palta fuerte", "gramos": 1216.4},
+                {"nombre": "Pavo", "gramos": 2020.4},
+                {"nombre": "Fideos tallarin", "gramos": 1500.0},
+                {"nombre": "Lechuga", "gramos": 50.0},
+                {"nombre": "Tomate", "gramos": 213.1},
+                {"nombre": "Sandia", "gramos": 1000.0},
+                {"nombre": "Lenteja", "gramos": 770.1},
+                {"nombre": "Papa blanca", "gramos": 3069.8},
+                {"nombre": "Zanahoria", "gramos": 286.9},
+            ],
+        }
+        nota = (
+            "quiero algo breve de hacer, muy rapido y con la menor cantidad "
+            "de herramientas de cocina. proteinas con carbohidratos "
+            "saciantes y rapidos, evitar queso con sandia"
+        )
+        reparto = repartir_comidas(canasta, nota_redaccion=nota)
+        por_nombre = {c["nombre"]: set(c["ingredientes"]) for c in reparto}
+        for ingredientes in por_nombre.values():
+            self.assertFalse(
+                {"Queso fresco", "Sandia"} <= ingredientes,
+                "queso y sandia no deben ir en la misma comida")
+        self.assertIn("Papa blanca", por_nombre["Desayuno"])
+        self.assertIn("Queso fresco", por_nombre["Desayuno"])
+        self.assertIn("Pavo", por_nombre["Almuerzo"])
+        self.assertIn("Fideos tallarin", por_nombre["Almuerzo"])
+        self.assertIn("Sandia", por_nombre["Almuerzo"])
+        menu = menu_determinista(canasta, reparto, nota_redaccion=nota)
+        nombres = " ".join(
+            comida["nombre"].lower()
+            for comida in menu["dias"][0]["comidas"])
+        self.assertNotIn("queso con sandia", nombres)
+        self.assertIn("de postre", nombres)
+        revision = validar_menu(
+            menu, canasta, [], reparto=reparto, nota_redaccion=nota)
+        self.assertTrue(revision["valido"], revision["problemas"])
+
     def test_preferencia_ligera_cambia_presentacion_del_respaldo(self):
         self.assertTrue(
             es_preferencia_ligera("mezclar proteina con carbos ligeros"))

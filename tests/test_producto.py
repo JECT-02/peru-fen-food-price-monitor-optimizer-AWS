@@ -74,6 +74,11 @@ class PruebasProducto(unittest.TestCase):
         self.assertIn("nunca se mezcla dentro de un guiso", MENU_SISTEMA)
         self.assertIn("carbohidratos ligeros, de bajo aporte calorico",
                       MENU_SISTEMA)
+        self.assertIn("proteinas con carbohidratos saciantes o de rapida "
+                      "preparacion", MENU_SISTEMA)
+        self.assertIn("si el reparto asigna fruta junto a carnes o pescados",
+                      MENU_SISTEMA)
+        self.assertIn("evitar queso con sandia", MENU_SISTEMA)
         self.assertIn("Cocina siempre carnes", MENU_SISTEMA)
 
     def test_bucket_redondea_y_difiere_del_valor_exacto(self):

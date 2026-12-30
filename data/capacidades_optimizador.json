@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-30",
+  "version": "2026-12-30.5",
   "descripcion": "Catalogo versionado de capacidades que el asistente puede reflejar en el trigger y en la preferencia del menu. El asistente solo propone; el validador de trigger y el optimizador calculan y deciden.",
   "siempre_minimiza_costo": true,
   "objetivos": {
@@ -28,7 +28,7 @@
     "alergias": "lista de alimentos o grupos declarados como alergia",
     "exclusiones": "lista de alimentos o grupos que el usuario no quiere consumir",
     "dias": "entero de 1 a 14; por defecto 7",
-    "preferencia_menu": "texto breve con la preferencia culinaria, de combinacion o de tiempo expresada por el usuario (por ejemplo comidas muy rapidas o mezclar proteinas con carbohidratos ligeros); no es un objetivo nutricional y no incluye datos personales"
+    "preferencia_menu": "texto breve con la preferencia culinaria, de combinacion, de rechazo explicito (por ejemplo evitar queso con sandia) o de tiempo expresada por el usuario; no es un objetivo nutricional y no incluye datos personales"
   },
   "operaciones": [
     {
@@ -72,7 +72,7 @@
       "campos_salida": [
         "preferencia"
       ],
-      "descripcion": "resumir preferencias de preparacion, combinacion de alimentos (por ejemplo mezclar proteinas con carbohidratos ligeros) o tiempo para el redactor del menu sin tocar los objetivos ni el optimizador"
+      "descripcion": "resumir preferencias de preparacion, combinacion de alimentos (por ejemplo proteinas con carbohidratos ligeros o saciantes), rechazos explicitos de combinaciones (por ejemplo evitar queso con sandia) o tiempo para el redactor del menu sin tocar los objetivos ni el optimizador"
     }
   ],
   "no_soportado": [

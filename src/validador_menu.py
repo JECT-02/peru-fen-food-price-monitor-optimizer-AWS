@@ -161,9 +161,11 @@ def _problemas_coherencia(menu: dict) -> list:
                 if isinstance(nombre, str)
             ]
             pasos = comida.get("pasos")
-            texto_pasos = normalizar_nombre(" ".join(
-                paso for paso in pasos if isinstance(paso, str)
-            )) if isinstance(pasos, list) else ""
+            pasos_norm = [
+                normalizar_nombre(paso) for paso in pasos
+                if isinstance(paso, str)
+            ] if isinstance(pasos, list) else []
+            texto_pasos = " ".join(pasos_norm)
             texto_nombre = normalizar_nombre(comida.get("nombre"))
             tiene_fruta = any(
                 any(_contiene_termino(nombre, fruta)
@@ -181,20 +183,32 @@ def _problemas_coherencia(menu: dict) -> list:
             tiene_palta = any("palta" in nombre for nombre in ingredientes)
             tiene_azucar = any("azucar" in nombre for nombre in ingredientes)
             menciona_sal = _contiene_termino(texto_pasos, "sal")
+            verbos_mezcla = ("mezclar", "mezcle", "mezcla", "revuelv",
+                             "batir", "licuar")
             menciona_mezcla = any(
-                termino in texto_pasos
-                for termino in ("mezclar", "mezcle", "mezcla", "revuelv",
-                                "batir", "licuar"))
-            if tiene_fruta and (tiene_legumbre or tiene_carne):
+                termino in texto_pasos for termino in verbos_mezcla)
+            es_postre = ("postre" in texto_nombre
+                         or "postre" in texto_pasos)
+            mezcla_fruta_queso = any(
+                "queso" in paso
+                and any(_contiene_termino(paso, fruta)
+                        for fruta in FRUTAS_DULCES)
+                and any(termino in paso for termino in verbos_mezcla)
+                for paso in pasos_norm)
+            if tiene_fruta and tiene_legumbre:
                 problemas.append(
                     f"dia {numero_dia}: {comida.get('nombre')} mezcla fruta "
-                    "con legumbre o carne")
+                    "con legumbre")
+            if tiene_fruta and tiene_carne and not es_postre:
+                problemas.append(
+                    f"dia {numero_dia}: {comida.get('nombre')} mezcla fruta "
+                    "con carne sin presentarla como postre")
             if tiene_fruta and tiene_queso:
                 if "ensalada" in texto_nombre:
                     problemas.append(
                         f"dia {numero_dia}: {comida.get('nombre')} presenta "
                         "fruta con queso como ensalada")
-                if menciona_mezcla:
+                if mezcla_fruta_queso:
                     problemas.append(
                         f"dia {numero_dia}: la fruta con queso debe servirse "
                         "por separado, sin mezclar")
