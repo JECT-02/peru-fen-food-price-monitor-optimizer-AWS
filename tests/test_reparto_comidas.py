@@ -165,6 +165,8 @@ class PruebasRepartoComidas(unittest.TestCase):
         self.assertIn("Fideos tallarin", por_nombre["Almuerzo"])
         self.assertIn("Lenteja", por_nombre["Cena"])
         self.assertIn("Papa blanca", por_nombre["Cena"])
+        self.assertIn("Palta fuerte", por_nombre["Almuerzo"])
+        self.assertIn("Lechuga", por_nombre["Cena"])
         self.assertNotIn("Sandia", por_nombre["Almuerzo"])
         self.assertNotIn("Sandia", por_nombre["Cena"])
         self.assertNotIn("Lenteja", por_nombre["Desayuno"])
@@ -180,6 +182,22 @@ class PruebasRepartoComidas(unittest.TestCase):
         self.assertNotIn("ensalada", desayuno["nombre"].lower())
         revision = validar_menu(menu, canasta, [], reparto=reparto)
         self.assertTrue(revision["valido"], revision["problemas"])
+
+    def test_validador_rechaza_ensalada_con_fruta_queso_y_sal(self):
+        reparto = repartir_comidas(CANASTA)
+        menu = menu_determinista(CANASTA, reparto)
+        desayuno = menu["dias"][0]["comidas"][0]
+        desayuno["nombre"] = "Ensalada de sandia con queso"
+        desayuno["pasos"] = [
+            "Pesar los ingredientes en crudo antes de cocinar.",
+            "Mezclar la sandia con el azucar y el queso fresco.",
+            "Agregar una pizca de sal.",
+        ]
+        revision = validar_menu(menu, CANASTA, [], reparto=reparto)
+        self.assertFalse(revision["valido"])
+        self.assertTrue(any("ensalada" in p for p in revision["problemas"]))
+        self.assertTrue(any("por separado" in p for p in revision["problemas"]))
+        self.assertTrue(any("sal" in p for p in revision["problemas"]))
 
     def test_validador_rechaza_cuatro_pasos_si_preferencia_es_rapida(self):
         reparto = repartir_comidas(CANASTA)

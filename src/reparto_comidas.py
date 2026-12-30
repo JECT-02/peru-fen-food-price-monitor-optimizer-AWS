@@ -185,10 +185,29 @@ def _elegir_comida(item: dict, comidas: dict, roles_por_comida: dict) -> str:
         preferidas = ["Desayuno", "Almuerzo", "Cena"]
     else:
         preferidas = ["Almuerzo", "Cena", "Desayuno"]
-    for nombre_comida in preferidas:
+    validas = [
+        nombre_comida for nombre_comida in preferidas
         if _puede_colocar(nombre_comida, item, comidas,
-                          roles_por_comida, True):
-            return nombre_comida
+                          roles_por_comida, True)
+    ]
+    if validas:
+        if rol in ("fruta", "azucar", "cafe", "cereal_desayuno", "lacteo"):
+            return validas[0]
+        validas_comida = [
+            nombre_comida for nombre_comida in validas
+            if nombre_comida in ("Almuerzo", "Cena")
+        ]
+        if validas_comida:
+            if rol in VERDURAS_ROL:
+                return min(validas_comida, key=lambda c: (
+                    sum(1 for r in roles_por_comida[c]
+                        if r in VERDURAS_ROL),
+                    len(comidas[c]["ingredientes"]),
+                    -COMIDAS.index(c),
+                ))
+            return min(validas_comida, key=lambda c: (
+                len(comidas[c]["ingredientes"]), COMIDAS.index(c)))
+        return validas[0]
     for nombre_comida in preferidas:
         if _puede_colocar(nombre_comida, item, comidas,
                           roles_por_comida, False):

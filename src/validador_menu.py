@@ -127,6 +127,98 @@ def _validar_reparto(menu: dict, reparto: list) -> list:
     return problemas
 
 
+FRUTAS_DULCES = (
+    "sandia", "melon", "platano", "manzana", "naranja", "mango", "papaya",
+    "pina", "mandarina", "guayaba",
+)
+LEGUMBRES = (
+    "lenteja", "frejol", "frijol", "garbanzo", "arveja", "haba", "tarhui",
+)
+CARNES = ("pavo", "pollo", "res", "cerdo", "higado", "pescado", "bonito")
+VERBOS_COCCION = (
+    "cocer", "cocinar", "sancochar", "hervir", "dorar", "saltear", "guisar",
+    "asar", "plancha", "freir", "sofreir", "preparar", "calentar",
+)
+
+
+def _contiene_termino(texto: str, termino: str) -> bool:
+    return re.search(
+        r"(?<![a-z0-9])" + re.escape(termino) + r"(?![a-z0-9])",
+        texto) is not None
+
+
+def _problemas_coherencia(menu: dict) -> list:
+    problemas = []
+    for numero_dia, dia in enumerate(menu.get("dias", []), start=1):
+        if not isinstance(dia, dict):
+            continue
+        for comida in dia.get("comidas", []) or []:
+            if not isinstance(comida, dict):
+                continue
+            ingredientes = [
+                normalizar_nombre(nombre)
+                for nombre in (comida.get("ingredientes") or {})
+                if isinstance(nombre, str)
+            ]
+            pasos = comida.get("pasos")
+            texto_pasos = normalizar_nombre(" ".join(
+                paso for paso in pasos if isinstance(paso, str)
+            )) if isinstance(pasos, list) else ""
+            texto_nombre = normalizar_nombre(comida.get("nombre"))
+            tiene_fruta = any(
+                any(_contiene_termino(nombre, fruta)
+                    for fruta in FRUTAS_DULCES)
+                for nombre in ingredientes)
+            tiene_queso = any("queso" in nombre for nombre in ingredientes)
+            tiene_legumbre = any(
+                any(_contiene_termino(nombre, legumbre)
+                    for legumbre in LEGUMBRES)
+                for nombre in ingredientes)
+            tiene_carne = any(
+                any(_contiene_termino(nombre, carne) for carne in CARNES)
+                for nombre in ingredientes)
+            tiene_huevo = any("huevo" in nombre for nombre in ingredientes)
+            tiene_palta = any("palta" in nombre for nombre in ingredientes)
+            tiene_azucar = any("azucar" in nombre for nombre in ingredientes)
+            menciona_sal = _contiene_termino(texto_pasos, "sal")
+            menciona_mezcla = any(
+                termino in texto_pasos
+                for termino in ("mezclar", "mezcle", "mezcla", "revuelv",
+                                "batir", "licuar"))
+            if tiene_fruta and (tiene_legumbre or tiene_carne):
+                problemas.append(
+                    f"dia {numero_dia}: {comida.get('nombre')} mezcla fruta "
+                    "con legumbre o carne")
+            if tiene_fruta and tiene_queso:
+                if "ensalada" in texto_nombre:
+                    problemas.append(
+                        f"dia {numero_dia}: {comida.get('nombre')} presenta "
+                        "fruta con queso como ensalada")
+                if menciona_mezcla:
+                    problemas.append(
+                        f"dia {numero_dia}: la fruta con queso debe servirse "
+                        "por separado, sin mezclar")
+            if (tiene_fruta or tiene_azucar) and menciona_sal:
+                problemas.append(
+                    f"dia {numero_dia}: no se agrega sal a frutas ni a "
+                    "preparaciones dulces")
+            if "ensalada dulce" in texto_nombre:
+                problemas.append(
+                    f"dia {numero_dia}: {comida.get('nombre')} es una "
+                    "combinacion incoherente")
+            if tiene_legumbre and tiene_palta and menciona_mezcla:
+                problemas.append(
+                    f"dia {numero_dia}: la palta debe servirse aparte y no "
+                    "mezclarse con legumbres")
+            if (tiene_carne or tiene_huevo or tiene_legumbre):
+                if not any(_contiene_termino(texto_pasos, verbo)
+                           for verbo in VERBOS_COCCION):
+                    problemas.append(
+                        f"dia {numero_dia}: {comida.get('nombre')} debe "
+                        "indicar la coccion de carnes, huevos o legumbres")
+    return problemas
+
+
 def _problemas_preferencia_rapida(menu: dict, nota_redaccion: str) -> list:
     from src.reparto_comidas import es_preferencia_rapida
     if not es_preferencia_rapida(nota_redaccion):
@@ -296,6 +388,7 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
             problemas.append(
                 f"{nutriente}: el menu declara {valor_menu} y no cubre "
                 f"{valor_canasta} de la canasta")
+    problemas.extend(_problemas_coherencia(menu))
     problemas.extend(_problemas_preferencia_rapida(menu, nota_redaccion))
     if not problemas:
         return {
