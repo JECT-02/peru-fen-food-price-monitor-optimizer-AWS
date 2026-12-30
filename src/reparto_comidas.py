@@ -427,7 +427,8 @@ def _nombre_plato(comida: dict, roles: dict | None = None,
         if ligera and verduras:
             if tuberculos:
                 return _capitalizar(
-                    f"{legumbre} con {tuberculos[0]} y ensalada")
+                    f"{legumbre} con {_minuscula_inicial(tuberculos[0])} y "
+                    "ensalada")
             if cereales:
                 return _capitalizar(
                     f"{legumbre} con {_minuscula_inicial(cereales[0])} y "
@@ -460,7 +461,8 @@ def _nombre_plato(comida: dict, roles: dict | None = None,
                     "ensalada")
             if tuberculos:
                 return _capitalizar(
-                    f"{proteina} con {tuberculos[0]} y ensalada")
+                    f"{proteina} con {_minuscula_inicial(tuberculos[0])} y "
+                    "ensalada")
             return _capitalizar(
                 f"{proteina} con ensalada de "
                 f"{_minuscula_inicial(verduras[0])}")
