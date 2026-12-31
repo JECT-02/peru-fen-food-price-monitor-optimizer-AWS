@@ -72,10 +72,14 @@ persistente con el disclaimer en todas las vistas.
 - Tabla: producto, min, max, mediana, cambio 7d (%) con color alza/baja,
   tienda del minimo. Orden default: |cambio 7d| desc. Clic en fila = fila
   seleccionada (fondo token acento suave) y el grafico reacciona. Busqueda por
-  nombre encima de la tabla.
+  nombre encima de la tabla. Muestra 10 productos por pagina con botones de
+  10 anteriores y 10 siguientes; el contador indica pagina y rango.
 - Grafico: linea de precio minimo + barras min-max por dia; eje Y en soles;
   tooltips nativos (`<title>` por punto); eje X con fechas segun granularidad.
-  Si la serie cubre menos del rango pedido: banda "datos desde {fecha}".
+  Ignora valores no positivos, amplia el margen vertical (18 % del rango o 8 %
+  del minimo) para que el minimo no quede sobre el eje X y muestra un resumen
+  de minimo, maximo y ultimo minimo. Si la serie cubre menos del rango pedido:
+  banda "datos desde {fecha}".
 - Estados: skeleton mientras carga; vacio con explicacion de horarios de
   ingesta; error con boton reintentar.
 
@@ -102,19 +106,22 @@ opcional desplegable. Los objetivos se eligen solo en el mosaico (sin
 casillas duplicadas); no pide presupuesto, embarazo, lactancia ni condiciones
 medicas. Salida: misma tarjeta de confirmacion.
 
-Chat (siempre visible): burbujas user/assistant, textarea que crece hacia
-abajo con el texto (hasta 220 px), limite de turnos mostrado sutilmente para
-invitados (turnos usados). El mensaje vacio indica que el asistente ya recibe
-los datos del formulario y solo hay que escribir para ajustar algo. Las
-cuentas no tienen
+Chat (siempre visible): burbujas user/assistant, compositor redondeado estilo
+ChatGPT/Gemini con textarea que crece hacia abajo (hasta 200 px), envio
+optimista del mensaje del usuario con puntos animados mientras responde el
+asistente y limite de turnos mostrado sutilmente para invitados (turnos
+usados). El mensaje vacio indica que el asistente ya recibe los datos del
+formulario y solo hay que escribir para ajustar algo. Las cuentas no tienen
 limite de turnos. `contexto_plan` viaja en cada request mientras exista plan
 activo y `contexto_borrador` lleva el trigger actual del formulario para que
 el asistente no repita preguntas. Las respuestas son compactas por diseño del
-prompt; el frontend no agrega texto. Si hay un plan activo y el chat devuelve una preferencia nueva, el frontend re-narra el menu del plan con `nota_redaccion` actualizada y lo muestra; si el chat devuelve un trigger modificado, vuelve a solicitar el plan completo y actualiza el resultado sin pedir confirmacion manual.
+prompt; el frontend no agrega texto. Si hay un plan activo y el chat devuelve una preferencia nueva, el frontend re-narra el menu del plan con `nota_redaccion` actualizada y lo muestra; si el chat devuelve un trigger modificado, vuelve a solicitar el plan completo y actualiza el resultado sin pedir confirmacion manual. En escritorio el chat y el resultado se muestran en dos columnas de la misma altura; el menu semanal muestra un dia a la vez con un mosaico de dias debajo.
 
 Cuenta e historial: `GET/PUT /cuenta/perfil` guarda persona, alergias,
 exclusiones, dias, nota de menu y nombre visible opcional; `GET /cuenta/planes`
-lista los resumenes de planes generados. El perfil se guarda al obtener una
+lista los resumenes de planes generados y `GET /cuenta/planes?plan_id=...`
+devuelve el plan guardado con su menu, nota y trigger para abrirlo desde el
+boton `Ver plan`; los planes antiguos sin snapshot muestran `Solo resumen`. El perfil se guarda al obtener una
 revision valida o al optimizar y se carga al iniciar sesion; el formulario y
 el contexto `contexto_borrador` del chat lo reutilizan para no volver a pedir
 peso, edad, estatura, actividad, alergias ni exclusiones. Las rutas de cuenta

@@ -58,6 +58,7 @@ type Props = {
   mensajes: MensajeChat[];
   turnos: number;
   enviando: boolean;
+  actualizando?: boolean;
   error: string | null;
   onEnviar: (texto: string) => Promise<boolean>;
   sinLimiteTurnos: boolean;
@@ -67,6 +68,7 @@ export default function Chat({
   mensajes,
   turnos,
   enviando,
+  actualizando = false,
   error,
   onEnviar,
   sinLimiteTurnos,
@@ -95,7 +97,8 @@ export default function Chat({
     entrada.style.height = "auto";
     entrada.style.height = `${Math.min(entrada.scrollHeight, 220)}px`;
   }, [texto]);
-  const ocupado = enviando || procesando;
+  const ocupado = enviando || procesando || actualizando;
+  const pensando = enviando || (procesando && !actualizando);
   const limiteAlcanzado = !sinLimiteTurnos && (
     turnos >= MAX_TURNOS_CHAT || mensajes.length >= MAX_MENSAJES_ESTADO);
 
@@ -129,17 +132,20 @@ export default function Chat({
 
   return (
     <section className="tarjeta chat" aria-label="Conversacion con el asistente">
-      <div className="seccion-encabezado">
-        <h2>Conversacion</h2>
-        <p className="texto-s texto-suave">
-          Cuenta tus datos y objetivos. El asistente prepara la confirmacion y
-          el optimizador calcula la canasta.
+      <div className="chat-cabecera">
+        <div className="chat-identidad">
+          <span className="chat-marca" aria-hidden="true">A</span>
+          <div className="seccion-encabezado">
+            <h2>Asistente</h2>
+            <p className="texto-xs texto-suave">
+              Ajusta tu plan con tus palabras; el optimizador calcula.
+            </p>
+          </div>
+        </div>
+        <p className="chat-privacidad">
+          La conversacion vive solo en esta sesion y no se guarda.
         </p>
       </div>
-
-      <p className="chat-privacidad">
-        Esta conversacion vive solo en esta sesion y no se guarda.
-      </p>
 
       <div
         ref={listaMensajesRef}
@@ -166,6 +172,20 @@ export default function Chat({
             {mensaje.content}
           </div>
         ))}
+        {pensando && (
+          <div
+            className="burbuja burbuja-asistente burbuja-pensando"
+            role="status"
+            aria-live="polite"
+          >
+            <span className="sr-only">El asistente esta pensando...</span>
+            <span className="puntos-pensando" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+          </div>
+        )}
       </div>
 
       {mensajeError && (
@@ -175,8 +195,8 @@ export default function Chat({
       )}
 
       <form className="chat-form" onSubmit={manejarEnvio} noValidate>
-        <div className="campo">
-          <label htmlFor={entradaId}>Mensaje</label>
+        <div className="chat-compositor">
+          <label className="sr-only" htmlFor={entradaId}>Mensaje</label>
           <textarea
             ref={entradaRef}
             id={entradaId}
@@ -192,21 +212,22 @@ export default function Chat({
             placeholder={
               limiteAlcanzado
                 ? "Limite de turnos alcanzado"
-                : "Ajusta un objetivo o agrega una preferencia"
+                : "Escribe un mensaje..."
             }
             autoComplete="off"
             disabled={ocupado || limiteAlcanzado}
             aria-describedby={ayudaId}
             aria-invalid={mensajeError ? true : undefined}
           />
+          <button
+            type="submit"
+            className="chat-enviar"
+            aria-label="Enviar mensaje"
+            disabled={ocupado || limiteAlcanzado}
+          >
+            {pensando ? "..." : "Enviar"}
+          </button>
         </div>
-        <button
-          type="submit"
-          className="boton boton-primario"
-          disabled={ocupado || limiteAlcanzado}
-        >
-          {ocupado ? "Enviando..." : "Enviar"}
-        </button>
       </form>
 
       <div className="chat-pie">
@@ -215,9 +236,9 @@ export default function Chat({
             ? "Sesion de cuenta: sin limite de turnos. Los mensajes no se guardan en el navegador."
             : `Turnos usados: ${Math.min(turnos, MAX_TURNOS_CHAT)} de ${MAX_TURNOS_CHAT}. Los mensajes no se guardan en el navegador.`}
         </p>
-        {ocupado && (
+        {actualizando && (
           <p role="status" aria-live="polite">
-            El asistente esta respondiendo...
+            Actualizando tu plan...
           </p>
         )}
       </div>

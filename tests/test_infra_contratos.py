@@ -245,6 +245,39 @@ class PruebasContratosInfra(unittest.TestCase):
         self.assertNotIn("onNombre", chat)
         self.assertNotIn("chat-datos", chat)
 
+    def test_frontend_historial_dos_columnas_chat_optimista_y_paginacion(self):
+        pagina = leer("frontend/app/planificador/page.tsx")
+        for esperado in (
+            "planificador-columnas",
+            "planificador-plan-columna",
+            "abrirPlanHistorial",
+            "actualizandoPlanChat",
+            'setMensajesLocales([{ role: "user", content: texto }])',
+        ):
+            self.assertIn(esperado, pagina)
+        chat = leer("frontend/components/Chat.tsx")
+        for esperado in ("burbuja-pensando", "chat-compositor",
+                         "chat-enviar", "actualizando"):
+            self.assertIn(esperado, chat)
+        cuenta = leer("frontend/components/CuentaBarra.tsx")
+        self.assertIn("onAbrirPlan", cuenta)
+        self.assertIn("Ver plan", cuenta)
+        menu = leer("frontend/components/MenuSemanal.tsx")
+        self.assertIn("menu-dias-mosaico", menu)
+        self.assertIn("diaActivo", menu)
+        tabla = leer("frontend/components/TablaPrecios.tsx")
+        self.assertIn("PAGE_SIZE = 10", tabla)
+        self.assertIn("paginacion", tabla)
+        grafico = leer("frontend/components/GraficoEvolucion.tsx")
+        self.assertIn("grafico-resumen", grafico)
+        self.assertIn("positivo", grafico)
+        self.assertIn("rango * 0.18", grafico)
+        css = leer("frontend/app/css/global.css")
+        self.assertIn(".planificador-columnas", css)
+        self.assertIn("repeat(3, minmax(0, 1fr))", css)
+        self.assertIn("@keyframes pulso-pensando", css)
+        self.assertIn(".menu-dias-mosaico", css)
+
     def test_frontend_muestra_antiguedad_y_alerta_salto(self):
         canasta = leer("frontend/components/CanastaVista.tsx")
         self.assertIn("Antiguedad", canasta)

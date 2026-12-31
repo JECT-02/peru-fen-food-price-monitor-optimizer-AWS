@@ -8,6 +8,7 @@ from src.cuentas import (
     guardar_perfil,
     guardar_plan,
     leer_perfil,
+    leer_plan,
     listar_planes,
     sub_de_evento,
     validar_perfil,
@@ -129,7 +130,9 @@ class PruebasCuentas(unittest.TestCase):
             "nutrientes": {"kcal": 2506.0},
             "menu": {"dias": []},
         }
-        primero = guardar_plan(tabla, "sub-1", plan)
+        primero = guardar_plan(
+            tabla, "sub-1", plan, nota_redaccion="sin picante",
+            trigger={"persona": PERSONA, "objetivo": {"tipo": "min_costo"}})
         segundo = guardar_plan(tabla, "sub-1", plan)
         guardar_plan(tabla, "sub-2", plan)
         self.assertNotEqual(primero["plan_id"], segundo["plan_id"])
@@ -140,8 +143,16 @@ class PruebasCuentas(unittest.TestCase):
         self.assertEqual(planes_1[0]["plan_id"], segundo["plan_id"])
         self.assertEqual(planes_1[0]["alimentos"][0]["gramos"], 700.0)
         self.assertNotIn("menu", planes_1[0])
+        self.assertTrue(planes_1[0]["disponible"])
         item = tabla.items[("PLAN#sub-1", primero["plan_id"])]
         self.assertIn("resumen_json", item)
+        self.assertIn("plan_json", item)
+        detalle = leer_plan(tabla, "sub-1", primero["plan_id"])
+        self.assertEqual(detalle["plan"]["menu"], {"dias": []})
+        self.assertEqual(detalle["nota_redaccion"], "sin picante")
+        self.assertEqual(detalle["trigger"]["objetivo"]["tipo"], "min_costo")
+        self.assertIsNone(leer_plan(tabla, "sub-2", primero["plan_id"]))
+        self.assertIsNone(leer_plan(tabla, "sub-1", "inexistente"))
 
     def test_eliminar_cuenta_borra_perfil_y_planes_de_su_sub(self):
         tabla = TablaCuentasFalsa()
@@ -264,6 +275,24 @@ class PruebasCuentas(unittest.TestCase):
         planes = listar_planes(tabla, "sub-1")
         self.assertEqual(len(planes), 1)
         self.assertEqual(planes[0]["estado"], "optimo")
+        plan_id = planes[0]["plan_id"]
+        with mock.patch("src.api_planes.cargar_configuracion",
+                        return_value=config), \
+             mock.patch("src.api_planes.boto3.resource",
+                        return_value=dynamo):
+            detalle = api.handler(
+                {**evento, "routeKey": "GET /cuenta/planes",
+                 "queryStringParameters": {"plan_id": plan_id}}, None)
+            ajeno = api.handler(
+                {**evento, "routeKey": "GET /cuenta/planes",
+                 "requestContext": {"authorizer": {"jwt": {
+                     "claims": {"sub": "sub-2"}}}},
+                 "queryStringParameters": {"plan_id": plan_id}}, None)
+        self.assertEqual(detalle["statusCode"], 200)
+        cuerpo_detalle = json.loads(detalle["body"])
+        self.assertEqual(cuerpo_detalle["plan"]["estado"], "optimo")
+        self.assertEqual(cuerpo_detalle["trigger"]["persona"], PERSONA)
+        self.assertEqual(ajeno["statusCode"], 404)
 
 
 ALIMENTO_PLAN = {

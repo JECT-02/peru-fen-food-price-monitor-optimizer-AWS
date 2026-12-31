@@ -165,6 +165,7 @@ export default function Planificador() {
   const [mensajesLocales, setMensajesLocales] = useState<MensajeChat[]>([]);
   const [turnos, setTurnos] = useState(0);
   const [enviandoChat, setEnviandoChat] = useState(false);
+  const [actualizandoPlanChat, setActualizandoPlanChat] = useState(false);
   const [errorChat, setErrorChat] = useState<string | null>(null);
   const [avisoChat, setAvisoChat] = useState<string | null>(null);
   const [idAnonimo, setIdAnonimo] = useState("");
@@ -174,6 +175,7 @@ export default function Planificador() {
   const [perfilVersion, setPerfilVersion] = useState(0);
   const [historial, setHistorial] = useState<PlanHistorial[]>([]);
   const [cargandoHistorial, setCargandoHistorial] = useState(false);
+  const [abriendoPlanId, setAbriendoPlanId] = useState<string | null>(null);
   const [avisoCuenta, setAvisoCuenta] = useState<string | null>(null);
 
   const [revisando, setRevisando] = useState(false);
@@ -278,6 +280,55 @@ export default function Planificador() {
       setAvisoCuenta("No fue posible cargar tu historial de planes.");
     } finally {
       setCargandoHistorial(false);
+    }
+  }, [cerrarSesion, obtenerSesionActiva, sesion]);
+
+  const abrirPlanHistorial = useCallback(async (planId: string) => {
+    if (!sesion) {
+      return;
+    }
+    const activa = await obtenerSesionActiva();
+    if (!activa) {
+      return;
+    }
+    setAbriendoPlanId(planId);
+    setAvisoCuenta(null);
+    try {
+      const respuesta = await fetch(
+        `${API}/cuenta/planes?plan_id=${encodeURIComponent(planId)}`,
+        { headers: { authorization: `Bearer ${activa.idToken}` } }
+      );
+      if (respuesta.status === 401) {
+        cerrarSesion();
+        return;
+      }
+      const datos = await leerJson(respuesta);
+      const paquete = datos && typeof datos === "object"
+        ? datos as {
+            plan?: PlanCanasta;
+            nota_redaccion?: string;
+            trigger?: Trigger | null;
+          }
+        : null;
+      if (!respuesta.ok || !paquete?.plan) {
+        setAvisoCuenta("No fue posible abrir ese plan guardado.");
+        return;
+      }
+      setPlan(paquete.plan);
+      setTriggerPlan(paquete.trigger ?? null);
+      setTriggerEdicion(paquete.trigger ?? null);
+      setNotaPlan(paquete.nota_redaccion ?? "");
+      setNotaBasePlan(paquete.nota_redaccion ?? "");
+      setPreferenciaChat("");
+      setPestana("canasta");
+      setErrorResultado(null);
+      setErrorPlan(null);
+      setAvisoCuenta(null);
+      setDesplazarResultado(true);
+    } catch {
+      setAvisoCuenta("No fue posible abrir ese plan guardado.");
+    } finally {
+      setAbriendoPlanId(null);
     }
   }, [cerrarSesion, obtenerSesionActiva, sesion]);
 
@@ -592,7 +643,7 @@ export default function Planificador() {
     async (texto: string): Promise<boolean> => {
       setErrorChat(null);
       setAvisoChat(null);
-      setMensajesLocales([]);
+      setMensajesLocales([{ role: "user", content: texto }]);
       setEnviandoChat(true);
       try {
         const contexto = plan ? contextoDelPlan(plan) : null;
@@ -610,6 +661,7 @@ export default function Planificador() {
           triggerActivo ?? triggerEdicion ?? triggerPlan ??
           borradorFormulario ?? borradorPerfil;
         if (sesion && !activa) {
+          setMensajesLocales([]);
           setErrorChat("Tu sesion expiro. Inicia sesion de nuevo.");
           return true;
         }
@@ -659,11 +711,13 @@ export default function Planificador() {
         );
         const datos = (await leerJson(respuesta)) as RespuestaChat | null;
         if (respuesta.status === 401) {
+          setMensajesLocales([]);
           cerrarSesion();
           setErrorChat("Tu sesion expiro. Inicia sesion de nuevo.");
           return true;
         }
         if (respuesta.status === 429 || respuesta.status === 403) {
+          setMensajesLocales([]);
           setErrorChat(
             datos?.error ??
               (respuesta.status === 403
@@ -675,6 +729,7 @@ export default function Planificador() {
           return true;
         }
         if (!respuesta.ok || !datos) {
+          setMensajesLocales([]);
           setErrorChat(
             datos?.error ??
               "No fue posible obtener respuesta del asistente. Intenta de nuevo."
@@ -694,8 +749,10 @@ export default function Planificador() {
           ]);
         } else if (mensajesServidor && mensajesServidor.length > 0) {
           setMensajes(mensajesServidor);
+          setMensajesLocales([]);
         } else if (mensajesServidor) {
           setMensajes([]);
+          setMensajesLocales([]);
           if (datos.respuesta) {
             setAvisoChat(datos.respuesta);
           }
@@ -705,6 +762,7 @@ export default function Planificador() {
             { role: "user", content: texto },
             { role: "assistant", content: datos.respuesta ?? "" },
           ]);
+          setMensajesLocales([]);
         }
         const preferenciaRecibida = typeof datos.preferencia === "string"
           ? datos.preferencia.trim()
@@ -725,10 +783,13 @@ export default function Planificador() {
           if (plan && triggerPlan) {
             const notaLigada = combinarNota(
               notaBasePlan, preferenciaEfectiva);
+            setEnviandoChat(false);
+            setActualizandoPlanChat(true);
             setAvisoChat("Actualizando tu plan con el cambio solicitado...");
             const resultado = await solicitarPlan(datos.trigger, {
               nota_redaccion: notaLigada,
             });
+            setActualizandoPlanChat(false);
             if (!resultado.ok || !resultado.datos) {
               setAvisoChat(
                 resultado.error ?? "No fue posible actualizar tu plan.");
@@ -768,12 +829,15 @@ export default function Planificador() {
           preferenciaCambiada) {
           const notaLigada = combinarNota(
             notaBasePlan, preferenciaRecibida);
+          setEnviandoChat(false);
+          setActualizandoPlanChat(true);
           setAvisoChat("Actualizando tu menu con tu preferencia...");
           const resultado = await solicitarPlan(triggerPlan, {
             nota_redaccion: notaLigada,
             reintentar_narrativa: true,
             narrar_alternativa: plan.narrada ?? 0,
           });
+          setActualizandoPlanChat(false);
           if (!resultado.ok || !resultado.datos) {
             setAvisoChat(
               resultado.error ?? "No fue posible actualizar tu menu.");
@@ -799,12 +863,15 @@ export default function Planificador() {
         }
         return true;
       } catch {
+        setMensajesLocales([]);
+        setActualizandoPlanChat(false);
         setErrorChat(
           "No fue posible conectar con el asistente. Revisa tu conexion e intenta de nuevo."
         );
         return false;
       } finally {
         setEnviandoChat(false);
+        setActualizandoPlanChat(false);
       }
     },
     [mensajes, plan, revisarTrigger, revision, borradorFormulario,
@@ -1014,6 +1081,8 @@ export default function Planificador() {
         onCerrar={cerrarSesion}
         historial={historial}
         cargandoHistorial={cargandoHistorial}
+        onAbrirPlan={(planId) => void abrirPlanHistorial(planId)}
+        abriendoPlanId={abriendoPlanId}
         avisoCuenta={avisoCuenta}
       />
 
@@ -1090,46 +1159,54 @@ export default function Planificador() {
         </section>
       )}
 
-      {enviandoPlan && (
-        <div
-          className="tarjeta esqueleto"
-          aria-busy="true"
-          role="status"
-          aria-live="polite"
-        >
-          <p className="sr-only">
-            Optimizando la canasta y redactando el menu...
-          </p>
-          <div
-            className="esqueleto-linea esqueleto-linea-corta"
-            aria-hidden="true"
+      <div
+        className={`planificador-columnas${
+          plan || enviandoPlan ? " con-plan" : ""
+        }`}
+      >
+        <div className="planificador-chat-columna">
+          <Chat
+            mensajes={mensajesVisibles}
+            turnos={turnos}
+            enviando={enviandoChat}
+            actualizando={actualizandoPlanChat}
+            error={errorChat}
+            onEnviar={enviarMensaje}
+            sinLimiteTurnos={Boolean(sesion)}
           />
-          <div className="esqueleto-bloque" aria-hidden="true" />
-          <div className="esqueleto-bloque" aria-hidden="true" />
+          {avisoChat && (
+            <div className="aviso aviso-advertencia" role="alert">
+              <p>{avisoChat}</p>
+            </div>
+          )}
         </div>
-      )}
 
-      <Chat
-        mensajes={mensajesVisibles}
-        turnos={turnos}
-        enviando={enviandoChat}
-        error={errorChat}
-        onEnviar={enviarMensaje}
-        sinLimiteTurnos={Boolean(sesion)}
-      />
+        <div className="planificador-plan-columna">
+          {enviandoPlan && (
+            <div
+              className="tarjeta esqueleto"
+              aria-busy="true"
+              role="status"
+              aria-live="polite"
+            >
+              <p className="sr-only">
+                Optimizando la canasta y redactando el menu...
+              </p>
+              <div
+                className="esqueleto-linea esqueleto-linea-corta"
+                aria-hidden="true"
+              />
+              <div className="esqueleto-bloque" aria-hidden="true" />
+              <div className="esqueleto-bloque" aria-hidden="true" />
+            </div>
+          )}
 
-      {avisoChat && (
-        <div className="aviso aviso-advertencia" role="alert">
-          <p>{avisoChat}</p>
-        </div>
-      )}
-
-      {plan && !enviandoPlan && (
-        <section
-          ref={resultadoRef}
-          className="panel-resultado"
-          aria-label="Resultado del plan"
-        >
+          {plan && !enviandoPlan && (
+            <section
+              ref={resultadoRef}
+              className="panel-resultado plan-resultado-columna"
+              aria-label="Resultado del plan"
+            >
           <div className="tarjeta">
             <div className="seccion-encabezado">
               <p className="sobrelinea">Resultado</p>
@@ -1261,17 +1338,21 @@ export default function Planificador() {
           )}
 
           <div className="acciones">
-            <button
-              type="button"
-              className="boton boton-secundario"
-              onClick={editarDesdePlan}
-              disabled={accionesPlanOcupadas}
-            >
-              Ajustar datos
-            </button>
+            {triggerPlan && (
+              <button
+                type="button"
+                className="boton boton-secundario"
+                onClick={editarDesdePlan}
+                disabled={accionesPlanOcupadas}
+              >
+                Ajustar datos
+              </button>
+            )}
           </div>
         </section>
       )}
+        </div>
+      </div>
     </main>
   );
 }

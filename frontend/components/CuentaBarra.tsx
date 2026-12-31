@@ -13,6 +13,7 @@ export type PlanHistorial = {
   dias?: number | null;
   costo_total?: number | null;
   alimentos?: { nombre: string; gramos?: number | null }[];
+  disponible?: boolean;
 };
 
 const OBJETIVOS_ETIQUETA: Record<string, string> = {
@@ -35,6 +36,8 @@ type Props = {
   onCerrar: () => void;
   historial: PlanHistorial[];
   cargandoHistorial: boolean;
+  onAbrirPlan?: (planId: string) => void;
+  abriendoPlanId?: string | null;
   avisoCuenta?: string | null;
 };
 
@@ -71,6 +74,8 @@ export default function CuentaBarra({
   onCerrar,
   historial,
   cargandoHistorial,
+  onAbrirPlan,
+  abriendoPlanId = null,
   avisoCuenta = null,
 }: Props) {
   const idBase = useId();
@@ -171,6 +176,23 @@ export default function CuentaBarra({
                       ? `S/ ${plan.costo_total.toFixed(2)}`
                       : plan.estado}
                   </span>
+                  {onAbrirPlan && (
+                    <button
+                      type="button"
+                      className="boton boton-secundario historial-abrir"
+                      onClick={() => onAbrirPlan(plan.plan_id)}
+                      disabled={plan.disponible === false}
+                      title={plan.disponible === false
+                        ? "Plan antiguo: solo se guardo el resumen"
+                        : "Abrir este plan"}
+                    >
+                      {abriendoPlanId === plan.plan_id
+                        ? "Abriendo..."
+                        : plan.disponible === false
+                          ? "Solo resumen"
+                          : "Ver plan"}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

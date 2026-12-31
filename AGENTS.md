@@ -85,7 +85,7 @@ Current phase: F4 in progress. Gates pending before closing F4: F0 deployment an
 - `QUOTA#{yyyy-mm-dd}`: daily counter of chat turns, generated plans and Bedrock tokens input/output, with TTL.
 - `ALPHA#{hash}`: SHA-256 hash of a browser-generated anonymous device identifier for guests, with counters of user messages and tokens consumed, with TTL; no name, surname, conversation or IP address.
 - `USER#{sub}`: account profile keyed by Cognito subject (age, sex, weight, height, activity, allergies, exclusions, days, menu preference, optional display name), written only by the authenticated account and deleted with the account.
-- `PLAN#{sub}#{plan_id}`: account plan history (normalized plan summary and timestamp), written only by the authenticated account and deleted with the account; retention follows the privacy policy.
+- `PLAN#{sub}#{plan_id}`: account plan history (normalized plan summary, full plan snapshot, menu note, trigger and timestamp), written only by the authenticated account and deleted with the account; retention follows the privacy policy.
 - Requirement formulas and constants are versioned configuration in the Lambda package. Guest profile and conversation rows are not stored; account profiles store only the inputs and requirements are recomputed per request. Account profiles and plan history are the only persisted personal data.
 
 ## Optimizer Rules

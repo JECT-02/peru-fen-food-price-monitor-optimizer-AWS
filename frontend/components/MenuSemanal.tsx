@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 
 import type { AlimentoPlan } from "./CanastaVista";
 import { etiquetaTienda } from "../lib/tiendas";
@@ -48,10 +48,17 @@ export default function MenuSemanal({
 }: Props) {
   const idBase = useId();
   const tituloId = `${idBase}-titulo`;
+  const [diaActivo, setDiaActivo] = useState(0);
   const dias = (menu?.dias ?? []).filter(
     (dia) => Array.isArray(dia.comidas) && dia.comidas.length > 0
   );
   const sinNarrativa = dias.length === 0;
+
+  useEffect(() => {
+    setDiaActivo(0);
+  }, [menu]);
+
+  const diaSeleccionado = dias[Math.min(diaActivo, Math.max(0, dias.length - 1))];
   const recetas = menu?.recetas_sugeridas ?? [];
   const porNombre = new Map(alimentos.map((alimento) => [
     alimento.nombre,
@@ -133,20 +140,21 @@ export default function MenuSemanal({
         </div>
       ) : (
         <div className="panel-resultado">
-          {dias.map((dia, indiceDia) => (
+          {diaSeleccionado && (
             <section
               className="dialogo-dia"
-              key={`dia-${indiceDia + 1}`}
-              aria-label={`Dia ${indiceDia + 1}`}
+              aria-label={`Dia ${Math.min(diaActivo, dias.length - 1) + 1}`}
             >
-              <h3>Dia {indiceDia + 1}</h3>
+              <h3>
+                Dia {Math.min(diaActivo, dias.length - 1) + 1} de {dias.length}
+              </h3>
               <ul className="dialogo-comidas">
-                {(dia.comidas ?? []).map((comida, indiceComida) => {
+                {(diaSeleccionado.comidas ?? []).map((comida, indiceComida) => {
                   const ingredientes = Object.entries(comida.ingredientes ?? {});
                   return (
                     <li
                       className="comida-tarjeta"
-                      key={`comida-${indiceDia + 1}-${indiceComida + 1}`}
+                      key={`comida-${indiceComida + 1}`}
                     >
                       <h4>{comida.nombre ?? `Comida ${indiceComida + 1}`}</h4>
                       {ingredientes.length > 0 ? (
@@ -187,7 +195,21 @@ export default function MenuSemanal({
                 })}
               </ul>
             </section>
-          ))}
+          )}
+          <nav className="menu-dias-mosaico" aria-label="Elegir dia del menu">
+            {dias.map((_, indice) => (
+              <button
+                key={`dia-boton-${indice + 1}`}
+                type="button"
+                className="menu-dia-boton"
+                aria-pressed={indice === Math.min(diaActivo, dias.length - 1)}
+                aria-label={`Ver dia ${indice + 1}`}
+                onClick={() => setDiaActivo(indice)}
+              >
+                {indice + 1}
+              </button>
+            ))}
+          </nav>
           {menu?.nota && <p className="texto-s texto-suave">{menu.nota}</p>}
         </div>
       )}

@@ -142,7 +142,9 @@ def resumen_plan(plan: dict) -> dict:
     }
 
 
-def guardar_plan(tabla, sub: str, plan: dict) -> dict:
+def guardar_plan(tabla, sub: str, plan: dict,
+                 nota_redaccion: str = "",
+                 trigger: dict | None = None) -> dict:
     creado_en = _ahora_iso()
     plan_id = (f"{creado_en}#{next(_SECUENCIA_PLAN):06d}"
                f"#{uuid.uuid4().hex[:8]}")
@@ -151,12 +153,18 @@ def guardar_plan(tabla, sub: str, plan: dict) -> dict:
         "creado_en": creado_en,
         **resumen_plan(plan),
     }
-    tabla.put_item(Item={
+    item = {
         "pk": f"PLAN#{sub}",
         "fecha": plan_id,
         "resumen_json": json.dumps(resumen, ensure_ascii=False),
         "creado_en": creado_en,
-    })
+        "plan_json": json.dumps(plan, ensure_ascii=False),
+    }
+    if nota_redaccion:
+        item["nota_redaccion"] = nota_redaccion
+    if isinstance(trigger, dict) and trigger:
+        item["trigger_json"] = json.dumps(trigger, ensure_ascii=False)
+    tabla.put_item(Item=item)
     return resumen
 
 
@@ -173,8 +181,37 @@ def listar_planes(tabla, sub: str, limite: int = PLANES_MAX) -> list:
         except (TypeError, ValueError):
             continue
         if isinstance(resumen, dict):
+            resumen["disponible"] = isinstance(item.get("plan_json"), str)
             planes.append(resumen)
     return planes
+
+
+def leer_plan(tabla, sub: str, plan_id: str) -> dict | None:
+    if (not isinstance(plan_id, str) or not plan_id.strip()
+            or len(plan_id) > 200):
+        return None
+    item = tabla.get_item(
+        Key={"pk": f"PLAN#{sub}", "fecha": plan_id}).get("Item")
+    if not isinstance(item, dict):
+        return None
+    try:
+        plan = json.loads(item.get("plan_json") or "null")
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(plan, dict):
+        return None
+    trigger = None
+    try:
+        cargado = json.loads(item.get("trigger_json") or "null")
+        if isinstance(cargado, dict):
+            trigger = cargado
+    except (TypeError, ValueError):
+        trigger = None
+    return {
+        "plan": plan,
+        "nota_redaccion": item.get("nota_redaccion") or "",
+        "trigger": trigger,
+    }
 
 
 def eliminar_cuenta(tabla, sub: str) -> int:

@@ -30,6 +30,7 @@ from src.cuentas import (
     guardar_perfil,
     guardar_plan,
     leer_perfil,
+    leer_plan,
     listar_planes,
     ruta_de_evento,
     sub_de_evento,
@@ -605,6 +606,14 @@ def historial_cuenta(evento) -> dict:
         return _respuesta_sin_sesion()
     try:
         tabla = _tabla_serving()
+        parametros = evento.get("queryStringParameters") or {}
+        plan_id = str(parametros.get("plan_id") or "").strip()
+        if plan_id:
+            detalle = leer_plan(tabla, sub, plan_id)
+            if detalle is None:
+                return {"statusCode": 404, "body": json.dumps(
+                    {"error": "plan no encontrado"})}
+            return {"statusCode": 200, "body": json.dumps(detalle)}
         return {"statusCode": 200, "body": json.dumps(
             {"planes": listar_planes(tabla, sub)})}
     except Exception:
@@ -885,8 +894,18 @@ def plan(evento, contexto) -> dict:
             try:
                 config = cargar_configuracion()
                 dynamodb = boto3.resource("dynamodb")
+                cuerpo_peticion = leer_cuerpo(evento) or {}
+                trigger = {
+                    campo: cuerpo_peticion[campo]
+                    for campo in ("persona", "objetivo", "metas",
+                                  "alergias", "exclusiones", "dias")
+                    if campo in cuerpo_peticion
+                }
+                nota = validar_nota_redaccion(
+                    str(cuerpo_peticion.get("nota_redaccion") or ""))
                 guardar_plan(
-                    dynamodb.Table(config["DYNAMODB_TABLE"]), sub, datos)
+                    dynamodb.Table(config["DYNAMODB_TABLE"]), sub, datos,
+                    nota_redaccion=nota, trigger=trigger)
             except Exception:
                 print(json.dumps({"evento": "historial_no_guardado"}))
     return respuesta

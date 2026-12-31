@@ -2,6 +2,14 @@
 
 Registro de corridas y decisiones de la rama `ingesta-local`.
 
+## 2026-12-30. Historial abrible, planificador en dos columnas, chat optimista, mosaico compacto y dashboard paginado
+
+- `PLAN#{sub}#{plan_id}` guarda ahora el plan completo, la nota de menu y el trigger usado, ademas del resumen; `GET /cuenta/planes?plan_id=...` devuelve el detalle solo al mismo `sub`. El historial de cuentas tiene boton `Ver plan`; los planes antiguos sin snapshot muestran `Solo resumen`. Se agrego ADR en `Architecture.md`.
+- El planificador muestra Chat y Resultado en dos columnas de la misma altura en escritorio (apiladas en mobile); el menu semanal muestra un dia a la vez con un mosaico de botones de dias debajo. El mosaico de objetivos usa tarjetas mas compactas en 3 columnas (2 en mobile), sin fila de 5 mas 1.
+- El chat tiene cabecera tipo asistente, compositor redondeado y burbujas estilo ChatGPT/Gemini; el mensaje del usuario aparece de inmediato en el historial y se muestra una animacion de puntos mientras el asistente responde. Si hay que actualizar el plan activo, el estado pasa a "Actualizando tu plan..." y se deshabilita el envio.
+- El dashboard de precios muestra 10 productos por pagina con botones `10 anteriores` y `10 siguientes`; el grafico ignora valores no positivos, amplia el margen vertical (18 % del rango) para que el minimo no quede pegado al eje X y muestra resumen de minimo, maximo y ultimo minimo.
+- Verificacion local: 428 pruebas en verde y build de Next.js correcto.
+
 ## 2026-12-30. Datos exactos del usuario y metas visibles antes de optimizar
 
 - Se agrego la regla `REGLA DE DATOS EXACTOS` al prompt del chat para copiar edad, peso, estatura y actividad sin redondear ni estimar, con conversion solo cuando el usuario expresa metros (`1.61 m = 161 cm`). El frontend envia el borrador actual del formulario en `contexto_borrador` mediante `onCambio` del mosaico, tambien para invitados, de modo que el asistente parte de los valores escritos por el usuario.

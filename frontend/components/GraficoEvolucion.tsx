@@ -68,7 +68,15 @@ export default function GraficoEvolucion({
 }: Props) {
   const idBase = useId();
   const tituloId = `${idBase}-titulo`;
+  const positivo = (valor: number | null): number | null => (
+    valor !== null && Number.isFinite(valor) && valor > 0 ? valor : null
+  );
   const puntosValidos: PuntoValido[] = [...(datos?.puntos ?? [])]
+    .map((p) => ({
+      ...p,
+      precio_min: positivo(p.precio_min),
+      precio_max: positivo(p.precio_max),
+    }))
     .filter((p) => p.precio_min !== null || p.precio_max !== null)
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
   const unidad = puntosValidos.find((p) => p.unidad)?.unidad ?? "kg";
@@ -89,10 +97,11 @@ export default function GraficoEvolucion({
   const maximo = valores.length > 0 ? Math.max(...valores) : 1;
   const rango = maximo - minimo;
   const relleno = rango > 0
-    ? Math.max(rango * 0.12, maximo * 0.02)
-    : Math.max(1, minimo * 0.05);
+    ? Math.max(rango * 0.18, maximo * 0.04)
+    : Math.max(1, minimo * 0.08);
   const dominioMin = Math.max(0, minimo - relleno);
   const dominioMax = maximo + relleno;
+  const ultimoPunto = puntosValidos[puntosValidos.length - 1] ?? null;
   const ancho = 640;
   const alto = 300;
   const margen = { arriba: 24, derecha: 18, abajo: 48, izquierda: 58 };
@@ -216,6 +225,26 @@ export default function GraficoEvolucion({
               Cobertura parcial: datos desde {primeraFecha}.
             </p>
           )}
+
+          <div className="grafico-resumen" aria-label="Resumen del periodo">
+            <div className="grafico-metrica">
+              <span>Precio minimo</span>
+              <strong>{formatearSoles(minimo, unidad)}</strong>
+            </div>
+            <div className="grafico-metrica">
+              <span>Precio maximo</span>
+              <strong>{formatearSoles(maximo, unidad)}</strong>
+            </div>
+            <div className="grafico-metrica">
+              <span>Ultimo minimo</span>
+              <strong>
+                {ultimoPunto?.precio_min !== null &&
+                ultimoPunto?.precio_min !== undefined
+                  ? formatearSoles(ultimoPunto.precio_min, unidad)
+                  : "-"}
+              </strong>
+            </div>
+          </div>
 
           <svg
             className="grafico-svg"

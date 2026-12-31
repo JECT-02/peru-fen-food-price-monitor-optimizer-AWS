@@ -2,6 +2,8 @@
 
 import { useId, useState } from "react";
 
+const PAGE_SIZE = 10;
+
 export type Precio = {
   alimento: string;
   grupo: string | null;
@@ -116,6 +118,7 @@ export default function TablaPrecios({
 }: Props) {
   const idBase = useId();
   const [consulta, setConsulta] = useState("");
+  const [pagina, setPagina] = useState(0);
   const [orden, setOrden] = useState<Orden>({
     campo: "cambio_7d",
     direccion: "desc",
@@ -133,8 +136,13 @@ export default function TablaPrecios({
     return nombre.includes(termino) || grupo.includes(termino);
   });
   const ordenados = [...filtrados].sort((a, b) => comparar(a, b, orden));
+  const totalPaginas = Math.max(1, Math.ceil(ordenados.length / PAGE_SIZE));
+  const paginaEfectiva = Math.min(pagina, totalPaginas - 1);
+  const inicio = paginaEfectiva * PAGE_SIZE;
+  const visibles = ordenados.slice(inicio, inicio + PAGE_SIZE);
 
   function cambiarOrden(campo: CampoOrden) {
+    setPagina(0);
     setOrden((previo) =>
       previo.campo === campo
         ? { campo, direccion: previo.direccion === "asc" ? "desc" : "asc" }
@@ -184,13 +192,20 @@ export default function TablaPrecios({
             id={buscarId}
             type="search"
             value={consulta}
-            onChange={(evento) => setConsulta(evento.target.value)}
+            onChange={(evento) => {
+              setConsulta(evento.target.value);
+              setPagina(0);
+            }}
             placeholder="Ej. arroz, pollo, lacteos"
             autoComplete="off"
           />
         </div>
         <p className="texto-xs texto-suave" role="status">
-          Mostrando {ordenados.length} de {precios.length} alimentos.
+          Mostrando {ordenados.length === 0 ? 0 : inicio + 1}
+          {"\u2013"}
+          {Math.min(inicio + PAGE_SIZE, ordenados.length)} de{" "}
+          {ordenados.length} alimentos (pagina {paginaEfectiva + 1} de{" "}
+          {totalPaginas}).
         </p>
       </div>
 
@@ -223,7 +238,7 @@ export default function TablaPrecios({
               </tr>
             </thead>
             <tbody>
-              {ordenados.map((p) => {
+              {visibles.map((p) => {
                 const elegida = seleccionado === p.alimento;
                 return (
                   <tr
@@ -271,6 +286,38 @@ export default function TablaPrecios({
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {ordenados.length > 0 && (
+        <div className="tabla-pie">
+          <p className="paginacion-info">
+            10 productos por pagina
+          </p>
+          <nav className="paginacion" aria-label="Paginar alimentos">
+            <button
+              type="button"
+              className="boton boton-secundario"
+              onClick={() => setPagina(Math.max(0, paginaEfectiva - 1))}
+              disabled={paginaEfectiva === 0}
+              aria-label="Ver los 10 alimentos anteriores"
+            >
+              {"\u2190"} 10 anteriores
+            </button>
+            <span className="paginacion-info">
+              {paginaEfectiva + 1} / {totalPaginas}
+            </span>
+            <button
+              type="button"
+              className="boton boton-secundario"
+              onClick={() => setPagina(
+                Math.min(totalPaginas - 1, paginaEfectiva + 1))}
+              disabled={paginaEfectiva >= totalPaginas - 1}
+              aria-label="Ver los 10 alimentos siguientes"
+            >
+              10 siguientes {"\u2192"}
+            </button>
+          </nav>
         </div>
       )}
     </section>
