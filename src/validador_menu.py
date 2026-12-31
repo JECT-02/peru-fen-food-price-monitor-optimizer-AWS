@@ -233,6 +233,42 @@ def _problemas_coherencia(menu: dict) -> list:
     return problemas
 
 
+def _problemas_mismo_plato(menu: dict, nota_redaccion: str) -> list:
+    from src.reparto_comidas import es_preferencia_mismo_desayuno_almuerzo
+    if not es_preferencia_mismo_desayuno_almuerzo(nota_redaccion):
+        return []
+    problemas = []
+    for numero_dia, dia in enumerate(menu.get("dias", []), start=1):
+        if not isinstance(dia, dict):
+            continue
+        comidas = [
+            comida for comida in (dia.get("comidas") or [])
+            if isinstance(comida, dict)
+        ]
+        if len(comidas) < 2:
+            continue
+        primera, segunda = comidas[0], comidas[1]
+        nombre_primera = normalizar_nombre(primera.get("nombre"))
+        nombre_segunda = normalizar_nombre(segunda.get("nombre"))
+        if not nombre_primera or nombre_primera != nombre_segunda:
+            problemas.append(
+                f"dia {numero_dia}: la preferencia pide el mismo plato en "
+                "desayuno y almuerzo")
+        pasos_primera = [
+            normalizar_nombre(paso) for paso in (primera.get("pasos") or [])
+            if isinstance(paso, str)
+        ]
+        pasos_segunda = [
+            normalizar_nombre(paso) for paso in (segunda.get("pasos") or [])
+            if isinstance(paso, str)
+        ]
+        if pasos_primera != pasos_segunda:
+            problemas.append(
+                f"dia {numero_dia}: el mismo plato debe repetir los mismos "
+                "pasos en desayuno y almuerzo")
+    return problemas
+
+
 def _problemas_preferencia_rapida(menu: dict, nota_redaccion: str) -> list:
     from src.reparto_comidas import es_preferencia_rapida
     if not es_preferencia_rapida(nota_redaccion):
@@ -403,6 +439,7 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
                 f"{nutriente}: el menu declara {valor_menu} y no cubre "
                 f"{valor_canasta} de la canasta")
     problemas.extend(_problemas_coherencia(menu))
+    problemas.extend(_problemas_mismo_plato(menu, nota_redaccion))
     problemas.extend(_problemas_preferencia_rapida(menu, nota_redaccion))
     if not problemas:
         return {

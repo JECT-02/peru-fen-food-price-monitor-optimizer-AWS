@@ -2,6 +2,11 @@
 
 Registro de corridas y decisiones de la rama `ingesta-local`.
 
+## 2026-12-31. Mismo plato en desayuno y almuerzo
+
+- `reparto_comidas.py` reconoce la preferencia de comer el mismo plato en desayuno y almuerzo (`mismo plato`, `lo mismo`, `una sola coccion`, `meal prep`). Construye una preparacion compartida con una proteina, un almidon y hasta dos verduras, divide los gramos diarios en dos porciones para Desayuno y Almuerzo con los mismos ingredientes y deja el resto para Cena; el respaldo determinista usa el mismo nombre y los mismos pasos en ambas comidas.
+- El prompt del menu (`version 2026-12-31`) exige mismo nombre y mismos pasos cuando dos comidas tienen exactamente los mismos ingredientes; el validador rechaza nombres o pasos distintos bajo esa preferencia. `version_narrativa` invalida el menu cacheado para que el cambio se aplique al re-narrar. Pruebas: 429 en verde.
+
 ## 2026-12-30. Historial abrible, planificador en dos columnas, chat optimista, mosaico compacto y dashboard paginado
 
 - `PLAN#{sub}#{plan_id}` guarda ahora el plan completo, la nota de menu y el trigger usado, ademas del resumen; `GET /cuenta/planes?plan_id=...` devuelve el detalle solo al mismo `sub`. El historial de cuentas tiene boton `Ver plan`; los planes antiguos sin snapshot muestran `Solo resumen`. Se agrego ADR en `Architecture.md`.

@@ -79,6 +79,9 @@ class PruebasProducto(unittest.TestCase):
         self.assertIn("si el reparto asigna fruta junto a carnes o pescados",
                       MENU_SISTEMA)
         self.assertIn("evitar queso con sandia", MENU_SISTEMA)
+        self.assertIn("exactamente los mismos ingredientes", MENU_SISTEMA)
+        self.assertIn("mismo nombre de plato y los mismos pasos",
+                      MENU_SISTEMA)
         self.assertIn("Cocina siempre carnes", MENU_SISTEMA)
 
     def test_bucket_redondea_y_difiere_del_valor_exacto(self):

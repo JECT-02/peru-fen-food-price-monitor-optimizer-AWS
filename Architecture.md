@@ -261,6 +261,7 @@ The plan response includes:
 - Preference-aware assignment handles explicit preferences:
   - Light or protein-with-light-carbohydrates preferences present protein with vegetables/salad or lighter carbohydrates and order names accordingly.
   - Satiating-carbohydrate preferences, or an explicit rejection such as “queso con sandia”, assign dairy with a starch, animal protein with a starch, and fruit as a separate dessert; they avoid putting dairy and fruit in the same meal.
+  - A preference to eat the same dish for breakfast and lunch (same plate, one cooking, meal prep) builds one shared preparation with one protein, one starch and up to two vegetables; its daily grams are split into two portions for Desayuno and Almuerzo with identical ingredient names, dish name and steps, and the remaining foods form Cena.
 - If the narrative fails validation or expires, `menu_determinista` builds a coherent fallback menu from the same assignment, with real dish names, raw-weight first step and ingredient-specific steps. Under a quick preference it limits steps to at most 3 and uses short techniques; under light/protein-carbohydrate preferences it adapts dish names.
 
 ## 6. Controlled Generative AI
@@ -284,7 +285,7 @@ The plan response includes:
   - Raw weight rule: all grams are raw purchased weight; never convert to cooked weight; first step states raw weighing.
   - Culinary common-sense rule: before answering, silently check that the dish is edible, appetizing and recognizable in Peru/Latin America and that time and techniques match the user's preference and reasonable home cooking; prefer Peruvian/Latin American dishes and coherent home variations; never output this reasoning.
   - Coherence rules: no sweet salads; no sugar with meat, fish, legumes, vegetables, eggs, fresh cheese, oil or salt; no sweet fruit with legumes, potato, rice, noodles, vegetables or salt; fruit with animal protein is served separately as `de postre`; no fruit with legumes; no avocado with sugar or as a sweet dessert; cook meat, fish, eggs and legumes; no generic steps; no invented foods; no extra keys.
-  - High-priority `<preferencia_usuario>` block applied to all meals within the ingredient rules. Quick/simple/limited-time preference means at most 3 short steps and short techniques (boil, simmer, cook, sauté, toast, chop, serve), no baking, long stewing, soaking, blending or complex processes. Other valid culinary preferences and explicit dislikes are respected without changing grams.
+  - High-priority `<preferencia_usuario>` block applied to all meals within the ingredient rules. Quick/simple/limited-time preference means at most 3 short steps and short techniques (boil, simmer, cook, sauté, toast, chop, serve), no baking, long stewing, soaking, blending or complex processes. When two meals have exactly the same ingredients (shared breakfast and lunch preparation), the narrative uses the same dish name and the same steps in both meals and changes only the grams indicated for each portion. Other valid culinary preferences and explicit dislikes are respected without changing grams.
 - Chat `preferencia` is validated with `validar_nota_redaccion` (URLs rejected, max 500 chars) and is never persisted in conversation state. The frontend merges the form note and chat preference into request-scoped `nota_redaccion` sent to `/planes`.
 
 ### 6.2 Trigger contract and validator
@@ -334,7 +335,7 @@ Plan endpoint (`planes` Lambda):
    - Exact ingredient names and grams within tolerance against the solver basket and meal assignment; no invented ingredients; pantry items allowed only in steps with a 100 g total cap.
    - Recomputed menu cost and nutrients against the basket within 2 percent tolerance.
    - Coherence rules: no fruit with legumes; no fruit with meat unless presented as `postre`; no fruit-cheese salad; no mixing fruit with queso; no salt in fruit or sweet preparations; no `ensalada dulce`; no avocado mixed with legumes; cooking indication for meat, eggs and legumes.
-   - Preference rules: under a quick preference, at most 3 steps per meal and rejected long techniques (`hornear`, `horno`, `guisar`, `guiso`, `remojar`, `remojo`, `licuar`, `freir profundo`).
+   - Preference rules: under a quick preference, at most 3 steps per meal and rejected long techniques (`hornear`, `horno`, `guisar`, `guiso`, `remojar`, `remojo`, `licuar`, `freir profundo`). Under a same-dish breakfast-and-lunch preference, the first two meals of each day must have the same normalized dish name and the same normalized steps; different names or steps are rejected and the deterministic fallback supplies the shared dish.
 8. On validation success the menu is returned and cached. On failure the deterministic fallback menu is returned and cached. For accounts, the plan snapshot, note, trigger and summary are stored in `PLAN#{sub}`.
 
 ### 6.4 Cache and expiration

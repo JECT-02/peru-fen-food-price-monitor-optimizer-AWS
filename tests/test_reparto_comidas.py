@@ -3,6 +3,7 @@ import unittest
 from src.reparto_comidas import (
     cargar_familias,
     es_preferencia_ligera,
+    es_preferencia_mismo_desayuno_almuerzo,
     es_preferencia_rapida,
     menu_determinista,
     normalizar,
@@ -294,6 +295,60 @@ class PruebasRepartoComidas(unittest.TestCase):
             ligero, CANASTA, [], reparto=reparto,
             nota_redaccion="mezclar la proteina con carbos ligeros")
         self.assertTrue(revision["valido"], revision["problemas"])
+
+    def test_mismo_plato_desayuno_y_almuerzo_repite_nombre_pasos_y_suma(self):
+        self.assertTrue(es_preferencia_mismo_desayuno_almuerzo(
+            "usar mismo plato en desayuno y almuerzo, una sola coccion"))
+        self.assertTrue(es_preferencia_mismo_desayuno_almuerzo(
+            "no me molesta comer lo mismo desayuno y almuerzo"))
+        self.assertFalse(es_preferencia_mismo_desayuno_almuerzo(
+            "comidas rapidas"))
+        canasta = {
+            "dias": 7,
+            "alimentos": [
+                {"nombre": "Avena", "gramos": 2588.0},
+                {"nombre": "Huevos", "gramos": 2500.0},
+                {"nombre": "Pechuga de pollo", "gramos": 617.0},
+                {"nombre": "Camote", "gramos": 3349.0},
+                {"nombre": "Sandia", "gramos": 1000.0},
+                {"nombre": "Azucar comercial", "gramos": 100.0},
+                {"nombre": "Lechuga", "gramos": 2074.0},
+                {"nombre": "Brocoli", "gramos": 2000.0},
+                {"nombre": "Acelga", "gramos": 150.0},
+            ],
+        }
+        nota = (
+            "quiero algo breve de hacer, muy rapido y con la menor cantidad "
+            "de herramientas de cocina. proteinas con carbohidratos "
+            "saciantes y rapidos; evitar queso con sandia. usar mismo plato "
+            "en desayuno y almuerzo, preparacion rapida, una sola coccion"
+        )
+        reparto = repartir_comidas(canasta, nota_redaccion=nota)
+        desayuno, almuerzo = reparto[0], reparto[1]
+        self.assertEqual(set(desayuno["ingredientes"]),
+                         set(almuerzo["ingredientes"]))
+        for nombre in desayuno["ingredientes"]:
+            diario = round(
+                next(a["gramos"] for a in canasta["alimentos"]
+                     if a["nombre"] == nombre) / 7, 1)
+            self.assertAlmostEqual(
+                desayuno["ingredientes"][nombre]
+                + almuerzo["ingredientes"][nombre],
+                diario, places=1)
+        menu = menu_determinista(canasta, reparto, nota_redaccion=nota)
+        comidas = menu["dias"][0]["comidas"]
+        self.assertEqual(comidas[0]["nombre"], comidas[1]["nombre"])
+        self.assertEqual(comidas[0]["pasos"], comidas[1]["pasos"])
+        self.assertIn("pechuga", comidas[0]["nombre"].lower())
+        revision = validar_menu(
+            menu, canasta, [], reparto=reparto, nota_redaccion=nota)
+        self.assertTrue(revision["valido"], revision["problemas"])
+        comidas[1]["nombre"] = "Otro plato distinto"
+        revision = validar_menu(
+            menu, canasta, [], reparto=reparto, nota_redaccion=nota)
+        self.assertFalse(revision["valido"])
+        self.assertTrue(any("mismo plato" in p
+                            for p in revision["problemas"]))
 
     def test_preferencia_rapida_limita_pasos_en_respaldo(self):
         self.assertTrue(es_preferencia_rapida("comidas muy rapidas"))
