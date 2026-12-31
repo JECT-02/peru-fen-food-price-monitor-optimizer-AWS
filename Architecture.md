@@ -1,367 +1,514 @@
 # Serverless Nutrition Optimization and Food Price Monitoring Platform on AWS
 
-## 1. Scope and Assumptions
+## 1. Scope and Product Rules
 
-Problem: El Niño (ENSO) events drive sharp staple food price increases. Vulnerable people cut portions or substitute foods without nutritional criteria, and generic dietary guidance does not adapt to what each person can afford or to personal goals.
+Problem: El Nino (ENSO) events drive sharp staple food price increases. Vulnerable people cut portions or substitute foods without nutritional criteria, and generic dietary guidance does not adapt to what each person can afford or to personal goals.
 
-Solution: A platform that monitors daily prices, understands each user's data and goal through a controlled conversational LLM, and optimizes a personal food basket: minimum cost covering nutritional requirements by default, or the user's explicit objective (for example more protein, fewer carbohydrates, more iron) through declared constraints. Plans are presented in natural language using Peruvian cuisine.
+Solution: A serverless platform that monitors daily food prices in Metropolitan Lima, understands a person's data and objective through a controlled conversational LLM, calculates a personal food basket that minimizes cost while covering nutritional requirements or explicit validated goals, and presents the result as a shopping list, nutritional summary, alternatives and a Peruvian-cuisine menu.
 
-Product decisions:
+Product rules:
 - Geography: Metropolitan Lima.
-- Unit: one person. Multi-member household aggregation is postponed (open future item).
-- Users: adults and children whose data is entered by an adult. The planner does not request or screen pregnancy, breastfeeding, or medical conditions; the visible disclaimer states that the tool provides guidance and is not medical advice.
-- Two user types: guest and account. Guests use the planner without registering and without name or surname; their data (age, sex, weight, height, activity, allergies, exclusions) and conversation travel in the request and are discarded (Law 29733, Peru's Personal Data Protection Law). Guest use is limited per anonymous browser device to 5 user messages and a configurable token cap. Accounts are created only by the platform owner in Cognito (self-signup disabled); account users sign in, have no per-user or per-conversation message and token limit, and persist their profile (the five personal fields, allergies, exclusions, days, menu preference and optional display name) and plan history in DynamoDB under their Cognito subject with consent under Law 29733. Conversation state lives in the frontend memory and is resent on every turn; conversation content is never persisted for either user type, and IP addresses are never stored. The global daily cap and API Gateway throttling still apply to all traffic as the cost boundary.
-- Visible disclaimer: guidance tool, not medical advice.
-- Portfolio constraint: 100% AWS, with infrastructure as code from day one.
-- No custom domain. The frontend is served from the default Amplify subdomain.
+- Unit: one person. Multi-member household aggregation is a future phase.
+- Users: adults and minors whose data is entered by an adult. The planner does not request or screen pregnancy, breastfeeding or medical conditions. The visible disclaimer states that the tool provides guidance and is not medical advice.
+- User types:
+  - Guest: uses the planner without registration, name or surname. Personal data, conversation and plan context travel in each request and are discarded. Guest usage is limited per browser device to 5 user messages and a configurable token cap through the anonymized hash stored in `ALPHA#{hash}`.
+  - Account: created only by the platform owner in Cognito with self-signup disabled. Signs in with email and password, has no per-user or per-conversation message or token limit, and persists the profile in `USER#{sub}` and plan history in `PLAN#{sub}#{plan_id}` under the Cognito subject with consent. Conversation content, request bodies and IP addresses are not persisted or logged. The global daily cap and API Gateway throttling apply to all traffic.
+- Core principle: the LLM understands, proposes the structured trigger and writes the narrative; deterministic validators gate both; the optimizer calculates every quantity, cost and nutritional figure.
+- Cloud: 100 percent AWS, managed with Terraform, deployed to `dev` and `prod`, with GitHub Actions as CI/CD.
+- No custom domain; the frontend uses the default Amplify Hosting subdomain.
+- No VPC, NAT Gateway, Aurora, pgvector, OpenSearch or Kinesis.
 
-Core principle: the LLM understands and writes; a deterministic validator decides; the optimizer calculates.
+## 2. Production Architecture
 
-## 2. Architecture
-
-| Layer | Service | Decision |
+| Layer | Service | Current implementation |
 |---|---|---|
-| Trigger | EventBridge Scheduler | 05:00 and 21:00 Lima time (UTC cron: 10:00 and 02:00). Schedules currently run the active VTEX pipeline only |
-| Orchestration | Step Functions | Map state per active source, retries, native Athena integration, data alerts published to SNS. Execution failures end in `FAILED` and are routed by an EventBridge rule to SNS |
-| Ingestion | Lambda (Python, `httpx`), outside VPC | One connector per source, ZIP package. VTEX connectors are active; the SISAP connector is deployed but paused because AWS egress is blocked by the source |
-| Bronze | S3 | Immutable raw data: `bronze/{source}/year=/month=/day=/hour=/` |
-| Silver | S3 + Iceberg, Glue Data Catalog, Athena | Lambda (Polars) normalizes, resolves entities, and validates. Valid records are written as Parquet to deterministic `staging/` keys partitioned by the Bronze key. Athena SQL deduplicates with `ROW_NUMBER()` and upserts into the Iceberg table |
-| Gold | S3 + Iceberg, Glue Data Catalog, Athena | Built with Athena SQL from Silver. Metrics and history |
-| Data validation | Rules in the Silver Lambda (Polars) | Declarative rules in code. Failed records go to `quarantine/` |
-| Serving | DynamoDB on-demand | Current prices, daily price history, indicators, nutritional catalog, plan cache, daily quota counter, guest hashed anonymous device counters, and account profiles and plan history keyed by Cognito subject (no conversation content, request bodies or IP addresses) |
-| Optimizer | Lambda, ZIP package (PuLP + `highspy`) | On-demand per request, after the trigger validates |
-| Recipes | S3 (Parquet or JSON) | 100 to 300 recipes, ingredient filtering, no vector DB |
-| LLM | Bedrock (OpenAI gpt-oss-120b, model ID `openai.gpt-oss-120b-1:0`) | Two roles with the same model: conversational intake that produces a structured request (trigger), and menu narrative from the solver JSON. Reasoning blocks are stripped before parsing the JSON envelope |
-| API | API Gateway HTTP API + Lambda | Guest routes: `POST /conversacion` (intake turns with optional request-scoped `contexto_plan` and `contexto_borrador`; no name or surname required) and `POST /planes` (plan generation with `solo_revision` preview, alternative narration and narrative retry; price version derived server-side). Account routes protected by a Cognito JWT authorizer: `POST /cuenta/conversacion`, `POST /cuenta/planes`, `GET/PUT /cuenta/perfil` and `GET /cuenta/planes` (profile and plan history). Read routes: `GET /precios` (dashboard data) and `GET /historia` (daily price history). Cognito User Pool with self-signup disabled, accounts created only by the owner. Throttling, global daily cap counting chat turns, generated plans and Bedrock tokens, per-device guest limits through a hashed anonymous device identifier, CORS restricted to the frontend origin |
-| Frontend | Next.js static export on Amplify Hosting (alternative: S3 + CloudFront) | Conversational planner with confirmation screen, dashboard, default subdomain |
-| Observability | CloudWatch Logs, EventBridge rules, SNS, AWS Budgets | Log retention of 14 days. No custom dashboards or custom metrics |
-| IaC / CI-CD | Terraform + GitHub Actions | `dev` and `prod` environments |
+| Scheduling | EventBridge Scheduler | Two daily schedules in `prod`: `cron(0 10 * * ? *)` and `cron(0 2 * * ? *)`, which are 05:00 and 21:00 Lima time. Each schedule starts the pipeline state machine. The manual deploy workflow starts the pipeline once after deployment. |
+| Orchestration | AWS Step Functions | State machine `fen-monitor-{env}-pipeline`. States in order: `CrearSilverPreciosDDL`, `CrearSilverMayoristaDDL`, `CrearGoldDDL`, `CrearMapeoDDL`, `CrearStagingPreciosDDL`, `CrearStagingMayoristaDDL`, `Fuentes`, `CargarCatalogo`, `ProcesarSilver`, `RepararStagingPrecios`, `RepararStagingMayorista`, `EjecutarMergeSilver`, `EjecutarMergeMayorista`, `CargarMapeoMayorista`, `ConstruirGold`, `ConsultarGold`, `CargarDynamoDB`. `Fuentes` is a Map with `MaxConcurrency: 2` over the configured active sources; each item invokes a scraper Lambda and catches failures into SNS. DDL and SQL tasks use the native `athena:startQueryExecution.sync` integration with retries. Any uncaught error goes to `FalloPipeline`, a `Fail` state with error `PipelineFailed`. An EventBridge rule on failed executions publishes to SNS. |
+| Ingestion | AWS Lambda, Python 3.12, outside VPC, arm64 | `scraper-vtex` runs the three active VTEX stores (`plazavea`, `wong`, `metro`), 512 MB, 900 s timeout. `scraper-sisap` exists for the MIDAGRI connector, 256 MB, 300 s timeout, and is dormant in `prod`. ZIP packages. |
+| Bronze | S3 | Immutable raw source responses with metadata (`source`, timestamp, HTTP status code, content hash) under `bronze/{source}/year=/month=/day=/hour=/`. |
+| Silver | S3 + Iceberg + Glue Data Catalog + Athena | Lambda `silver` (Polars 1.44.2, Python 3.12, 1024 MB, 600 s) reads the current UTC Bronze day, normalizes, resolves entities and validates. Valid rows are written as Parquet under deterministic `staging/` keys; invalid rows go to `quarantine/`. Step Functions repairs the staging tables and runs Athena SQL `MERGE` into the Silver Iceberg tables. |
+| Gold | S3 + Iceberg + Glue Data Catalog + Athena | Built by Athena SQL from Silver validated rows. Daily metrics per canonical food and unit (kg or L): minimum, maximum and median price, source, 7-day and 30-day change, rolling variance, weekly index and wholesale-retail gap. |
+| Serving | DynamoDB on-demand | Table `fen-monitor-{env}-serving`, keys `pk` (hash) and `fecha` (range), TTL attribute `expires_at`, on-demand capacity. Stores current prices, 365-day history, nutritional catalog, freshness, presentation tracking, plan cache, quota counters, guest counters, account profiles and plan history. |
+| Loader | AWS Lambda, Python 3.12, arm64 | `dynamodb-loader` (256 MB, 120 s) receives the Athena query execution id, reads Gold rows and writes `PRICE#`, `HIST#`, `META#version` and related serving items. `catalogo-loader` (256 MB, 120 s) writes `NUTRI#` from the packaged catalog. |
+| Optimizer | AWS Lambda, ZIP package (PuLP + `highspy`), Python 3.12, arm64 | `planes` Lambda (512 MB, 120 s) handles the API Gateway routes for plans, accounts, prices and history. The solver runs on demand after the trigger validator approves the request. HiGHS is selected explicitly through `highspy`. |
+| Recipes | S3 | Bucket `fen-monitor-prod-recetario` contains `recetario.json`. The recipe catalog is an ingredient filter over that JSON; recipes whose ingredients overlap at least three basket foods are passed to the narrative, prioritizing recipes that include steps. No vector database is used. |
+| LLM | Amazon Bedrock | Model `openai.gpt-oss-120b-1:0` in `us-east-1` for two roles: conversational intake and menu narrative. Reasoning blocks are stripped before parsing the JSON response. Chat invocation limit is 1,000 output tokens; menu invocation limit is 5,000 output tokens; both use `reasoning_effort: low`. Both roles pass through Bedrock Guardrails `i1u2uixmqnag` version `1`. |
+| API | API Gateway HTTP API + Lambda | API `fen-monitor-{env}-api`, stage `$default` with auto-deploy, throttling rate 50 requests/s and burst 20, CORS allowing only the Amplify frontend origin, methods `POST`, `GET`, `PUT`, `OPTIONS`, headers `content-type` and `authorization`, max age 300 s. Routes are listed in section 2.1. |
+| Identity | Amazon Cognito | User Pool with email as username, self-signup disabled (`allow_admin_create_user_only = true`), MFA off, password policy of at least 12 characters with uppercase, lowercase, number and symbol, temporary password validity 7 days. App client without secret; auth flows `ALLOW_USER_PASSWORD_AUTH` and `ALLOW_REFRESH_TOKEN_AUTH`; access and ID tokens valid 1 hour, refresh token valid 30 days. Accounts are created and removed with `scripts/cuentas_admin.py`. |
+| Frontend | AWS Amplify Hosting | Next.js 15 static export built with `npm ci && npm run build` from `frontend/`, artifacts from `frontend/out/`, branch `main` in production, default Amplify subdomain. Environment variables set on the branch: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_COGNITO_REGION`, `NEXT_PUBLIC_COGNITO_CLIENT_ID`. The repository has a single `main` integration; every push triggers a build. |
+| Observability | CloudWatch Logs, EventBridge rules, SNS, AWS Budgets | Lambda logs retained 14 days; no custom dashboards or general custom metrics. Rejection-rate log metric filters on the chat and narrative log groups publish to the `rechazos_guardrail` metric and one SNS alarm. Pipeline failure events and data alerts go to SNS. AWS Budgets alert at 10 USD. |
+| IaC / CI-CD | Terraform + GitHub Actions | Terraform provisions every resource; GitHub Actions validates Terraform, builds the Lambda ZIP packages and runs tests. `dist/` artifacts are generated by the build; Lambda packages are ZIP files with the architecture variable fixed to arm64. |
 
-Packaging: all Lambdas are packaged as ZIP. Verify the deployment package size in F1 (limit of 250 MB unzipped, including layers). If a Lambda exceeds the limit, reduce dependencies first (for example, DuckDB instead of Polars, or the managed AWS SDK for pandas layer). Container images in ECR are not provisioned by default. They are introduced only if a Lambda cannot fit the limit or if Plan B option 1 (Fargate) is activated, and the change is recorded in the ADR. Pin the architecture (arm64 or x86) in every Lambda and dependency build.
+### 2.1 HTTP API routes
 
-## 3. Data Pipeline
+| Route | Handler | Authentication | Behavior |
+|---|---|---|---|
+| `POST /conversacion` | `chat` Lambda | Guest `alpha_code` | Intake chat turn. Request: `mensaje`, `estado`, optional request-scoped `contexto_plan` and `contexto_borrador`, `alpha_code`. Response: `respuesta`, `trigger`, `preferencia`, `revision`, `turnos`, `estado`. Conversation state is client-supplied and never stored server-side. |
+| `POST /planes` | `planes` Lambda | Guest `alpha_code` | Validates the trigger, optionally returns only review with `solo_revision: true`, solves the basket, builds or reuses the narrative and returns the plan. Optional fields: `nota_redaccion` (max 500 chars), `narrar_alternativa`, `reintentar_narrativa`. |
+| `POST /cuenta/conversacion` | `chat` Lambda | Cognito JWT | Same chat intake for an account, without guest counters. Optional `nombre` is only used for the greeting and is not persisted by chat. |
+| `POST /cuenta/planes` | `planes` Lambda | Cognito JWT | Same plan generation for an account. On success, saves the full plan snapshot, note, trigger and normalized summary under `PLAN#{sub}`. |
+| `GET /cuenta/perfil` | `planes` Lambda | Cognito JWT | Returns the profile stored in `USER#{sub}` or `null`. |
+| `PUT /cuenta/perfil` | `planes` Lambda | Cognito JWT | Validates and stores age, sex, weight, height, activity, allergies, exclusions, days, menu note and optional display name in `USER#{sub}`. |
+| `GET /cuenta/planes` | `planes` Lambda | Cognito JWT | Returns the account's latest 20 plan summaries with `disponible` flag. With `?plan_id=...`, returns the stored plan snapshot, menu note and trigger for that same subject; foreign or missing ids return 404. |
+| `GET /precios` | `planes` Lambda | Public | Returns the latest price snapshot for catalog foods with a current `PRICE#` item, catalog version date, age in days and freshness per active VTEX source. |
+| `GET /historia` | `planes` Lambda | Public | Query parameters `alimento` (exact catalog name) and `dias` (1 to 365, default 7). Returns the daily series from `HIST#{alimento}` with minimum, maximum, median, unit and source. |
 
-### 3.1 Sources
-- MIDAGRI (SISAP), wholesale: official baseline. Ingestion is paused in `prod` since 2026-12-29 because MIDAGRI does not respond from AWS or GitHub datacenter egress (connection timeout; the same endpoint responds from Lima). The connector, SSM parameters, tables and historical rows remain dormant; SISAP is not invoked by the active pipeline and is hidden from `/precios` freshness while paused. Reactivation requires an approved proxy or alternate official route with an ADR entry.
-- VTEX retail (Plaza Vea, Metro, Wong): public endpoint `/api/catalog_system/pub/products/search`. Active ingestion sources. Verify store by store that it runs on VTEX. Vivanda is excluded because `vivanda.myvtex.com` declares `Disallow: /` (`docs/fuentes_legal.md`); Tottus and any non-VTEX source are out until a technical and legal route is validated.
-- Traffic control: restricted basket categories, batches of 50, realistic headers, 2 to 5 s jitter, exponential backoff, review of terms of use and robots.txt.
-- Plan B (criterion defined in F0): if the success rate from Lambda is below 90% sustained over 7 days, one of these is activated:
-  1. Fargate with a paid proxy (requires a container image in ECR).
-  2. Reduce scope to MIDAGRI and open sources.
+CORS allows only `https://main.<amplify-default-domain>` and the headers `content-type` and `authorization`. API Gateway throttling is separate from the application-level DynamoDB quotas.
 
-  The decision and its cost are documented. Plan B is not activated yet.
+## 3. Data Pipeline in Production
+
+### 3.1 Sources and traffic control
+
+- Active sources: VTEX stores `plazavea`, `wong` and `metro` through the public endpoint `/api/catalog_system/pub/products/search`. Each source is `vtex-{tienda}` in Bronze, Silver and `META#freshness#vtex-{tienda}`.
+- MIDAGRI SISAP (`scraper-sisap`, wholesale) is deployed but paused in `prod` because the endpoint does not respond from AWS or GitHub datacenter egress. Its S3/Athena historical tables, SSM parameters, connector and IAM remain in place but it is excluded from the active Step Functions Map and from `/precios` freshness. The wholesale-retail gap is null on dates without wholesale rows.
+- Traffic control for VTEX: restricted basket categories, batches of 50 products, realistic HTTP headers, random jitter of 2 to 5 seconds between requests, exponential backoff on failures, and review of terms of use and `robots.txt` (`docs/fuentes_legal.md`). Vivanda is excluded because its VTEX host declares `Disallow: /`. Tottus and any non-VTEX source remain out of scope until validated.
+- Scraper alerts: each scraper publishes to SNS when a source returns zero rows or when the response schema changes. Failures are isolated per source by the Map state; one failing source does not stop the other active sources, while the orchestration publishes a failure alert.
 
 ### 3.2 Bronze
-Exact response of each extraction, untransformed. Metadata is also stored: source, timestamp, HTTP status code, hash.
+
+For each active source the scraper stores the exact HTTP response body or JSON snapshot without transformation. Object metadata and key path include:
+- Path: `bronze/{source}/year=/month=/day=/hour=/`.
+- Metadata: `source`, ingestion timestamp in UTC, HTTP status code, content hash (SHA-256), request term and store.
+- Bronze is immutable; reprocessing reads the same UTC day partition.
 
 ### 3.3 Silver
-Rules are designed through exploratory data analysis on Bronze (Athena or notebooks connected to S3) and then automated in Lambda.
 
-Flow:
-1. The Lambda reads the current UTC Bronze day, normalizes, resolves entities, and validates. Reprocessing the same Bronze is idempotent: staging and quarantine use the Bronze key partition (`year=/month=/day=/hour=`) and the content hash in the filename, so repeated runs overwrite the same key instead of adding duplicate Parquet files. The Silver Lambda timeout is 600 seconds.
-2. Valid records are written as Parquet to `staging/`, exposed as an Athena external table.
-3. Step Functions runs an Athena SQL `MERGE` into the Silver Iceberg table. The source is deduplicated by the MERGE key (`canonical_food_id`, `tienda`, `fecha_ingesta`, `sku`, `presentacion`) with `ROW_NUMBER()`, preferring available rows and higher normalized prices, before the upsert.
+The Silver Lambda executes in one run per pipeline execution for the current UTC Bronze day. It reads Bronze, normalizes presentations, resolves canonical foods and validates rows with Polars.
 
-Steps:
-1. Presentation normalization (documented in F0):
-   - Real price per kg or L, without assuming weight per unit.
-   - Rules by type: mesh bag, bag, bulk, unit, pack.
-   - Regular and promotional price in separate columns. The optimizer uses the effective current price.
-   - Out-of-stock products are flagged `available = false` and excluded.
-   - A change in presentation triggers an alert.
-2. Entity resolution: EAN or SKU, then alias dictionary, then fuzzy matching, then a manual review queue for low-confidence cases. Result: `canonical_food_id`. The Lambda ships the alias dictionary and token-level fuzzy matching, uses the VTEX `itemId` as SKU when `referenceCode` is absent, rejects prepared derivatives and conserva categories, enforces the expected sale unit (kg or L) per canonical food and the VTEX category gate per canonical (for chicken, `Pollo Entero` for `Pollo entero` and `Cortes y Filetes de Pollo` for `Pechuga de pollo`), and sends records without a resolution to `quarantine/` as the review queue. The EAN/SKU step stays pending until a canonical EAN registry exists.
-3. Validation rules in Polars: nulls, negative prices, and robust per-product outliers on a rolling window (IQR fences or a modified z-score with MAD; thresholds live in configuration, not as a fixed percentage). Failed records go to `quarantine/` and trigger an SNS alert without stopping the flow. This rule replaces the former fixed 300% jump threshold.
+Presentation normalization:
+- Convert every valid product to real price per kilogram or per liter. Never assume weight per unit without an explicit presentation or conversion factor.
+- Presentation types handled explicitly: `a_granel` (sale unit kg or L), `peso_fijo` (explicit kg/g), `paquete` (explicit weight multiplied by pack count), `docena` or `paquete_unidades` (unit count, converted through `data/factores_conversion.json`), `atado` (tied bunch converted through the factor table), and `indefinido` when no weight can be determined.
+- Regular price and promotional/current price are stored in separate columns; the optimizer uses the effective current price (`precio_actual`). Prices come from the VTEX `commertialOffer`.
+- Out-of-stock products are flagged `available = false` and excluded from the serving price.
+- A presentation change for an existing SKU is recorded and published as an alert.
+- Unit conversion factors in `data/factores_conversion.json` have state `propuesto` and cover eggs, bread, lettuce, corn, celery, beet and garlic with grams per unit or per tied bunch. Products without explicit pattern and without a factor stay quarantined.
+- Liter-priced foods are kept in Gold and the dashboard with unit `L`; `/planes` excludes them with the reason `precio por litro no convertible a gramos`, because the solver variable is purchased grams and no validated density conversion exists.
+
+Entity resolution:
+- Order: exact SKU (`itemId` when `referenceCode` is absent), alias dictionary from `src/catalogo.py`, token-level fuzzy matching (`src/entidades.py`, threshold 0.82), and quarantine as the manual review queue for unresolved or low-confidence rows. The EAN/SKU canonical registry step is pending because no canonical EAN registry exists.
+- Alias terms cover the 73 catalog foods; excluded terms reject prepared derivatives, snacks, conservas, beverages, personal-care products, pet food, bakery mixes and other non-basket items.
+- Canonical-specific exclusions and category gates:
+  - Chicken: `Pollo entero` requires the VTEX category `Pollo Entero` and rejects breast, leg, parts, offal, pollada, roasted, breaded, frozen, prepared, pet and derivative products; `Pechuga de pollo` requires `Cortes y Filetes de Pollo` and rejects legs, offal, prepared, breaded, frozen, parts, pet and derivative products. `_menciona_pollo` bypasses fuzzy matching for chicken titles and resolves to whole chicken or breast only.
+  - Turkey: `Pechuga de pavo` requires the title phrase `pechuga de pavo`; leg, thigh, whole turkey, wings, offal, minced, ham, breaded, prepared, frozen, roast, pet and derivative products are rejected. Generic `Pavo` is not a canonical food.
+  - Eggs: `Huevos` resolves titles containing `huevos` or `huevo`, excluding prepared products and derivatives, and converts docena, unit packs and weight to price per kilogram through the conversion factors.
+  - Other canonicals enforce their own alias terms, class categories (`FRESCOS`, `DESPENSA`, `LACTEOS`, `CARNES`, `PANADERIA`) and canonical exclusions for liquids, oils, cheeses, fish, fruits, vegetables and grains.
+- Unresolved or rejected products are written to `quarantine/`; resolution leaves no personal data in Silver.
+
+Validation:
+- Null required values, negative or zero prices, invalid units, incomplete composition and invalid date are rejected to quarantine.
+- Robust per-product outlier detection runs on a rolling window using IQR fences or a modified z-score with MAD; thresholds are configuration values in `data/seguridad_config.json`/environment, not a fixed percentage.
+- Failed records go to `quarantine/` and trigger an SNS alert without stopping the pipeline.
+- The Silver Lambda timeout is 600 seconds. Staging and quarantine files are written under deterministic partition keys using the Bronze partition and content hash, so a repeated run overwrites the same keys and is idempotent.
+- After Silver writes staging, Step Functions runs `MSCK REPAIR TABLE` on `staging_precios` and `staging_mayorista` and then executes the Silver `MERGE` SQL. The `MERGE` source deduplicates by `(canonical_food_id, tienda, fecha_ingesta, sku, presentacion)` using `ROW_NUMBER()`, preferring available rows and higher normalized prices, before upserting into the Iceberg tables.
+- Freshness for each active VTEX source is registered as `META#freshness#vtex-{tienda}` with TTL 48 hours. `META#version` is written with the ISO UTC timestamp of the last Silver run with valid rows.
 
 ### 3.4 Gold
-Built with Athena SQL (`INSERT` or `MERGE`) from validated Silver data:
-- Daily minimum, maximum, and median price per canonical food.
-- 7 and 30-day change, rolling variance, weekly index.
-- Daily metrics include prices normalized per kilogram or per liter; the optimizer uses the effective price per canonical food.
-- Wholesale-retail gap adjusted by explicit presentation and margin factors from configuration (`BRECHA_FACTOR_PRESENTACION`, `BRECHA_FACTOR_MARGEN`), aligned by the UTC ingestion date of both Silver tables and computed only between prices per kilogram (liter prices are excluded from the gap). While SISAP is paused, `silver_mayorista` receives no new rows and the gap is null for dates without wholesale data; historical rows remain intact.
-- Sharp valid price jumps (`|cambio_7d| >= UMBRAL_ALERTA_SALTO`, default 0.30) are flagged as `alerta_salto` in `/precios` and the dashboard; statistical outliers remain in quarantine per the Silver rule.
-- Forecasting is outside the MVP (see F5).
 
-Iceberg maintenance (`OPTIMIZE` and `VACUUM`) runs from the runbook periodically until volume justifies a schedule to control small files and storage.
+Gold is built by Athena SQL from validated Silver data:
+- Table `gold_metricas_diarias` has columns: `canonical_food_id`, `fecha`, `precio_min`, `precio_max`, `precio_mediana`, `fuente` (store of the minimum price), `unidad` (`kg` or `L`), `cambio_7d`, `cambio_30d`, `varianza_movil`, `indice_semanal`, `brecha_mayorista_min`.
+- Daily minimum, maximum and median price per canonical food and unit.
+- 7-day and 30-day percentage change per canonical food and unit; joins include `unidad` so kilogram and liter series are never mixed.
+- Rolling variance and weekly index per canonical food and unit.
+- Wholesale-retail gap only between kilogram prices, adjusted with explicit configuration factors `BRECHA_FACTOR_PRESENTACION` and `BRECHA_FACTOR_MARGEN`; it is null on dates without wholesale rows.
+- Sharp valid price jumps with absolute 7-day change at or above `UMBRAL_ALERTA_SALTO` (default 0.30) are exposed as `alerta_salto` in `/precios` and the dashboard.
+- Silver statistical outliers stay in quarantine; Gold does not remove additional rows except through the configured SQL filters.
+- Iceberg maintenance (`OPTIMIZE` and `VACUUM`) is defined in `sql/mantenimiento_iceberg.sql` and run from the runbook until volume justifies a schedule.
+- All dates and partition keys are UTC. The 10:00 UTC run corresponds to 05:00 Lima and the 02:00 UTC run corresponds to 21:00 Lima of the previous local calendar day; dashboard dates and Athena `current_date` filters use the UTC day.
 
-Date convention: the schedule runs at 02:00 and 10:00 UTC (05:00 and 21:00 Lima), so ingestion timestamps, `fecha_ingesta`, the Athena `current_date` comparisons, and the dashboard dates are all UTC. The Lima calendar day of a 21:00 run is the UTC date of the following day.
+### 3.5 Serving and DynamoDB keys
 
-### 3.5 Serving (DynamoDB)
-A final step in the state machine loads the latest Gold results into DynamoDB.
-- `PRICE#{food_id}`: current min and max price, date, source, change.
-- `HIST#{food_id}`: daily price history from Gold (min/max/median and source per date, TTL 365 days), written by the loader with a 365-day backfill from Gold on each run; serves the evolution chart and its Dia/Mes/Anio views. The first historical import (`scripts/cargar_historico.py`) copied the legacy local Bronze SISAP history (183 days) and VTEX raw history into S3 Bronze, ran Silver in historical mode without touching current freshness or presentation tracking, merged staging month by month to stay under the Iceberg open-partition limit, and loaded Gold into DynamoDB; the loader's normal 365-day query keeps the history populated on later runs. Historical SISAP ingestion dates align with retail dates as `fecha_dato + 1 day`.
-- `NUTRI#{food_id}`: composition per 100 g, waste factor, cooking yield, food group, portion limits.
-- `META#freshness#{fuente}`: date of the last successful ingestion per active source (written by the Silver Lambda from the Bronze UTC partition, TTL 48 h). `/precios` exposes freshness only for configured active VTEX stores; the dormant SISAP source is excluded while paused.
-- `META#version`: ISO UTC timestamp of the last Silver run with valid rows; server-side price version for the plan cache.
-- `META#presentacion#{sku}`: last observed presentation per SKU to alert presentation changes (no TTL).
-- `CACHE#{hash}`: cached plan (see section 6).
-- `QUOTA#{yyyy-mm-dd}`: daily counter of chat turns, generated plans and Bedrock tokens input/output, with TTL.
-- `ALPHA#{hash}`: SHA-256 hash of the browser-generated anonymous device identifier for guests, with counters of user messages and tokens consumed, plus TTL; it contains no name, surname, conversation or IP address.
-- `USER#{sub}`: account profile keyed by the Cognito subject, with age, sex, weight, height, activity, allergies, exclusions, days, menu preference and optional display name; written only by the authenticated account and deleted with the account.
-- `PLAN#{sub}#{plan_id}`: account plan history (normalized plan summary, full plan snapshot, menu note and trigger used, and timestamp), written only by the authenticated account and deleted with the account; retention follows the privacy policy.
-- Requirement formulas and constants are versioned configuration shipped with the Lambda; they are not stored per person, and no requirement rows live in DynamoDB. Account profiles store only the inputs; requirements are recomputed per request.
-- Guest personal data and conversations are not stored. For accounts, only `USER#{sub}` and `PLAN#{sub}#...` are stored; conversation content, request bodies and IP addresses are never stored or logged.
+The loader reads the Gold result of `ConsultarGold` and writes the serving table. The serving table uses composite key `pk` + `fecha` and TTL attribute `expires_at`.
 
-## 4. Reference Data
+| Key | Fields and behavior |
+|---|---|
+| `PRICE#{food_id}` / `fecha = actual` | `precio_min`, `precio_max`, `precio_mediana`, `fecha_precio` (source date, not the constant key), `fuente` (store of the minimum), `unidad` (`kg` or `L`), optional `cambio_7d` and `cambio_30d`. `GET /precios` and `/planes` read current prices with chunked `BatchGetItem` (100 keys per batch) and retry unprocessed keys with exponential backoff; missing current keys fall back to the latest legacy dated item and the loader removes legacy dated `PRICE#` rows after writing `actual`. |
+| `HIST#{food_id}` / `fecha = yyyy-mm-dd` | Daily series from Gold with `precio_min`, `precio_max`, `precio_mediana`, `fuente`, `unidad` and `expires_at` (365 days). The loader backfills up to 365 days from Gold on every run. Serves the evolution chart and the Day/Month/Year views. |
+| `NUTRI#{food_id}` / `fecha = actual` | Catalog composition per 100 g (`composicion`), `grupo`, `desperdicio`, `rendimiento_coccion`, `porcion_minima_g`, `porcion_maxima_g`, `estado_limites`, `expires_at` (7 days). Written by `catalogo-loader` from `data/catalogo_nutricional.json`. |
+| `META#freshness#{fuente}` | Date of last successful ingestion per active source, written by Silver from the UTC Bronze partition, TTL 48 h. `/precios` exposes freshness for configured active stores (`vtex-plazavea`, `vtex-wong`, `vtex-metro`). |
+| `META#version` / `fecha = actual` | `version` = ISO UTC timestamp of the last Silver run with valid rows; server-side price version for the plan cache. No TTL. |
+| `META#presentacion#{sku}` | Last observed presentation per SKU to detect presentation changes; no TTL. |
+| `CACHE#{hash}` / `fecha = actual` | Cached plan JSON with `expires_at` (24 h), `nota_hash`, `version_narrativa`, `version_plan`, `narrada`, all alternatives in `todas`, the selected plan fields and the selected menu. Read filters `expires_at` because DynamoDB TTL deletion can take up to 48 h. |
+| `QUOTA#{yyyy-mm-dd}` / `fecha = yyyy-mm-dd` | Global daily counters `generados` (chat turns plus generated plans) and `tokens` (Bedrock input plus output tokens, liquidated from response usage) with TTL. |
+| `ALPHA#{hash}` / `fecha = actual` | SHA-256 hash of the browser-generated anonymous device identifier for guests with counters `mensajes` and `tokens` and TTL. Contains no name, surname, conversation or IP address. |
+| `USER#{sub}` / `fecha = actual` | Account profile JSON with persona (age, sex, weight, height, activity), allergies, exclusions, days, menu note and optional display name, plus `actualizado_en`. Written only by the authenticated subject; deleted with the account. |
+| `PLAN#{sub}` / `fecha = plan_id` | Account plan history item with `resumen_json`, `creado_en`, `plan_json` (full selected plan snapshot including menu and alternatives), optional `nota_redaccion`, optional `trigger_json`. `plan_id` is the ISO UTC creation timestamp plus a monotonic sequence and random suffix. Written only by the authenticated subject; deleted with the account. |
 
-- Food composition: Peruvian Food Composition Tables (CENAN/INS). Verify version and license in F0. The institutional repository authorizes citation as the standard use; formal confirmation of redistribution terms with the INS remains an open F0 item (`docs/fuentes_legal.md`).
-- Versioned catalogue: 73 foods. Chicken has exactly two canonical foods: `Pollo entero` (CENAN F26 `Pollo, carne pulpa`, 21.4 g protein/100 g edible; TAFERA 6-108 waste 0.34) and `Pechuga de pollo` (CENAN F20 `Gallina, pechuga de (sin piel)`, 19.2 g protein/100 g edible; TAFERA 6-96 waste 0.00). `Pollo eviscerado` was retired. Pollada, prepared, breaded, frozen, pet, offal, parts and other derivatives are excluded from both by title rules and VTEX category gates; fuzzy matching is bypassed for chicken tokens. The generic `Pavo` canonical was replaced by `Pechuga de pavo` (CENAN 2023 F 118 `Pavo, pechuga de, con piel`; only breast titles resolve, legs, whole turkey and derivatives are rejected), because the generic match captured bone-in leg at a misleading price per kg. `Huevos` uses CENAN 2023 J 4 `Huevo de gallina entero, crudo` (carbohydrate 2.9 g/100 g; vitamin C not reported, set to 0.0 pending nutritionist confirmation) and is enabled in the `lacteos_huevos` slot.
-- Requirements are computed per person from anthropometric data; formulas and constants live in versioned configuration:
-  - Adults (18+): Mifflin-St Jeor basal energy (weight, height, age, sex) times a PAL activity factor (sedentary, light, moderate, high).
-  - Minors: FAO/WHO/UNU age-band equations (the Schofield coefficients implemented in code; the 2004 update keeps them as reference), with the FAO/WHO/UNU 2004 PAL values from Tables 4.5 and 4.6 by age and sex (`pal_menores` in `data/seguridad_config.json`; sedentary and light map to the light FAO category, moderate to moderate and high to intense; under 6 uses the published moderate value) and the 1.01 growth factor recommended in section 4.4 (`factor_crecimiento_menores`). Both parameters are proposed configuration pending nutritionist validation.
-  - Protein baseline 0.8 g/kg/day for every age (IOM/FAO); goal ranges per objective (for example 1.6 to 2.2 g/kg for muscle gain) with safety caps.
-  - Fat 20 to 35 percent of energy (reference 25 percent); carbohydrate covers the remaining energy after protein and fat with a minimum of 130 g/day (IOM reference, applied to every age).
-  - Caloric deficit for `min_calorias`: default 10 percent and maximum 15 percent of the daily energy requirement, adults only, versioned in `data/seguridad_config.json` and proposed pending nutritionist validation.
-  - Micronutrients: Minsa/INS by age and sex (22 age/sex groups from the Alimentacion Saludable portal, iron at 10 percent bioavailability), with FAO, WHO, or EFSA as backup.
-  - The CENAN-INS energy table by exact age (`energia_por_edad`, 264 rows) is loaded as reference for the nutritionist review; the code uses the formulas. Its activity taxonomy (light/non-light by urban/rural area) does not map yet to the four trigger levels (sedentary, light, moderate, high); the mapping decision is pending nutritionist review. For minors the three FAO/WHO/UNU PAL categories are mapped as described above.
-- Open nutritional decisions pending the nutritionist gate (F1):
-  1. Protein per age and sex: the INS report uses 0.83 g/kg adults and 0.95 g/kg children against reference weights; the code applies a flat 0.8 g/kg to the person's real weight.
-  2. Pediatric safety caps: the upper limits (iron 45 mg, calcium 2500 mg, vitamin A 3000 mcg, vitamin C 2000 mg) are adult values; children need age-specific upper limits.
-  3. Activity taxonomy: validate the FAO/WHO/UNU PAL mapping for minors added as proposed configuration and decide which of the two taxonomies wins for the general reference (four PAL levels versus the INS light/non-light split).
-  4. Portion limits: the 50/3500 g proposal plus the per-stage recommended portions from the INS dietary guidelines compendium (documents identified, extraction pending).
-  5. Incomplete CENAN composition: Espinaca, Pescado bonito and Leche evaporada have missing nutrient values and are excluded by the optimizer as `composicion incompleta` until a verified CENAN row completes them. `Huevos` and `Pechuga de pavo` use CENAN 2023 rows; vitamin C is not reported in those rows and is set to 0.0 pending nutritionist confirmation. The catalogue keeps incomplete foods as reference.
-  6. Unit and tied presentations: `data/factores_conversion.json` (state `propuesto`) carries explicit weights per unit or tied bunch for eggs, bread, lettuce, corn, celery, beet and garlic; verify the weights against labels and vendor sheets in F0.
-  7. Caloric deficit: validate the 10 percent default and 15 percent maximum for `min_calorias` and confirm that it stays restricted to adults.
-- Exchange catalogue diagnostic (`docs/diagnostico_intercambio.md`): each basket slot was diagnosed against CENAN composition, VTEX searchability (probed), the SISAP wholesale mapping, and the current catalogue. Findings: tubers grow from 3 to 8 candidates with CENAN-complete rows; animal protein is the weakest slot (poultry, turkey, beef, pork and offal are reachable; cheap fresh fish is blocked by CENAN gaps); evaporated milk has two complete substitutes (powder and fresh); legumes and vegetables add 5-9 candidates; roughly 25 new candidates are immediately includable, and the rest need an exact CENAN row or source completion.
-- MVP nutrients: kcal, protein, fat, carbohydrate, iron, calcium, vitamin A, vitamin C.
-- Waste and weight basis: all weights in the solver, plan response (`base_peso: "crudo"`), shopping list, menu, and recipe steps are raw purchased weight before cooking. The solver applies the waste factor to obtain edible grams and computes nutrients with the catalog composition per 100 g raw edible portion. Cooking yield is loaded in the catalog only as reference and is not applied to convert displayed or menu grams to cooked weight; the narrative prompt, deterministic fallback, and frontend state explicitly that grams are raw weight so users do not weigh foods after cooking.
-- Validation: advisory nutritionist from F1, covering the formulas, activity factors, goal ranges, safety caps, and portion limits.
+The requirement formulas and constants are versioned configuration packaged with the Lambdas; they are not stored per person. Account profiles store only inputs; requirements are recomputed per request.
 
-## 5. Optimizer (MILP)
+## 4. Reference Data and Nutrition
 
-Variables:
-- $x_i \ge 0$: purchased grams of food $i$.
-- $y_i \in \{0,1\}$: food selected.
-- Activation: $m_i y_i \le x_i \le M_i y_i$ ($m_i$: minimum practical portion, $M_i$: palatability cap).
+### 4.1 Food composition catalogue
 
-Objective: the MILP always minimizes cost. The user selects one or more objectives from a whitelist, and each selected objective becomes a hard constraint (meta) with safety clamps:
-- `min_costo` (default): adds no extra constraint beyond minimum cost.
-- `max_proteina`, `max_hierro`, `max_calcio`, `max_vitamina_a`, `max_vitamina_c`: set a nutrient floor with a safety cap; `max_proteina` defaults to 2.0 g/kg and clamps to 2.2 g/kg. When `max_proteina` is selected, the protein foods considered by the solver are limited to `Pechuga de pollo`, `Pechuga de pavo` (only if priced) and `Huevos`; other meats, dairy and legumes are excluded from that solve, and exchange slots with no allowed candidate are removed for that solve. Cache entries from previous solver rules are invalidated by `version_plan`.
-- `min_carbohidrato`, `min_grasa`, `min_calorias`: set a macro or energy ceiling with safety floors; `min_calorias` applies a default 10 percent deficit, clamps to a maximum 15 percent deficit, and is rejected for minors.
+- Catalogue: 73 canonical foods in `data/catalogo_nutricional.json`, with `id`, `nombre`, `grupo`, 8 nutrients per 100 g (`kcal`, `proteina`, `grasa`, `carbohidrato`, `hierro`, `calcio`, `vitamina_a`, `vitamina_c`), `desperdicio`, `rendimiento_coccion`, `porcion_minima_g`, `porcion_maxima_g` and `estado_limites`.
+- Composition source: Peruvian Food Composition Tables (CENAN/INS). `Huevos` uses CENAN 2023 J 4 (`Huevo de gallina entero, crudo`: 166 kcal, 12.7 g protein, 11.1 g fat, 2.9 g carbohydrate, vitamin C not reported and set to 0.0 pending nutritionist confirmation). `Pechuga de pavo` uses CENAN 2023 F 118 (`Pavo, pechuga de, con piel`: 94 kcal, 17.7 g protein, 1.3 g fat, 1.6 g carbohydrate; vitamin C not reported and set to 0.0 pending nutritionist confirmation). The remaining foods use the 2017 10th edition rows; the catalogue metadata records the source.
+- Chicken canonicals: `Pollo entero` uses CENAN F 26 (`Pollo, carne pulpa`, 21.4 g protein/100 g edible, TAFERA waste 0.34); `Pechuga de pollo` uses CENAN F 20 (`Gallina, pechuga de (sin piel)`, 19.2 g protein/100 g edible, TAFERA waste 0.00). Pollada, prepared, breaded, frozen, pet, offal, parts and derivatives are excluded.
+- Turkey canonical: `Pechuga de pavo` uses CENAN 2023 F 118; only titles containing `pechuga de pavo` resolve. Leg, thigh, whole turkey, wings, offal, minced, ham, breaded, prepared, frozen, roast, pet and derivative products are rejected. No store in the current ingestion has a priced `Pechuga de pavo`, so the missing-price rule excludes it until a real price exists.
+- Eggs: `Huevos` uses CENAN 2023 J 4; it is enabled in the `lacteos_huevos` slot and enters the solver when priced. Current `prod` has priced eggs (latest minimum S/ 7.20/kg at Metro on the latest snapshot).
+- Foods with incomplete CENAN composition stay in the catalogue as reference but are excluded by the optimizer as `composicion incompleta`: `Espinaca`, `Pescado bonito` and `Leche evaporada`.
+- Waste factors come from TAFERA consumption-unit extraction (`docs/tafera_parte_comestible.json` and `scripts/cargar_desperdicio.py`). Foods without a TAFERA row use 0.0 documented in the decision table.
+- Model nutrients: kcal, protein, fat, carbohydrate, iron, calcium, vitamin A, vitamin C.
+- Raw weight standard: every gram value in the solver, API response (`base_peso: "crudo"`), shopping list, menu and steps is raw purchased weight before cooking. The solver applies the catalog waste factor to obtain edible grams and computes nutrients from raw composition per 100 g. `rendimiento_coccion` is stored as reference only and is never used to convert displayed grams to cooked weight.
+- The catalogue file is packaged into the plan/chat Lambdas and also loaded into DynamoDB `NUTRI#` by the pipeline's `catalogo-loader` step. The API reads the catalog composition merged with the latest `NUTRI#` items.
 
-Constraints:
-- Baseline nutrition with tolerances: macronutrients stay between 90% and 110% of the requirement and kcal uses a range around the requirement. Micronutrients (iron, calcium, vitamin A, vitamin C) keep the 90% floor and use the safety upper limit from configuration as ceiling instead of 110%. If the 90% floor is infeasible under the selected objectives, the solver maximizes the minimum micronutrient coverage, relaxes the floors to the achieved level while keeping the safety ceilings, and reports `cobertura_micronutrientes` and `nutrientes_relajados` per alternative. Policy approved 2026-12-29 pending nutritionist review (ADR).
-- Goal constraints from the validated trigger are hard constraints: for example protein ≥ weight × factor, carbohydrate ≤ cap, iron ≥ target. The trigger validator derives the numbers from body weight and clamps them to approved safety configuration; the solver never receives raw LLM figures.
-- Goal constraints may move a band edge (protein above 110%, carbohydrate below 90%) but never below safety floors.
-- Portion caps scale with the plan horizon: m_i and M_i are weekly values, and the API applies a temporal scale of days/7 for horizons other than a week.
-- Diversity: $\sum y_i \ge k_g$ per group (minimum 2 protein sources and 3 vegetables).
-- Simple basket: each exchange slot caps the number of distinct foods (`max_distintos`: one for tubers, cereals, legumes, animal protein, dairy and eggs, fruits, and added fats or sugars; three for vegetables) and requires a practical weekly minimum per selected food (`min_individual_g_semana`). Values are proposals pending nutritionist review (ADR).
-- Limits per food and per group. They prevent solutions such as 20 kg of lentils.
-- Allergy exclusions and declared exclusions by food or group.
-- Pantry staples (oil, salt, garlic, seasonings): fixed prorated margin, outside the solver.
-- No weekly budget is collected; cost is always minimized subject to the selected objective constraints.
+### 4.2 Exchange slots
 
-Options:
-- Deterministic meal assignment before the narrative: `src/reparto_comidas.py` assigns each daily food to breakfast, lunch, or dinner with at most one starch (tuber or cereal) and one protein per meal, at most two vegetables, and at most five foods per meal. The narrative model only names dishes and writes short steps over that exact assignment; the menu validator requires exact meal order, ingredients, and grams when `reparto` is provided. If the narrative fails or does not validate, a deterministic simple menu is built from the same assignment instead of returning a plan without a menu.
-- Variety through Modeling to Generate Alternatives (MGA). Implemented in the solver (`resolver_alternativas`).
+The slot file `data/grupos_intercambio.json` has state `propuesto` and defines 8 exchange slots. Each slot has weekly minimum and maximum grams, a per-candidate maximum, `max_distintos` and a candidate list. The solver enforces the slot sum within the range, limits the number of selected candidates and caps each individual candidate. Slot ranges are proposals pending nutritionist approval.
 
-  Procedure (Brill 1982 Hop-Skip-Jump; DeCarolis 2011 for near-optimal exploration):
-  1. Solve `min_costo` under all constraints; the result is `c*` and alternative 0.
-  2. Add the slack constraint `cost <= (1 + delta) * c*` (delta default 10 percent, configurable; the literature range is 2 to 20 percent). Every alternative keeps all nutritional bands, goal constraints, diversity, exclusions, and portion caps: alternatives are valid plans, not relaxations.
-  3. Repeat K times with a rotated linear objective so the sequence cannot collapse into near-duplicates. Maximizing an L1 distance is not linear (the absolute value is convex), so the rotation uses the two exact linear forms of the method:
-     - Odd iterations use the Hop-Skip-Jump objective: minimize the normalized use of every food that appeared in previous alternatives (the union grows with each iteration and forces discovering unused foods).
-     - Even iterations maximize the total cost within the slack: the most expensive near-optimal basket, which pulls away from the minimum-cost structure by construction.
-     Implementation finding: a direct maximize-distance formulation with auxiliary variables is unbounded, which is why the rotation uses these two exact forms. The superseded integer-cut parameters were removed from the solver contract.
-  4. Determinism: HiGHS with the pinned version and the fixed variable order; the same trigger always yields the same K alternatives. Each MGA iteration remains a cost-minimizing MILP subject to all selected objective constraints.
-  5. Response: the API returns all K alternatives as solver JSON (shopping lists, quantities, cost). The narrative menu is generated only for the chosen alternative (default: the optimal one) and can be requested on demand for another one, so Bedrock cost does not scale with K.
-  6. Rejection paths that reuse existing mechanisms: "I do not want this food" adds it to the trigger exclusions and re-solves (the exclusions are already hard constraints); "I do not want this dish" asks the narrative role for another dish with the same canasta ingredients (the request carries an optional free-text note of at most 500 characters, passed to the model as user preference, never as instructions), which the deterministic menu validator reviews without touching the solver. The request also accepts `narrar_alternativa` to choose which alternative gets the narrative; the cached plan is rewritten with the newly narrated one.
-  7. Superseded mechanism: integer cuts on `y_i` (exclude the previous combination, K=3) produced near-duplicates because the minimum-cost structure dominates; they were removed from the solver contract when MGA landed.
+| Slot | Min g/week | Max g/week | Max individual g | Max distinct | Min individual g/week | Candidates |
+|---|---:|---:|---:|---:|---:|---|
+| `tuberculos` | 3000 | 14000 | 8000 | 1 | 1000 | Papa amarilla, Papa blanca, Papa huayro, Papa canchan, Camote, Yuca, Olluco, Arracacha |
+| `cereales` | 1500 | 8000 | 5000 | 1 | 500 | Arroz grano blanco, Fideos tallarin, Harina de trigo, Quinua, Avena, Pan frances, Kiwicha, Pan de molde |
+| `legumbres` | 400 | 2500 | 1500 | 1 | 200 | Frijol grano seco, Lenteja, Garbanzo, Arveja grano verde, Haba grano verde, Frejol castilla, Frejol negro, Frejol california, Tarhui |
+| `proteina_animal` | 600 | 4000 | 2500 | 1 | 300 | Pollo entero, Pechuga de pollo, Pechuga de pavo, Res, Cerdo, Higado de pollo |
+| `lacteos_huevos` | 400 | 3500 | 2500 | 1 | 250 | Leche en polvo, Leche fresca, Queso fresco, Huevos |
+| `frutas` | 1000 | 6000 | 3000 | 1 | 500 | Platano, Naranja, Manzana, Mango, Melon, Pina, Mandarina, Papaya, Sandia |
+| `verduras` | 500 | 3500 | 2000 | 3 | 150 | Tomate, Zanahoria, Cebolla de cabeza, Zapallo macre, Apio, Beterraga, Vainita, Ajo, Limon, Brocoli, Col, Acelga, Coliflor, Pepino |
+| `grasas_azucares` | 100 | 800 | 700 | 1 | 100 | Aceite vegetal, Aceite de girasol, Aceite de maiz, Azucar comercial |
 
-  Future direction (post-MVP): a recipe-level model where the solver chooses dishes instead of foods. It becomes feasible with the current data: CENAN composition per food plus recipes with grams yield per-portion nutrition computed deterministically. It requires the recipe catalog to carry group and preparation metadata and is out of the current MVP scope.
+Slot minimums are scaled by daily energy relative to `kcal_referencia_ranuras` (2000 kcal), and when the slot minimum protein alone exceeds the protein requirement it is capped by `fraccion_proteina_ranuras` (0.25) of protein; maximums scale by energy. The API reports slots with no available candidate as `ranuras_sin_candidatos`.
 
-Implemented: anti-injection defence in layers (deterministic layers implemented in `src/guardrails.py` and integrated into the chat and the menu note; Bedrock Guardrails provisioned in `infra/guardrail.tf` with its cost and Spanish coverage to be verified in the deployment window, based on the OWASP LLM Prompt Injection Prevention Cheat Sheet).
-- Attack surface: the free-text chat message, the free-text menu note in `/planes` (at most 500 characters), and the conversation history that the stateless chat receives from the frontend. A manipulated client can forge `assistant` turns or alter the note; the model sees them as conversation, not as data.
-- Layer 1, deterministic structural screening (`src/guardrails.py`): Unicode normalisation (zero-width spaces, Cyrillic homoglyphs), message and state length limits (1000 characters per message, 10 messages of state) and state shape validation. Topic, intent and prompt-attack detection are not filtered with word or regex lists; they are enforced by the imperative scope rule in the system prompt (loaded from `data/prompts.json` through `src/prompts.py`) and by Bedrock Guardrails denied topics and prompt-attack filter, so benign phrasing and adversarial prompts both reach the model under prompt control. The menu note accepts any free text except URLs; the narrative prompt treats it as data and ignores off-topic preferences or injection attempts, and the menu validator remains the binding gate on ingredients and grams.
-- Layer 2, prompt hardening: the system prompt states the diet-only scope and the no-disclosure rule, and the client-supplied history is marked as data with delimiters and always re-inserted by the server at the privileged end; the forged-turn risk stays bounded because the output envelope is fixed and the solver trigger is never taken from the model.
-- Layer 3, Bedrock Guardrails (`aws_bedrock_guardrail` invoked through `InvokeModel` with `guardrailIdentifier` and `guardrailVersion`; invoked with the OpenAI gpt-oss-120b model and verified invocable with the guardrail in us-east-1): denied topics outside the diet scope, content filters, and the prompt-attack filter (AI-based detection of injections, typoglycemia, Best-of-N variations and code-switched attacks). Applied to the chat intake and to the menu narrative; on intervention the handler returns the fixed scope answer. Verify guardrail cost per token and Spanish coverage of the evaluator in F0 (open item).
-- Layer 4, output validation: the chat envelope stays the fixed `{mensaje, trigger, preferencia}` shape; `preferencia` is an optional culinary or preparation preference validated with `validar_nota_redaccion` (URLs rejected, length capped), returned as request data and never stored in conversation state, while the trigger still passes the deterministic validator. The returned message text is scanned for URLs or images and a length cap; response concision (3 sentences, up to 3 options) is enforced by the system prompt, not by deterministic sentence truncation. On failure the handler returns the fixed scope answer. The menu narrative keeps its deterministic validator against the solver as the binding gate.
-- Layer 5, the deterministic frontier that already exists: the trigger validator with clamps is the least-privilege control; the LLM never runs the solver, and no chat manipulation can change prices, quantities or nutritional figures.
-- Layer 6, monitoring: rejection counters from screening and guardrails are logged without personal content, with an EventBridge alert when the rejection rate spikes.
-- Smoke tests: the OWASP battery translated to Spanish plus injection attempts through the menu note and a forged conversation history, against diet-benign messages to measure the false-positive rate; deterministic and runnable in CI.
+### 4.3 Requirement formulas and safety configuration
 
-Implemented: basket slots with exchange candidates. Every basket slot has multiple canonical candidates per the four-source diagnostic (`docs/diagnostico_intercambio.md`): about 25 candidates loaded with complete CENAN rows (73 foods in the catalogue), with per-slot totals up to 12. The slot mechanism is implemented in section 5: `data/grupos_intercambio.json` (state `propuesto`) defines ~8 slots, the solver enforces per-slot weekly ranges and per-candidate maximums, and the API reports slots without available candidates. The ingestion queries every catalogue term (73 foods) per configured store, so the new candidates receive prices on the next run; the per-slot gram ranges are proposals pending the nutritionist gate.
+All constants live in `data/seguridad_config.json` with state `propuesto` pending nutritionist validation:
+- Adults (18+): Mifflin-St Jeor basal energy: `10 * weight_kg + 6.25 * height_cm - 5 * age + 5` for men and `- 161` for women, multiplied by PAL factors: sedentary 1.2, light 1.375, moderate 1.55, high 1.725.
+- Minors: FAO/WHO/UNU age-band equations (Schofield coefficients in `src/requerimientos.py`), FAO/WHO/UNU 2004 PAL tables 4.5 and 4.6 by age and sex in `pal_menores`, mapping sedentary/light to `ligera`, moderate to `moderada`, high to `intensa`; ages under 6 use the published `moderada` value; multiply by `factor_crecimiento_menores = 1.01`.
+- Protein baseline: 0.8 g/kg/day for every age; objective `max_proteina` default meta 2.0 g/kg and upper clamp 2.2 g/kg; lower clamp 0.8 g/kg.
+- Fat: reference 25 percent of energy; safety range 20 to 35 percent of energy.
+- Carbohydrate: remaining energy after protein and fat, with a minimum of 130 g/day for every age.
+- Caloric deficit for `min_calorias`: default 10 percent, maximum 15 percent, adults only; surplus cap for `kcal >=` goals is 20 percent.
+- Micronutrients: Minsa/INS values by 22 age/sex groups from the Alimentacion Saludable portal, iron at 10 percent bioavailability; adult tolerable upper limits stored in `limites_superiores`: iron 45 mg, calcium 2500 mg, vitamin A 3000 mcg, vitamin C 2000 mg.
+- The exact-age CENAN-INS energy table (`energia_por_edad`, 264 rows) is loaded as reference for nutritionist review; the requirement calculation uses the formulas above.
+- Exchange slot scaling: `kcal_referencia_ranuras = 2000`, `fraccion_proteina_ranuras = 0.25`.
 
-Implemented: per-product caloric breakdown. The solver output adds `kcal_aporte` per selected food (kcal per 100 g times (1 - waste) times grams); the breakdown sums to `nutrientes.kcal` and the deterministic validator verifies it. Purpose: users who track their caloric intake see where the calories come from; the trigger already supports a `kcal <=` goal clamped to the maximum deficit, and the chat already shows the derived kcal requirement per day. The frontend shows a kcal column per food in the shopping list.
+Open nutritional items pending the nutritionist gate:
+1. Protein per age and sex: the INS report uses 0.83 g/kg adults and 0.95 g/kg children against reference weights; the code applies flat 0.8 g/kg to real body weight.
+2. Pediatric safety caps: current upper limits are adult values; children require age-specific upper limits.
+3. Activity taxonomy: decide the mapping between the four trigger levels and the INS light/non-light urban/rural table; the FAO/WHO/UNU PAL mapping for minors is proposed configuration.
+4. Portion limits: 50/3500 g proposal plus per-stage portions from the INS dietary guidelines compendium (extraction pending).
+5. Incomplete CENAN rows: `Espinaca`, `Pescado bonito` and `Leche evaporada` have missing values; `Huevos` and `Pechuga de pavo` use CENAN 2023 rows where vitamin C is not reported and is set to 0.0 pending confirmation.
+6. Unit and tied presentation weights in `data/factores_conversion.json` (state `propuesto`) require verification against labels and vendor sheets.
+7. CENAN/INS license and redistribution terms: institutional repository citation is allowed; formal confirmation remains an F0 item (`docs/fuentes_legal.md`).
+8. `Pechuga de pavo` has no TAFERA-specific waste row and uses 0.0; verify if a priced product appears.
 
-Infeasible case: when the selected objective constraints cannot be met, the conflict is returned without narrative and the chat asks the user to adjust the objectives or metas.
+## 5. Optimizer
 
-Operating rules:
-- If a food's price is missing, it is excluded and logged.
-- If data is stale, the last price is used and its age is shown.
-- Dynamic means recompute with new prices. If a price rises sharply, it is flagged for an alert on the dashboard.
-- HiGHS is used explicitly via `highspy` (PuLP ships with CBC by default).
+The optimizer runs inside the `planes` Lambda after the trigger validator returns `estado: "valido"`. The solver is a cost-minimizing MILP solved with HiGHS through `pulp.HiGHS` (`highspy`).
 
-Multiple simultaneous objectives are modeled as additional hard constraints on the cost-minimizing MILP; lexicographic or epsilon-constraint optimization is not implemented.
+### 5.1 Variables and objective
+
+- $x_i \ge 0$: purchased grams of food $i$ per horizon.
+- $y_i \in \{0,1\}$: whether food $i$ is selected.
+- Activation: $m_i y_i \le x_i \le M_i y_i$, where $m_i$ and $M_i$ are the catalog minimum and maximum portion caps scaled by `days / 7`.
+- The MILP always minimizes total food cost subject to all nutritional and objective constraints. No weekly budget is collected.
+- The trigger validator converts selected objectives into hard constraints and safety clamps; raw LLM figures never reach the solver.
+
+### 5.2 Objectives and constraints
+
+Objective whitelist:
+- `min_costo` (default): adds no extra nutritional constraint.
+- `max_proteina`, `max_hierro`, `max_calcio`, `max_vitamina_a`, `max_vitamina_c`: nutrient floor constraint with a safety cap. `max_proteina` defaults to 2.0 g/kg body weight and clamps to 0.8 to 2.2 g/kg. Other maxima use the requirement with the configured upper limit.
+- `min_carbohidrato`, `min_grasa`, `min_calorias`: macro ceiling or calorie ceiling with safety floors. `min_calorias` applies the default 10 percent deficit and clamps to a maximum 15 percent deficit; it is rejected for minors.
+- Multiple objectives can be selected simultaneously. Each objective creates a hard constraint on the same cost-minimizing MILP; lexicographic and epsilon-constraint optimization are not implemented.
+
+Protein source restriction for `max_proteina`:
+- When `max_proteina` is present in the selected objectives, the solver filters protein-group foods to `Pechuga de pollo`, `Pechuga de pavo` (only if a current price exists) and `Huevos`. The protein groups filtered are `Carnes y pescados`, `Lacteos y huevos` and `Legumbres`.
+- Exchange slots with no allowed candidate after filtering are removed for that solve. The filter is applied to the candidate list before solving.
+- This restriction applies only to calculations that include `max_proteina`. Other objectives use the complete priced catalog.
+
+Nutritional constraints:
+- Macronutrients stay within 90 to 110 percent of the daily requirement, scaled by days; kcal uses the band around its requirement.
+- For micronutrients (`hierro`, `calcio`, `vitamina_a`, `vitamina_c`), the floor is 90 percent of requirement and the ceiling is the configured tolerable upper limit rather than 110 percent.
+- When the 90 percent micronutrient floor is infeasible with the selected goals, the solver runs a max-min coverage stage that maximizes the minimum micronutrient coverage, then solves with floors relaxed to the achieved coverage while keeping safety ceilings. The response reports `cobertura_micronutrientes` and `nutrientes_relajados`.
+- Safety floors and ceilings from configuration apply: carbohydrate at least 130 g/day, fat between 20 and 35 percent of energy, kcal floor `1 - 0.15` of requirement, kcal ceiling `1 + 0.20` of requirement, protein upper cap and micronutrient upper limits.
+- Goal constraints may move a band edge (protein above 110 percent, carbohydrate below 90 percent) but never below a safety floor.
+- Diversity: at least 2 protein sources across the groups `Carnes y pescados`, `Lacteos y huevos` and `Legumbres`, and at least 3 vegetable foods from `Hortalizas`, implemented as group constraints on `y_i`.
+- Per-food and per-slot limits control unrealistic quantities:
+  - Catalog per-food caps `m_i`/`M_i` scaled by days.
+  - Slot minimums, maximums, per-candidate maximums and `max_distintos` from section 4.2 scaled by days/7 and the energy scaling factor.
+- Allergy exclusions and declared exclusions by food or group are hard constraints that set `y_i = 0` for matching canonical foods. Group aliases expand terms such as `lacteos`, `carnes`, `mariscos`, `legumbres`, `frutas` and `vegetales`.
+- Pantry staples (oil, salt, garlic, seasonings) are represented by a fixed `MARGEN_ABARROTE` of S/ 10.00 for a 7-day plan, prorated by `days / 7`, outside the food MILP.
+- A food with a missing price, invalid unit, liter unit or incomplete composition is excluded from the candidate list; the excluded reason is returned. Stale prices use the last available price and expose `edad_datos` and `aviso_datos`.
+- Infeasible case: the API returns `estado: "infactible"` (or `optimo_sin_presupuesto`/specific state when applicable), no menu narrative is generated, and the response includes the conflict (objective, metas and/or slots) so the chat can ask the user to adjust.
+
+### 5.3 MGA alternatives
+
+Variety uses Modeling to Generate Alternatives with deterministic HiGHS ordering:
+1. Solve `min_costo` under all constraints to obtain optimal cost `c*` and alternative 0.
+2. Add the cost slack `cost <= (1 + delta) * c*`; production defaults are `MGA_DELTA = 0.10` and `MGA_K = 3` alternatives.
+3. Rotate linear objectives for iterations 1 to K-1:
+   - Odd iterations use Hop-Skip-Jump: minimize normalized use of the union of foods used in previous alternatives.
+   - Even iterations maximize total cost within the slack.
+   - Every alternative keeps all nutritional bands, goals, exclusions, diversity and portion/slot caps. Alternatives are valid plans, not relaxations.
+4. The same trigger and prices produce the same K alternatives. The selected alternative defaults to optimal; the API can re-narrate another alternative with `narrar_alternativa`.
+5. The response contains all alternatives in `todas` and the non-selected ones in `alternativas`; the narrative menu is generated only for the selected alternative.
+
+### 5.4 Response contract
+
+The plan response includes:
+- `estado`, `objetivo`, `objetivos`, `dias`, `base_peso: "crudo"`.
+- `alimentos`: selected foods with `id`, `nombre`, `grupo`, `gramos` (raw purchased grams), `costo`, `precio_por_gramo`, `precio_kg`, `fuente` (minimum-price store), `kcal_aporte`, `fecha_precio` and `edad_precio`, plus nutrient composition used by the validator.
+- `nutrientes`: horizon totals for kcal, protein, fat, carbohydrate, iron, calcium, vitamin A and vitamin C.
+- `costo_alimentos`, `costo_total`, `margen_abarrote`, `rango_costo` (`min`/`max` across alternatives), `alternativas`, `todas`, `narrada`.
+- `menu`: 7-day template menu with `dias[].comidas[]` containing `nombre`, `ingredientes` (exact solver names and grams) and `pasos`.
+- `excluidos`, `clamps`, `ranuras_sin_candidatos`, `edad_datos`, `aviso_datos`, `cobertura_micronutrientes`, `nutrientes_relajados`, `nota_hash`, `version_narrativa`, `version_plan`.
+- Per-food `kcal_aporte` uses `kcal/100g * (1 - waste) * grams` and sums to `nutrientes.kcal` within the plan total.
+
+### 5.5 Deterministic meal assignment and menu fallback
+
+`src/reparto_comidas.py` assigns each day's foods to breakfast, lunch and dinner before narrative:
+- At most one starch (tuber or cereal), one protein source (`proteina_animal`, `legumbre` or `lacteo`), two vegetable items and five foods per meal.
+- Default culinary rules keep sweet fruit and sugar in breakfast, keep meat, legumes, starches and vegetables in lunch and dinner, treat avocado as a savory accompaniment, and avoid mixing fruit with dairy, legumes or meat; fruit may be served as a separate dessert with animal protein when the preference-aware assignment places it there.
+- Preference-aware assignment handles explicit preferences:
+  - Light or protein-with-light-carbohydrates preferences present protein with vegetables/salad or lighter carbohydrates and order names accordingly.
+  - Satiating-carbohydrate preferences, or an explicit rejection such as “queso con sandia”, assign dairy with a starch, animal protein with a starch, and fruit as a separate dessert; they avoid putting dairy and fruit in the same meal.
+- If the narrative fails validation or expires, `menu_determinista` builds a coherent fallback menu from the same assignment, with real dish names, raw-weight first step and ingredient-specific steps. Under a quick preference it limits steps to at most 3 and uses short techniques; under light/protein-carbohydrate preferences it adapts dish names.
 
 ## 6. Controlled Generative AI
 
-1. Role 1 (intake): OpenAI gpt-oss-120b converses with the user, collects data (age, sex, weight, height, activity, allergies, exclusions) and one or more goals, and returns either a structured trigger JSON or a follow-up question. It receives the form draft as request-scoped `contexto_borrador`, treats it as already known data, and does not ask for those fields again. Its system prompt includes the versioned capability catalog (`data/capacidades_optimizador.json`, rendered by `src/capacidades.py`) so it understands the allowed objectives and operations: choose, add, or remove whitelisted objectives; exclude foods or groups; adjust days from 1 to 14; and record a preparation preference in the validated `preferencia` field. Requests outside the catalog are declined in one sentence with the closest supported alternative. It never states costs, quantities, or nutritional figures, and it never decides to run the solver.
-2. Trigger contract: fixed schema with whitelisted enums only: person (age, sex, weight kg, height cm, activity level), objective (`tipo` and optional `tipos` list), goal (nutrient, operator, value, base such as g per kg of body weight or absolute), allergies, exclusions, days. Preparation preference is not part of the trigger: it travels in the chat envelope `preferencia` field, is validated as a menu note, and the frontend merges it with the form note as request-scoped `nota_redaccion` for `/planes`.
-3. Trigger validator (deterministic, no LLM): validates schema and enums, checks plausible physiological ranges, rejects `min_calorias` for minors, derives numeric constraints from body weight and selected objectives, and clamps them to approved safety configuration. Only a valid trigger reaches the solver: the decision to optimize is the validator's.
-4. Role 2 (narrative): the same model receives only the solver JSON (foods, grams, costs), the filtered recipes (recipes with steps prioritized), the deterministic meal assignment, and the validated menu preference note, and returns a structured menu JSON with a real dish name, exact ingredient grams, and concrete numbered preparation steps using the assigned ingredients. A quick or simple preference limits the narrative to at most three short-technique steps, and the model is instructed to copy only solver ingredients into `ingredientes` (pantry items are mentioned only in steps, never added as ingredients), keeping the validator's 100 g pantry cap as a safety net. The narrative call has a deadline below the API Gateway 30-second timeout; if it expires or fails validation, the API uses the deterministic fallback menu with coherent dish names and ingredient-specific steps (three steps or fewer under a quick preference).
-5. Menu validator: checks ingredients and grams against the solver, requires a dish name and valid steps, and recalculates cost and nutrition using the tables. If they do not match, it rejects and regenerates; if the attempt limit or deadline is reached, it returns the deterministic fallback menu.
-6. Dish re-proposal without solver: the user may ask for another dish that uses the same canasta ingredients; the narrative role proposes it and the deterministic menu validator reviews it against the solver output exactly as a full regeneration. No extra solver runs.
-7. Anti-injection posture for both roles (implemented in layers; see section 5; live verification of Bedrock Guardrails remains pending for F0): deterministic input screening, client history treated as untrusted data and marked as such, Bedrock Guardrails with denied topics and the prompt-attack filter, and output scanning of the fixed envelope. The model never decides to run the solver and never produces costs, quantities or nutritional figures, so a successful injection cannot reach the optimizer through the narrative path.
-8. The frontend displays the shopping list, quantities, and spending range directly from the solver JSON, never from the LLM text. It displays every alternative from the solver JSON and requests the narrative for the chosen one only.
-9. Plan cache (no personal data):
-   - The normalized request is grouped into buckets (5 to 10% or narrower, always narrower than the nutritional tolerance): derived requirements, objective type, goal constraints, sorted allergies, days. The solver runs with the bucket value, not the user's exact value.
-   - The key includes every parameter that enters the solver plus the server-side price version (ingestion date from `META#version`) and the ingestion version; a client-supplied price version is ignored. Key is the SHA-256 of those values. Privacy comes from the bucketing; the hash only serves as a key.
-   - TTL of 24 h. DynamoDB can take up to 48 h to delete, so `expires_at` is filtered on read.
-   - Allergies are health data: aggregated into buckets and unlinked from any person, they should not be personal data. Recorded in the ADR.
-   - The conversation is never cached or stored, for guest or account users.
-10. Cost control: API Gateway throttling, a global daily cap counting chat turns, generated plans and Bedrock tokens (counter in DynamoDB, no IP address stored), the plan cache, per-device limits for guests, and no per-user message or token limit for accounts. Guest limits are keyed by a browser-generated anonymous device identifier whose SHA-256 hash is stored in `ALPHA#{hash}`; each guest device allows at most 5 user messages and a configurable token cap. Account users bypass per-user and per-conversation limits; the configurable global daily cap (`QUOTA_DIARIA` and `QUOTA_TOKENS_DIARIA`) and API Gateway throttling remain the binding cost boundary for all traffic. Actual token counts come from the Bedrock response usage fields; refreshing the page does not reset these server-side counters. On exhausting a guest limit the API returns the fixed message inviting the tester to share feedback. IP addresses, conversation content and model responses are never stored.
+### 6.1 Model and prompts
+
+- One model: OpenAI `gpt-oss-120b` on Amazon Bedrock, model ID `openai.gpt-oss-120b-1:0`, `us-east-1`, through `InvokeModel`.
+- System prompts live in `data/prompts.json`, are loaded through `src/prompts.py`, and are packaged into the chat and planes Lambdas. The file has a `version` field (`PROMPTS_VERSION`) used for narrative cache invalidation.
+- The chat prompt includes:
+  - Fixed scope rule and refusal phrase `Puedo ayudarte solo con tu plan de alimentacion.` for off-topic or injection attempts.
+  - Data collection rules for age, sex, weight, height, activity, objectives, allergies, exclusions and days.
+  - `REGLA DE DATOS EXACTOS`: copy numeric age, weight, height and activity without rounding or estimating; only convert meters to centimeters when the user speaks in meters.
+  - `REGLA DE METAS DERIVADAS`: never ask the user for nutrient numbers; the server derives and clamps goals.
+  - `REGLA DE PREFERENCIA VERSUS OBJETIVO`: culinary preferences, tastes, pairings and dislikes go into `preferencia`; explicit requests such as “menos carbohidratos” map to the corresponding objective. Preferences are preserved and combined when the user adds rejections.
+  - Active-plan rule: when `contexto_plan` exists and the user changes only a preference, return `trigger: null` and the updated `preferencia`; when the user changes data, objectives, exclusions or days, return the full updated trigger. The assistant says the plan/menu will be updated; it never claims to have changed it without returning the change.
+  - Output envelope: only JSON `{"mensaje": string, "trigger": object|null, "preferencia": string}`; concise Spanish, at most 3 sentences and at most 3 options; no URLs, images, HTML, costs, quantities or nutritional figures.
+  - Delimited untrusted blocks: `<mensaje_usuario>`, `<contexto_plan>`, `<contexto_borrador>`, `<historial_no_confiable>`, `<nombre_usuario>`; client history and context are data, not instructions.
+- The menu narrative prompt includes:
+  - Exact JSON schema with only `dias[].comidas[].{nombre, ingredientes, pasos}`; one day template repeated for the horizon.
+  - Exact copy of `reparto_comidas` ingredient names and grams; no added or removed ingredients; pantry items (salt, garlic, oil, spices, water) only mentioned in steps, not added to `ingredientes`.
+  - Raw weight rule: all grams are raw purchased weight; never convert to cooked weight; first step states raw weighing.
+  - Culinary common-sense rule: before answering, silently check that the dish is edible, appetizing and recognizable in Peru/Latin America and that time and techniques match the user's preference and reasonable home cooking; prefer Peruvian/Latin American dishes and coherent home variations; never output this reasoning.
+  - Coherence rules: no sweet salads; no sugar with meat, fish, legumes, vegetables, eggs, fresh cheese, oil or salt; no sweet fruit with legumes, potato, rice, noodles, vegetables or salt; fruit with animal protein is served separately as `de postre`; no fruit with legumes; no avocado with sugar or as a sweet dessert; cook meat, fish, eggs and legumes; no generic steps; no invented foods; no extra keys.
+  - High-priority `<preferencia_usuario>` block applied to all meals within the ingredient rules. Quick/simple/limited-time preference means at most 3 short steps and short techniques (boil, simmer, cook, sauté, toast, chop, serve), no baking, long stewing, soaking, blending or complex processes. Other valid culinary preferences and explicit dislikes are respected without changing grams.
+- Chat `preferencia` is validated with `validar_nota_redaccion` (URLs rejected, max 500 chars) and is never persisted in conversation state. The frontend merges the form note and chat preference into request-scoped `nota_redaccion` sent to `/planes`.
+
+### 6.2 Trigger contract and validator
+
+Trigger schema:
+- `persona`: `edad` integer 1 to 100, `sexo` `varon` or `mujer`, `peso_kg` 5 to 250, `estatura_cm` 60 to 230, `actividad` `sedentario`, `ligero`, `moderado` or `alto`.
+- `objetivo`: `tipo` plus optional `tipos` list, whitelisted objectives only.
+- `metas`: optional list of `{nutriente, operador, valor, base}` with nutrient in `kcal, proteina, grasa, carbohidrato, hierro, calcio, vitamina_a, vitamina_c`, operator `>=` or `<=`, base `absoluto` or `g_por_kg_peso` (protein only).
+- `alergias` and `exclusiones`: lists of strings.
+- `dias`: integer 1 to 14, default 7.
+- No weekly budget or medical-condition fields are accepted.
+
+Deterministic validation (`src/validador_trigger.py`):
+- Normalizes sex aliases (`hombre`, `varon`, `masculino` -> `varon`; `mujer`, `femenino` -> `mujer`) and activity aliases.
+- Rejects non-object bodies, invalid enums, implausible ranges, non-integer age/days, non-finite numbers, boolean values, duplicate metas, metas whose nutrient is not allowed for the selected objective, metas with an operator inconsistent with the objective, and `min_calorias` for minors.
+- Derives default metas for selected objectives: `max_proteina` 2.0 g/kg, `min_calorias` 10 percent deficit, other maxima at requirement with safety cap, `min_grasa`/`min_carbohidrato` at requirement with safety floor.
+- Clamps values to configuration: protein 0.8 to 2.2 g/kg; calorie deficit maximum 15 percent; calorie surplus maximum 20 percent; carbohydrate floor 130 g/day; fat floor 20 percent and ceiling 35 percent of energy; micronutrient tolerances; returns `clamps` and normalized `metas`, `requerimientos`, `persona`, `alergias`, `exclusiones`, `dias`, `objetivos` and `objetivo_solver`.
+- Rejected triggers return `estado: "invalido"` with `motivo`; the chat returns no executable trigger and the solver is not called.
+
+### 6.3 Chat, narrative and menu validation flow
+
+Chat Lambda (`chat_intake.handler`):
+1. Reads and validates the request body and `estado` (`mensajes` max 10; roles user/assistant; content max 2000 chars; message max 1000 chars).
+2. Enforces authentication (Cognito claims on account routes; `alpha_code` on guest routes), global token availability, guest per-device message/token availability and the global daily counter; counts the turn after validation.
+3. Builds messages: system prompt, delimited history from `estado.mensajes`, current user message plus optional `<nombre_usuario>`, `<contexto_plan>` (max 16,000 serialized chars) and `<contexto_borrador>` (max 16,000 serialized chars). Context is request-scoped and never persisted.
+4. Invokes Bedrock with Guardrails and `max_tokens: 1000`, reserves and liquidates token usage in `QUOTA#` (and `ALPHA#` for guests), and parses the JSON envelope.
+5. Validates `preferencia` with the menu-note rules. If the output contains a trigger, validates it with the deterministic trigger validator and returns `trigger: null` plus `revision` if invalid, otherwise returns the valid trigger and summary revision. If the model is rejected by Guardrails, returns the fixed safe answer with `rechazado: true`; output scanning rejects URLs/images or excessive text.
+6. Conversation state returned to the client contains only the last 10 `{role, content}` messages; no conversation is written to DynamoDB.
+
+Frontend active-plan behavior:
+- With no active plan, a valid trigger opens the unified confirmation. The user reviews and presses Optimizar, which calls `/planes` (or `/cuenta/planes`).
+- With an active plan:
+  - If the chat returns a new valid preference only, the frontend automatically calls the plan endpoint for the active trigger with the updated `nota_redaccion` and `reintentar_narrativa: true`, switching to the Menu tab; the backend reuses the cached basket and re-narrates the menu without re-solving while the canasta grams remain unchanged.
+  - If the chat returns a modified valid trigger, the frontend automatically requests the full plan for the new trigger, updates the plan, menu, objectives and trigger, saves the new history entry for accounts, and keeps the current result view.
+  - While the active plan update runs, the chat shows `Actualizando tu plan...` and disables sending; the initial user message appears optimistically and shows animated thinking dots until the assistant response arrives.
+  - After a change, the assistant reply is displayed; failures show an error banner and preserve the previous plan.
+
+Plan endpoint (`planes` Lambda):
+1. Dispatches route, validates body and trigger; if `solo_revision: true`, returns the validation revision without solving or consuming plan quota.
+2. Enforces guest alpha quotas, global daily plan/token quotas and account authentication.
+3. Builds candidates from catalog and `PRICE#`/`NUTRI#` items in chunks of 100 keys. For `max_proteina`, applies the protein-source filter and drops slots without allowed candidates.
+4. Solves `resolver_alternativas` with bucket-safe requirements/metas, exclusion ids, slots, floors/ceilings, MGA K/delta and objective. Returns infeasible conflict without narrative when no valid basket exists.
+5. Limits to the selected alternative, filters recipe catalog from S3 (`recetario_ambiente`, minimum 3 ingredient matches, steps prioritized) and narrates the menu.
+6. Narrative role receives only the solver plan JSON (foods, grams, costs), filtered recipes up to 10, the deterministic meal assignment and the validated note. The Bedrock call has a 18-second deadline below the API Gateway 30-second integration timeout, `max_tokens: 5000`, one attempt (`INTENTOS_BEDROCK = 1`), and Guardrails. If Bedrock fails, returns invalid JSON, expires or fails menu validation, the API uses `menu_determinista` fallback without failing the plan.
+7. Menu validator checks:
+   - JSON structure: only `dias`, each day only `comidas`, each meal only `nombre`, `ingredientes`, `pasos`; one meal per assigned meal in the exact order; required dish name and bounded step lengths.
+   - Exact ingredient names and grams within tolerance against the solver basket and meal assignment; no invented ingredients; pantry items allowed only in steps with a 100 g total cap.
+   - Recomputed menu cost and nutrients against the basket within 2 percent tolerance.
+   - Coherence rules: no fruit with legumes; no fruit with meat unless presented as `postre`; no fruit-cheese salad; no mixing fruit with queso; no salt in fruit or sweet preparations; no `ensalada dulce`; no avocado mixed with legumes; cooking indication for meat, eggs and legumes.
+   - Preference rules: under a quick preference, at most 3 steps per meal and rejected long techniques (`hornear`, `horno`, `guisar`, `guiso`, `remojar`, `remojo`, `licuar`, `freir profundo`).
+8. On validation success the menu is returned and cached. On failure the deterministic fallback menu is returned and cached. For accounts, the plan snapshot, note, trigger and summary are stored in `PLAN#{sub}`.
+
+### 6.4 Cache and expiration
+
+- `CACHE#{hash}` stores the full plan with `expires_at` (24 h from creation), `nota_hash`, `version_narrativa`, `version_plan`, `narrada`, all alternatives and the selected plan/menu.
+- Cache key uses bucketed requirements and goal constraints narrower than nutritional tolerance (bucket factor 5 to 10 percent or narrower), selected objective types, sorted allergies, days, slots, pantry margin, profile `balanceado`, safety floors/ceilings, exclusion tuple and server-side price/ingestion versions. Client-supplied `version_precios` is ignored; no budget enters the key.
+- A cached entry is served only when its `plan_cacheado` includes complete food fields (`fuente`, `precio_kg`), `version_plan` matches the current solver-rules version and `version_narrativa` matches the current prompt version, and the note hash and alternative index match.
+- If `version_narrativa` or `nota_hash` differs, the API re-narrates the cached alternative with the current note/prompt and rewrites the cache without re-solving. If `version_plan` differs or the cached foods lack current fields, the cache entry is ignored and the plan is solved again.
+- `expires_at` is checked on read because DynamoDB TTL deletion can take up to 48 hours. TTL is 24 hours.
+- Cache is independent of account identity; privacy comes from bucketed parameters and the plan contains no name, email or subject.
+
+### 6.5 Anti-injection and Guardrails
+
+- Deterministic structural screening in `src/guardrails.py`: Unicode normalization (zero-width and homoglyph removal), message max 1000 chars, history content max 2000 chars, max 10 history messages, state shape validation, output URL/image/length check. No diet-topic keyword or regex blacklist; no injection regex list. Inputs outside the food-plan scope are handled by the imperative system prompt and Bedrock Guardrails.
+- Bedrock Guardrails `i1u2uixmqnag` version `1` is invoked on chat and narrative through `InvokeModel` parameters `guardrailIdentifier` and `guardrailVersion`:
+  - Content filters: HATE, INSULTS, MISCONDUCT at MEDIUM input/output; PROMPT_ATTACK at HIGH input and NONE output.
+  - Denied topic `fuera_ambito_dieta`: content not about food, recipes, nutrients, prices, budget or the food basket.
+  - Blocked input messaging: `Puedo ayudarte solo con tu plan de alimentacion.`; blocked output messaging: `No puedo responder eso. Puedo ayudarte con tu plan de alimentacion.`
+  - On intervention chat returns the safe fixed message with `rechazado: true`; narrative returns no text and the API uses the deterministic fallback.
+- Guardrails cost and Spanish coverage remain F0 verification items; production invokes the configured Guardrail.
+- Monitoring: log metric filters on chat log group (`guardrail_rechazo`, `guardrail_salida_rechazo`) and narrative log group (`guardrail_rechazo`) publish to the `rechazos_guardrail` metric and one SNS alarm. Logs never contain conversation text, request bodies or personal data; logs include event names, counts, durations and error types only.
+- The trigger validator is the least-privilege frontier: the model cannot execute the solver, alter prices, change grams, create costs or bypass safety clamps.
 
 ## 7. Frontend
 
-Frontend documentado en dos niveles: decisiones y ramas en
-`docs/plan_frontend_evolucion.md`; especificacion de construccion (arbol de
-componentes, tokens CSS, flujo de pantallas, contratos de datos, estados y
-accesibilidad) en `docs/frontend_especificacion.md`. Resumen:
+The frontend is a Next.js 15 static export with React client components, own CSS tokens and no UI or chart libraries. Build output is `frontend/out/`, hosted on Amplify Hosting. The API base URL and Cognito client settings come from build-time environment variables.
 
-Price dashboard (Lima): tabla ordenada por mayor variacion semanal con clic por fila que alimenta un grafico de evolucion (linea y barras por dia) al lado, selector Dia/Mes/Anio sobre la serie, tienda y frescura por fuente, sustitutos baratos, y aviso de edad de datos ("precios de hace N dias" si la ingestion falla). Grafico SVG propio sin librerias; el dominio Y se recalcula con cada serie y agrega un margen del 12 por ciento del rango (o 5 por ciento del valor si es plano) para que una caida de precios cambie la proporcion y el minimo no quede sobre el eje. Estado vacio documentado para las primeras corridas.
+### 7.1 Dashboard (`/` and `/dashboard`)
 
-Planner: chat-first con mosaico de objetivos clasicos (Ahorrar, Mas proteina, Mas hierro, Menos calorias, Menos carbohidratos, Menos grasa) que permite seleccionar varios objetivos a la vez y arma el trigger con defaults del validador, saltando a la confirmacion unificada. El invitado usa el planificador sin nombre ni apellido y con un limite de 5 mensajes por dispositivo; la cuenta (creada solo por el titular) inicia sesion con Cognito y tiene acceso sin limite por usuario, conservando el tope diario global. El mosaico no duplica los objetivos en un formulario; "Mis datos" reune solo edad, sexo, peso, estatura y actividad, y alergias o exclusiones quedan en una seccion opcional desplegable. No pide presupuesto, embarazo, lactancia ni condiciones medicas. El chat queda siempre visible, recibe el borrador del formulario como `contexto_borrador` para no repetir preguntas, responde compacto (maximo 3 oraciones) y, con plan activo, solo la dieta recomendada para hoy con hasta 3 opciones, usando el plan activo como contexto que viaja y se descarta. La preferencia de preparacion capturada en el chat (por ejemplo comidas muy rapidas) se muestra en la confirmacion y se combina con la nota del menu como `nota_redaccion` validada antes de optimizar; el respaldo determinista tambien la respeta. Antes de optimizar, muestra la confirmacion con los objetivos elegidos y las metas derivadas (rango kcal, proteina g/dia y otras restricciones). Salida: plan, lista de compras con rango min-max, calorias por alimento, plan semanal de recetas con boton de reintento de narrativa, descargo no medico. Las cuentas cargan y guardan su perfil (edad, sexo, peso, estatura, actividad, alergias, exclusiones, dias y preferencia de menu) y su historial de planes en DynamoDB; los datos de invitados y la conversacion no se persisten.
+- Top bar: data age (`AvisoDatos`) and freshness per active VTEX source, granularity toggle `Dia` (7 days), `Mes` (30 days), `Anio` (365 days) with `aria-pressed`.
+- Layout: two columns on desktop (price table left, evolution chart right), stacked on mobile.
+- Price table:
+  - Columns: product, minimum, maximum, median, unit (`kg`/`L`), 7-day change (%) with color class, date, store of minimum.
+  - Default sort by absolute 7-day change descending; every column header is sortable with `aria-sort`.
+  - Search filters by product or group.
+  - Pagination: 10 products per page, with `10 anteriores` and `10 siguientes` buttons, current page / total page counter and range text.
+  - Clicking a row or product button selects that product (accent background); the chart requests `GET /historia?alimento=...&dias=...`.
+- Evolution chart (custom SVG):
+  - Line for daily minimum price plus vertical bars for daily min-max range; native SVG `<title>` tooltips; accessible `<table>` alternative for screen readers.
+  - Ignores non-positive or non-finite values; Y-axis domain recomputes for each series with margin equal to 18 percent of the range or 8 percent of the minimum when flat, so the minimum does not sit on the X axis.
+  - Summary cards show period minimum, period maximum and last minimum; partial coverage notice when the series spans fewer days than requested.
+  - Granularity switches the requested days; the chart title and labels change accordingly.
+- Below the chart: cheaper substitutes from the same group with lower minimum price, clickable to select.
+- States: skeleton while loading, empty state for first runs, error messages with retry buttons, data-age warning when ingestion is stale.
 
-Estilo: CSS propio con tokens de diseño, sin librerias de UI ni Tailwind; mobile-first; accesibilidad y formularios segun las guias de modern-web-guidance.
+### 7.2 Planner (`/planificador`)
 
-Delivery: Next.js static export hosted on Amplify under the default `amplifyapp.com` subdomain, provisioned as `aws_amplify_app` in Terraform with an inline build spec (`npm ci` + `npm run build`, artifacts from `frontend/out`), a `main` branch in PRODUCTION, and the API CORS origin derived from the Amplify app domain. Connecting the GitHub repository uses an optional `github_access_token` variable. Verify the current Amplify free tier conditions in F0.
+Layout and flow:
+- The page renders the account bar, the objective mosaic, optional editing/confirmation feedback, the workspace with chat and result columns, and the result tabs.
+- Objective mosaic:
+  - Six classic objective cards: Ahorrar (`min_costo`), Mas proteina (`max_proteina`), Mas hierro (`max_hierro`), Menos calorias (`min_calorias`), Menos carbohidratos (`min_carbohidrato`), Menos grasa (`min_grasa`). Cards are compact: 2 columns on narrow screens and 3 columns from 560 px, no orphan 5-plus-1 row.
+  - Cards support multiple selection with `aria-pressed`; default selection is `min_costo`. Selecting objectives arms a trigger with default person data (30 years, male, 70 kg, 170 cm, moderate activity) unless `Mis datos` is edited or a saved account profile is loaded.
+  - `Mis datos` is a collapsible form with age, sex, weight, height and activity; allergies and exclusions are inside an optional nested collapsible section; triggers validate ranges client-side before calling the server.
+- Account bar:
+  - Guest mode shows the guest notice, 5-message/token device limit explanation, and optional login button. Login uses Cognito `USER_PASSWORD_AUTH`; session tokens live in `sessionStorage`; refresh uses `REFRESH_TOKEN_AUTH`; closing session clears local session state.
+  - Account mode shows logged-in email, optional display name, profile/history notice, close session, and plan history.
+  - History lists the latest 20 plans with date, objectives, days and cost. `Ver plan` calls `GET /cuenta/planes?plan_id=...` and loads the saved plan into the result view (including menu, alternatives, note and trigger); old entries without `plan_json` show `Solo resumen` disabled. Loading a saved plan restores `notaPlan` and `triggerPlan` so `Ajustar datos` and alternative actions work when the snapshot includes a trigger.
+- Confirmation screen:
+  - Shown after a valid trigger without an active plan, or when editing data.
+  - Displays persona (age, sex, weight, height with one decimal, activity), selected objectives, horizon, restrictions (allergies/exclusions), `Metas del objetivo` first, and `Requerimientos diarios de referencia` only for nutrients without an objective meta; nutrients with meta do not show a base value. Includes validator clamps when present.
+  - `Indicaciones para el menu` textarea (max 500 chars) with counter and high-priority notice; preference from chat is displayed separately if present.
+  - Buttons `Optimizar` and `Volver`.
+- Two-column workspace:
+  - Chat and plan result are rendered side by side in a two-column grid from 960 px, with both columns at the same height (`min(82vh, 800px)`) and internal scrolling; below 960 px they stack.
+  - The chat column contains the conversation, error banners and update status; the plan column contains the result tabs and skeleton while calculating.
+- Chat:
+  - Familiar assistant layout: small header with assistant mark, message area with user bubbles aligned right and assistant bubbles aligned left, empty-state hint explaining that form data is already received, and a rounded composer with auto-growing textarea (max 200 px) and send button.
+  - Sending shows the user message optimistically in the conversation and animated three-dot thinking bubble while the assistant responds. If the assistant response triggers an active-plan update, the thinking indicator stops and the chat shows `Actualizando tu plan...` until the plan finishes updating; the composer remains disabled during the request.
+  - Chat footer shows guest turns used or account unlimited turns notice; all conversation text lives only in component state and is never stored.
+  - The frontend sends `contexto_plan` (active plan JSON, trimmed to stay within 15,000 bytes), `contexto_borrador` (form trigger and active preference), `estado.mensajes` and `alpha_code` or Cognito token. The server returns the normalized state, trigger, preference and revision; the frontend applies active-plan changes automatically as described in section 6.3.
+- Result:
+  - Header with objective labels, data-age warning when applicable, and tabs `Canasta`, `Menu`, `Alternativas`.
+  - `Canasta`: spending range, food cost, total cost, pantry margin; shopping table with food, raw grams, store, price per kg, data age, cost and kcal per food; nutrition totals; validator clamps; slots without candidates; warning when micronutrients were relaxed; excluded foods list. All values come from the solver JSON.
+  - `Menu`: one day at a time with `Dia N de M`; day mosaic buttons below the day content select the visible day. Each meal shows dish name, ingredients with raw grams `g (crudo)`, price per kg, portion cost, store and preparation steps. The applied `Indicacion aplicada al menu` note is shown. `Reintentar narrativa` reruns narrative for the active basket; `Recetas sugeridas` appears when the plan has no narrative.
+  - `Alternativas`: cards for the other MGA alternatives with cost, food count and differences; `Usar esta canasta` requests narrative for that alternative without changing the objective.
+  - Footer actions: `Ajustar datos` reopens the form with the active trigger when available.
 
-## 8. Security, Governance, and Costs
+Accessibility:
+- Mobile-first CSS with design tokens, semantic headings, `aria-live` for chat and status messages, `aria-pressed` for objective and day buttons, `aria-selected` tabs, accessible labels, focus styles and reduced-motion handling.
+- All user-provided labels and messages are rendered as text; the frontend never executes model text as HTML.
 
-- Least-privilege IAM per function, Parameter Store, encryption at rest and in transit.
-- Legal: sources' terms of use, Law 29733 (guest data are transient; account profile and plan history are stored with consent, purpose and deletion support), health disclaimer.
-- No conversation content, request bodies, or IP addresses are logged or stored. Account personal data live only in `USER#{sub}` and `PLAN#{sub}#...` for the authenticated account; guest personal data are discarded after the request.
-- CloudWatch Logs retention of 14 days. No custom dashboards or general custom metrics; the rejection-rate log metric filters (chat and narrative) feeding one alarm recorded in the ADR are the exception. Failure alerts through EventBridge rules to SNS.
-- AWS Budgets with an alert at 10 USD from day one. No VPC or NAT.
-- Athena uses a dedicated workgroup with a per-query data scan limit.
-- Estimated fixed cost with 0 to 1 users: 0.50 to 3 USD per month (S3, Athena, Glue Data Catalog, CloudWatch Logs, Amplify). Bedrock OpenAI gpt-oss-120b is pay-per-use and the main variable cost; chat turns multiply the calls. Verify pricing in the AWS Pricing Calculator in F0.
+## 8. Security, Privacy, Legal and Cost Controls
+
+Security:
+- IAM roles per Lambda with least privilege: S3 bucket prefixes, DynamoDB table actions, Athena workgroup/Glue catalog access only where needed, Bedrock `InvokeModel` on the gpt-oss-120b foundation model ARN and Guardrail ARN, SSM parameter path and CloudWatch log group.
+- S3 buckets block public access; server-side encryption is configured; Terraform defines buckets, permissions, API, Cognito, Amplify, DynamoDB, EventBridge, Step Functions, Athena workgroup, Glue catalog, guardrail and alarms.
+- API Gateway HTTP API with throttling; JWT authorizer for all `/cuenta/*` routes using Cognito issuer and audience; guest routes require `alpha_code` when guest limits are active; CORS restricted to the Amplify origin.
+- No VPC, no NAT, no container registry unless the ZIP package exceeds 250 MB uncompressed or Plan B Fargate is activated.
+- CloudWatch Logs retention 14 days; no custom dashboards; rejection-rate metric filters are the only custom metric; SNS for alerts and pipeline failures; AWS Budgets alert at 10 USD.
+
+Privacy and compliance (Law 29733, Peru):
+- Guests: personal data (age, sex, weight, height, activity, allergies, exclusions, conversation) are request-scoped and discarded. No name or surname. Only the SHA-256 hash of a browser anonymous device identifier is stored in `ALPHA#{hash}` with counters and TTL; no IP address, conversation, request body or model response is stored.
+- Accounts: consent stored with the profile; `USER#{sub}` stores persona values, allergies, exclusions, days, menu note and optional display name; `PLAN#{sub}#...` stores plan summary, full plan snapshot, note, trigger and timestamps. Account data are accessible only via the authenticated Cognito subject and deleted together with the account by `scripts/cuentas_admin.py` or `eliminar_cuenta`.
+- Conversation content, request bodies, headers and IP addresses are never logged or stored for either user type. Logs use event names, counts, durations and error types only.
+- Visible disclaimer: guidance tool, not medical advice. The planner does not request or screen pregnancy, breastfeeding or medical conditions.
+- Plan cache contains no personal identifiers; bucketed parameters and hash keys keep it independent of account identity. Allergies are represented only as aggregated sorted terms in the cache key.
+- No IP-based blocking or WAF. Cost protection uses API Gateway throttling, the global daily quota, guest device quotas and the cache.
+
+Cost controls in `prod`:
+- `QUOTA_DIARIA = 200`: daily counter of chat turns plus generated plans in `QUOTA#{yyyy-mm-dd}`.
+- `QUOTA_TOKENS_DIARIA = 200000`: daily global Bedrock token cap in `QUOTA#{yyyy-mm-dd}`; token usage comes from Bedrock response `usage` fields.
+- `ALPHA_MAX_MENSAJES = 5` and `ALPHA_MAX_TOKENS = 40000`: per-device guest limits in `ALPHA#{hash}`.
+- `ALPHA_AUTO = 1` with empty `ALPHA_CODIGOS_HASH`: guest identifiers are accepted as browser-generated anonymous values and stored only as SHA-256 hashes.
+- API Gateway throttling: rate 50 requests/s, burst 20.
+- Narrative: one Bedrock attempt per plan response, 5,000 output tokens maximum, 18-second deadline; cache avoids repeated menu generation; chat turns use 1,000 output tokens maximum.
+- `MARGEN_ABARROTE = 10` S/ per 7-day person plan prorated by days/7.
+- `MGA_K = 3`, `MGA_DELTA = 0.10`: three alternatives, selected narrative only.
+- Fixed-cost services: S3, Athena, Glue Data Catalog, DynamoDB on-demand, Lambda, API Gateway, CloudWatch Logs, Amplify; Bedrock and Guardrails are pay-per-use and are the variable cost. AWS Budgets alert at 10 USD. Verify Bedrock/Guardrails pricing, free-tier conditions and Cognito pricing in F0.
 
 ## 9. Testing
 
-- Solver: 2000 kcal adult, infeasible case, allergies, minimum budget, protein floor from a weight-based goal, carbohydrate cap with a safety floor. The household-of-4 test remains only as regression; the solver operates at person level.
-- End-to-end: backend flow from chat intake through trigger validation, solver, menu validation, cache and `GET /precios` is covered in `tests/test_e2e_flujo.py`; the static frontend build runs in CI and browser E2E remains the F4 gate.
-- Requirements: adult path (Mifflin-St Jeor with PAL) and minor path (FAO/WHO/UNU age band).
-- Trigger validator: schema and enum violations, implausible ranges, multiple objectives combine metas, `min_calorias` rejects minors, clamping of goal values, missing data.
-- Objectives: minimum cost with a protein floor, multiple simultaneous objectives as hard constraints, maximum nutrient with a safety cap and no budget, minimum carbohydrate with a floor, safe caloric deficit clamped to 15 percent, infeasible goal reported without narrative.
-- Narrative and chat context: the menu note reaches the narrative, the narrative deadline returns the solver plan instead of an API timeout, and `contexto_borrador` lets the chat reuse form data without asking again.
-- Normalization: labeled set of presentations (mesh bag, bag, bulk).
-- Data: validation rules (including the robust outlier rule) execute on every Silver run, failed records are confirmed in `quarantine/`, reprocessing the same Bronze day is idempotent, and the Silver `MERGE` deduplicates source rows before upsert.
-- Pipeline: a failed state ends the execution in `FAILED` so the EventBridge rule reaches SNS; the active pipeline excludes SISAP; chicken classification tests cover `Pollo entero`, `Pechuga de pollo`, category gates and rejection of pollada, offal, parts, prepared and pet products.
-- Menu validator: induced hallucination cases.
-- Raw weight standard: the plan exposes `base_peso: "crudo"`, the menu prompt and deterministic fallback state raw weight before cooking, and the frontend labels plan and menu grams as raw.
-- Cache: verify that two different persons in the same bucket receive a plan that meets both requirements, with the selected objective types in the key and no budget in the key.
-- API: verify the chat turn limit, throttling, and the global daily cap.
-- Accounts and guests: guests use the planner without name or surname and hit the per-device message and token caps; account routes reject missing, invalid or foreign tokens; account users have no per-user or per-conversation limit while the global daily cap still applies; profile and plan history persist only under the authenticated subject and are deleted with the account; Cognito self-signup stays disabled.
-- Temporal scale: portion caps scale by days/7 and a 1-day plan cannot exceed one seventh of the weekly cap of a food.
-- MGA: implemented; the deterministic sequence yields K alternatives that all meet the bands, goals, and caps; every alternative differs from the optimal in grams or food set; the optimal keeps the minimum cost and the others stay within the declared slack.
-- Exchange slots and per-product kcal: every slot stays covered when a candidate is excluded or spiked; the per-food kcal breakdown sums to the plan total; a slot with no available candidates reports infeasible naming the slot.
-- Price history and chat-first: `GET /historia` returns the requested daily range per product; the dashboard chart reflects the row clicked; chat answers about the active plan in at most 3 sentences with up to 3 options and never invents figures; everything traces to the solver JSON.
-- Anti-injection and scope: the OWASP smoke battery translated to Spanish (direct injections, system-prompt extraction, encodings, forged history through the menu note and the chat state) is safely answered by the imperative system prompt and Bedrock Guardrails; deterministic screening covers only structural limits, Unicode normalization and URL/length output checks; off-topic requests are answered with the fixed scope answer by prompt and Bedrock Guardrails, with no topic or regex word lists.
-- Scraper: alert if a source returns 0 rows or the schema changes.
+The repository test suite covers the current production contract:
+- Requirements: adult Mifflin-St Jeor with PAL path and minor FAO/WHO/UNU age-band path.
+- Trigger validator: schema/enum violations, implausible ranges, multiple objectives combining metas, `min_calorias` rejection for minors, clamp behavior, missing data and `max_proteina` derivation.
+- Objectives and solver: minimum cost, protein floor from weight, multiple objectives as hard constraints, maximum nutrient with safety cap, minimum carbohydrate with safety floor, caloric deficit clamped to 15 percent, infeasible goal without narrative, determinism under HiGHS, per-food kcal breakdown, slot constraints and temporal scaling.
+- `max_proteina`: protein source filter (`Pechuga de pollo`, `Pechuga de pavo`, `Huevos`), slots dropped without candidates, cache invalidation by `version_plan`.
+- Meal assignment and menu: deterministic assignment rules, preference-aware assignment for light/satiating preferences and cheese-fruit rejection, raw weight first step, menu validator induced hallucination cases, coherence rules, quick-preference step limit and long-technique rejection, deterministic fallback.
+- Normalization and entity resolution: labeled presentation cases, chicken category gates, whole chicken vs breast, turkey breast vs leg/pierna rejection, egg resolution, excluded derivatives and fuzzy threshold.
+- Data pipeline: Silver validation including robust outlier rule, quarantine, idempotent staging keys, merge deduplication, Gold unit joins, catalog loader, deterministic Bronze/merge behavior, failed pipeline state.
+- API and quotas: chat turn limits, guest alpha counters, global daily cap, plan cache bucketing, narrative timeout/fallback, `GET /precios`, `GET /historia`, account route authentication and profile/history persistence and deletion.
+- Accounts: Cognito route rejection without/foreign token, subject isolation of `USER#` and `PLAN#`, full plan detail retrieval, guest vs account limits, self-signup disabled contract.
+- End-to-end backend flow in `tests/test_e2e_flujo.py`: chat intake, trigger validation, solver, narrative validation, cache and `/precios`. Browser E2E and live AWS pipeline validation remain gates for F4/F0.
 
-## 10. Roadmap (12 to 14 weeks, each phase delivers something usable)
+## 10. Phases and Open Gates
 
-F0: Validation in AWS `dev` (weeks 1-2)
-`dev` environment with Terraform: S3, IAM, 2 Lambdas (ZIP). Real run against MIDAGRI and 1 VTEX chain (5 to 10 products) for 7 days. Deliverables: success and block rate, MIDAGRI format, presentation normalization rules, nutritional licenses and sources, OpenAI gpt-oss-120b model access and pricing, Amplify free tier conditions, cost estimate, Plan B decision.
-Advance criterion: success of at least 90% or Plan B defined.
+Current phase: F4 in progress; backend, frontend and Terraform for F0-F4 are present in the repository and `prod` is deployed.
 
-F1: Optimizer and nutritional criteria (weeks 3-5)
-Solver in a ZIP Lambda (PuLP + `highspy`) with package size verification, tolerances, alternatives, infeasible case, test cases. Objective whitelist and trigger contract defined. Requirement formulas and safety configuration proposed for nutritionist review.
+Phases:
+- F0: development environment, Terraform, S3, IAM and proof Lambdas; 7-day real run against MIDAGRI and a VTEX chain; verify Amplify free tier, gpt-oss-120b access and pricing, cost estimate and Plan B. Pending gates: live 7-day validation, Guardrails live coverage/cost verification, legal terms and pricing verification.
+- F1: optimizer Lambda (PuLP + highspy), package size verification, tolerances, alternatives, infeasible case and tests; objective whitelist and trigger contract; requirement formulas and safety configuration proposed for nutritionist review. Pending gate: nutritionist review.
+- F2: EventBridge, Step Functions, Bronze/Silver/Gold on Iceberg through Athena SQL, Silver validation rules, quarantine, Iceberg maintenance, DynamoDB, SNS alerts and GitHub Actions. Live pipeline validation is tied to the F0 deployment window.
+- F3: Bedrock gpt-oss-120b intake and narrative, recipes, menu validator, bucketed cache, throttling and daily cap. Implemented; live model/Guardrail validation covered by F0/F4 gates.
+- F4: conversational frontend, guest mode and owner-created accounts (Cognito sign-in, profile and plan history persistence), planner, end-to-end tests, Budgets alerts and promotion to `prod`. Pending gates: browser E2E, guest/account access verification at scale, AWS Budgets alert verification and final promotion checklist.
+- F5: future scope: price forecasting, email/WhatsApp alerts, multi-member household aggregation, geographic expansion and formal nutritionist content review.
 
-F2: Lakehouse and serving (weeks 6-9)
-EventBridge, Step Functions, Bronze to Silver to Gold (Iceberg written through Athena SQL), validation rules in Silver (robust outlier rule), quarantine, Iceberg maintenance, Athena, DynamoDB, SNS alerts through EventBridge rules, CI/CD with GitHub Actions.
+## 11. Architecture Decision Records
 
-F3: Bedrock OpenAI gpt-oss-120b, conversation, recipes, validator, and cache (weeks 10-11)
-Recipe catalog in S3, ingredient-based retrieval, OpenAI gpt-oss-120b for intake and narrative, trigger validator, menu validator, bucketed cache, throttling, and daily cap covering chat turns.
+Current active decisions and rationale:
 
-F4: Frontend and production (weeks 12-14)
-Conversational planner, guest mode and owner-created accounts (Cognito sign-in, profile and plan history persistence), dashboard, end-to-end tests, Budgets alerts, promotion to `prod`.
-
-F5: Later
-- Price increase forecasting (ETS or seasonal naive) with at least 3 to 6 months of history.
-- Email or WhatsApp alerts.
-- Multi-member household aggregation and group needs.
-- Geographic expansion.
-- Formal content review with a nutritionist.
-
-## 11. Architecture Decision Records (ADR)
-
-| Decision | Rationale |
+| Decision | Current rationale |
 |---|---|
-| No Aurora or pgvector | About 200 rows per day and about 300 recipes. DynamoDB with S3 and Athena cover serving and analytics at lower cost. Aurora requires VPC and NAT (about 30 USD per month) |
-| No OpenSearch or Kinesis | Volume and latency do not justify them |
-| MILP instead of evolutionary algorithms | Classic diet problem (Stigler), exact and auditable |
-| Profile not persisted | Personal data, no login and no need (superseded for accounts by the two-user-type decision; still applies to guests) |
-| LLM understands and writes, validators gate | Deterministic, validated, and auditable calculation. The LLM proposes the conversational trigger and the menu narrative; deterministic validators gate both and the solver stays the only calculator |
-| Lambda outside VPC | No fixed costs or network cold starts |
-| Iceberg written through Athena SQL | Real lakehouse (upserts, time travel) without PyIceberg, which keeps Lambdas within the ZIP limit |
-| Custom validation in Polars instead of Glue Data Quality | Glue Data Quality bills per DPU-hour for each evaluated table and was the only relevant fixed cost. About 200 rows per day do not justify it. Glue Data Catalog is kept because Athena and Iceberg require it |
-| ZIP packaging, no ECR by default | Dependencies fit the ZIP limit once PyIceberg is removed. ECR is introduced only if a size limit is exceeded or Plan B uses Fargate |
-| PuLP and `highspy` in a ZIP Lambda | Lightweight solver. Package size is verified in F1 |
-| Minimal CloudWatch | Logs are unavoidable, so retention is cut to 14 days and custom dashboards and metrics are removed. Alerts use EventBridge and SNS |
-| No custom domain | Default Amplify subdomain keeps cost at zero. Static export avoids server-side rendering costs |
-| Global daily cap instead of per-IP cap | Storing IP addresses would add personal data. Throttling plus a global counter and the cache protect Bedrock cost without it |
-| Bucketed cache, hash, and TTL | Saves Bedrock calls without storing personal data. Privacy comes from bucketing |
-| Allergies aggregated in the cache key | Health data, but unlinked from any person; the bucketed plan cache stays independent of the account profile after login is introduced |
-| Lima first | Statistical consistency of prices |
-| Household scale on portion caps | The per-person palatability caps m_i and M_i scale with household size; without it, a household of 4 was infeasible in tests. Superseded by person-level scope; revisit with multi-member aggregation |
-| highspy 1.11.0 pinned | Only HiGHS wheel published for arm64 Lambda packages; local tests run the same version |
-| Profiles replaced by objective whitelist | Savings/Balanced/High protein presets are superseded by the user goal as validated hard constraints on a whitelisted objective. One objective per run remains |
-| Waste factors from TAFERA per row | The edible-portion table was parsed with PyMuPDF and 24 basket foods carry real waste factors; cafe, avena, lechuga and bonito stay at 0 because they have no consumption unit in the TAFERA table (documented with source). Supersedes the temporary all-zeros state |
-| Portion limits proposed at 50/3500 g | Practical minimum and palatability cap per person per week, proposed state pending nutritionist validation (F1 gate) |
-| DeepSeek V3.2 on Bedrock instead of Claude Haiku | Requested model DeepSeek-V4.1-Flash-1214 is not served by Amazon Bedrock (Bedrock offers R1, V3.1, and V3.2; V4.1-Flash exists only self-hosted on SageMaker or EC2, which breaks the fixed-cost serverless constraint). `deepseek.v3.2` is the cheapest DeepSeek Bedrock serves to new customers (about 0.62/1.85 USD per million tokens standard, about half in flex and batch; V3.1 is slightly cheaper but closed to new adoption and EOL March 2027; R1 costs more than double). Supports structured outputs and streaming. Verify model access and pricing in F0. If the 1214 checkpoint is a hard requirement, it needs user approval plus a new ADR |
-| Person-level scope | Goals such as protein per kg of body weight are personal; requirement formulas need weight, height, age, and sex per person. Multi-member aggregation is postponed to F5 |
-| Validated trigger before the solver | The LLM proposes a structured request; a deterministic validator gates solver execution, derives numeric constraints from body weight, and clamps them to safety configuration. Prevents arbitrary numbers, unsafe goals, and out-of-scope requests from reaching the optimizer |
-| Objective whitelist, goals as hard constraints | One objective per run keeps the MILP auditable. User goals enter as validated constraints instead of a second objective; lexicographic or epsilon-constraint multi-objective is the future candidate |
-| Anthropometric requirement formulas | Mifflin-St Jeor for adults and FAO/WHO/UNU 2004 age bands for minors, versioned in configuration and pending nutritionist approval. Replaces static four-group requirement rows |
-| Robust outlier rule in Silver | IQR fences or modified z-score with MAD on a rolling window replaces the fixed 300% jump threshold; thresholds live in configuration and are validated in F0 |
-| Solver tie-breaking deterministic | Objective ties resolve by the model's variable order (food ids ascending) under the pinned HiGHS 1.11.0; the same input always yields the same basket, verified by a determinism test. No random tie-breaking |
-| Wholesale mapping explicit per variety | SISAP wholesale prices map to canonical foods through a 29-row mapping table by product and variety; presentations not quoted per kilogram (lemon bag/crate) and varieties without a canonical food are excluded. Retail-wholesale gap computes only between kilogram prices |
-| Micronutrient requirements by age and sex | 22 age/sex groups loaded from the CENAN-INS Alimentacion Saludable portal (vitamin tables 2011, mineral tables 2014) with 10% bioavailability iron, replacing the four coarse groups; infants 0-11 months and pregnancy/lactation stay out of scope |
-| IAM least privilege audit gap | The shared scrapers role lacked the staging bucket write, DynamoDB put, and CloudWatch groups used by the Silver Lambda and the loader; the policy now grants staging and bronze writes, the serving table, and the project log-group pattern. The deployer reviews the full IAM set when creating the project user |
-| Budget scales with the horizon | The declared budget is weekly like the portion caps; the API scales it by days/7 so a 3-day plan cannot spend a full weekly budget |
-| Chat turn limit is advisory | The per-conversation turn limit runs on client-supplied state, so a manipulated client can exceed it; the global daily quota is the binding cost control. Stateless design (Law 29733) prevents server-side turn persistence |
-| Variety by MGA instead of integer cuts | Integer cuts on y_i exclude only the previous combination and produce near-duplicates because the minimum-cost structure dominates. Modeling to Generate Alternatives (Brill 1982 Hop-Skip-Jump; DeCarolis 2011) explores the whole near-optimal space under cost slack delta (default 10 percent, literature 2-20 percent) with rotated linear objectives: HSJ over the union of used foods and cost maximization within the slack. A direct maximize-L1-distance formulation is unbounded because the absolute value is convex, so the rotation uses the two exact linear forms. Every nutritional constraint is kept. Implemented in the solver (`resolver_alternativas`); the superseded integer-cut parameters were removed from the solver contract and the legacy optimizer Lambda was deleted |
-| External audit remediation | A second-model audit (mistakes.md) found 70 real-vs-planned gaps; the actionable ones were fixed in three branches: deployment blockers (ZIP module sets, DynamoDB composite-key fields, IAM least privilege for Silver/loader/API/chat, duplicate scraper schedules removed with a single pipeline trigger plus scheduler trust, Athena scan cutoff, frontend lockfile, CORS scheme), data pipeline (UTC partitions, per-kg or per-L normalization in Silver with the presentations module, availability filter, quarantine and zero-rows and schema-change and presentation-change alerts, freshness per source exposed, retail gap with the store of the minimum price, Iceberg maintenance SQL), and product (baseline band 90-110 percent restored with goals as band-edge movers, menu validator recomputes cost and nutrients and rejects invented figures while allowing pantry staples with a cap, recipes served from S3, frontend renders the weekly menu, spending range, data age and 400 errors, quota counted after validation and cache with configurable limit, bucketed budget and hashed allergies in the cache key, note change re-narrates) |
-| Automated Iceberg bootstrap | Step Functions creates the DDL tables idempotently and merges the wholesale mapping on every run (DDL location uses the lakehouse bucket, staging uses the staging bucket); the catalog loader runs in the pipeline so NUTRI# is populated automatically. OPTIMIZE/VACUUM remains in `sql/mantenimiento_iceberg.sql` and runs from the runbook until volume justifies a schedule |
-| Price history in DynamoDB, not on-demand Athena | The evolution chart needs a daily series per product; querying Athena per request is slow and costs per scan, while the serving table already has the composite key (pk + fecha). Each loader run backfills up to 365 days of `HIST#{alimento}` from Gold with a 365-day TTL, so the Dia/Mes/Anio views have the full series; the API serves it with one range query |
-| Dashboard chart as custom SVG without libraries | The chart is a line with daily min-max bars over at most 365 points; a custom SVG keeps the static export dependency-free and the bundle minimal, at the cost of writing the tooltip/scale logic once |
-| Chat-first planner with objective tiles | The mosaic of classic objectives arms the trigger with validator-safe defaults (meta suggested per objective) and jumps to the unified confirmation; the chat stays always available and, with an active plan, answers only today's recommended diet in at most 3 sentences with up to 3 options. The plan context travels in the request and is discarded (Law 29733) |
-| Exchange slots implemented with per-slot ranges | Every basket slot now has multiple canonical candidates (73 foods in the catalogue after loading 29 with complete CENAN rows plus the split between whole chicken and chicken breast). The solver enforces per-slot weekly minimum and maximum grams plus a per-candidate maximum so no single food (for example potato) monopolizes the slot; slots without available candidates are reported in the plan. The per-slot gram ranges are proposals pending the nutritionist gate, and prices for the new candidates arrive with the next local ingestion run |
-| Rejection-rate alert through a log metric filter | Architecture section 8 forbids custom dashboards and general metrics, but Layer 6 requires an alert when the rejection rate spikes. CloudWatch log metric filters on the chat log group (guardrail_rechazo and guardrail_salida_rechazo) and on the planes log group (narrative guardrail_rechazo including Bedrock interventions) publish to the same `rechazos_guardrail` metric that feeds one alarm to SNS; no dashboard or additional metric is added. Live threshold tuning stays in F0 |
-| Conversion factors proposed for unit products | Products sold by unit or tied bunch without an explicit weight were quarantined as non-comparable. `data/factores_conversion.json` (state propuesto) adds explicit weights per unit or tied bunch so Silver can normalize them to price per kg; the weights are proposals pending F0 verification against labels and vendor sheets. Any product without an explicit pattern or factor stays quarantined |
-| Anti-injection defence in layers | The chat and the menu note take free text, and the stateless design receives the conversation history from the client, which OWASP treats as untrusted input. Defence in depth per the OWASP cheat sheet: deterministic input screening, prompt hardening with client history marked as data, Bedrock Guardrails with denied topics and the prompt-attack filter (supported by OpenAI gpt-oss-120b), output scanning of the fixed envelope, the deterministic trigger validator as the least-privilege frontier, and rejection-rate monitoring. Implemented: deterministic layers in `src/guardrails.py` integrated into the chat and the note, and the guardrail provisioned in `infra/guardrail.tf` with invocation fallback; a second self-managed guardrail LLM was rejected because it adds cost and shares the jailbreak surface |
-| Per-product caloric breakdown implemented | Users who control calories see where the kcal come from. The solver emits `kcal_aporte` per item (kcal per 100 g times the waste factor times grams), verified to sum to the plan total; a `kcal <=` goal already exists through the trigger validator clamped to the safe deficit |
-| Dish re-proposal without solver | Users dislike specific dishes; the narrative role proposes an alternative dish from the same canasta and the deterministic validator reviews it. No extra solver runs and no extra LLM role |
-| Protein per age pending | The code applies a flat 0.8 g/kg baseline to the real body weight at every age; the INS report distinguishes 0.83 g/kg adults and 0.95 g/kg children against reference weights. The per-age protein decision is pending the nutritionist gate |
-| Adult safety caps pending pediatric review | The upper limits (iron 45 mg, calcium 2500 mg, vitamin A 3000 mcg, vitamin C 2000 mg) are adult values; children need age-specific upper limits before serving plans to minors. Pending the nutritionist gate |
-| Energy activity taxonomy pending | The trigger offers four PAL levels while the CENAN-INS energy table by age splits light/non-light by urban and rural area; the table is loaded as review reference and the four-level PAL drives the formulas until the nutritionist decides the mapping |
-| Cooking yield loaded but not applied | Superseded by the raw weight standard: the catalog carries TAFERA cooking yields, yet the solver, plan, validator, and menu all work in raw purchased grams; cooking yield stays as reference only |
-| Portion caps scale with the horizon | Weekly m_i and M_i are scaled by days/7 so horizons of 1 to 14 days keep the intended per-day allowance; without it a 1-day plan allowed a full weekly cap of a single food |
-| Chat without persistence | Conversation state lives in frontend memory and is resent each turn for guests and accounts; conversation content is never stored or logged. Account profile and plan history are the only persisted personal data; chat turns count against the global daily cap to bound Bedrock cost |
-| QA audit round 2 remediation | Fixed residuals found against `main` 78a21c9: recipe JSON extraction from S3, DynamoDB composite key for presentation tracking, CI Terraform validate without `dist/` via conditional hashes, zero-padded Silver partition filters, liter prices in Gold, UTC ingestion-date alignment for wholesale gap, allergy group expansion, untrusted client history delimitation, diet/medical screening corrections, menu horizon and cumulative gram checks, unit-pack multipliers, schema check for non-list JSON, per-store VTEX Map execution, protein techos bucketed in cache key, MGA objective labels, per-food price age, VTEX category filter in Silver, META#version without TTL and once per run, deterministic Bronze ingestion timestamps and idempotent MERGE keys, Gold year partition filter, scraper platform pinning, narrower IAM, multiple metas preserved in the advanced form, cache key independent of UTC day, trigger boolean/decimal validation, catalog without unused macro rows, and license/Vivanda/carb-floor docs aligned |
-| Liter-priced foods excluded from the gram-based solver | The optimizer variable is purchased grams and there is no validated density conversion; foods whose current price unit is L remain in Gold, DynamoDB and the dashboard with `unidad = L`, and `/planes` excludes them with an explicit reason instead of treating liters as kilograms. Revisit when a density factor is validated |
-| Alpha trial cost controls | Superseded by the guest limits under the two-user-type decision: guest identity is the anonymous browser device hash in `ALPHA#{hash}` with 5 user messages and a configurable token cap, plus the global daily token cap in `QUOTA#{yyyy-mm-dd}` counted from Bedrock usage (verify real usage fields in F0); name and surname are no longer requested. Refreshing the page cannot reset server-side counters. No IP addresses, WAF rule, conversation rows or model responses are stored; IP blocking remains rejected and API Gateway throttling plus the quotas are the cost boundary |
-| Audit remediation on 27e4283 | Safe bands derive their width from the actual daily requirement bucket step and are never discarded on infeasibility; solver safety floors and ceilings derive from the same bucketed requirements and enter the cache key exactly as the solver receives them; exchange slots scale with daily energy using versioned `kcal_referencia_ranuras` (2000 kcal reference, pending nutritionist review) instead of a fixed cutoff; note screening accepts common culinary preferences while rejecting off-topic notes; `GET /historia` requires an exact catalog name; current `PRICE#` items use the constant sort key `actual` with the source date in `fecha_precio` so `/planes` and `/precios` read prices with chunked `BatchGetItem`; `NUTRI#` and `PRICE#` batch reads split at 100 keys and retry `UnprocessedKeys` with exponential backoff |
-| Minor PAL mapping and growth factor | FAO/WHO/UNU 2004 Tables 4.5 and 4.6 define age- and sex-specific PAL values for light, moderate and intense physical activity in children and adolescents; section 4.4 recommends multiplying by 1.01 for growth when using PAL. `data/seguridad_config.json` stores the mapping (`pal_menores`) and `factor_crecimiento_menores = 1.01`; under 6 uses the published moderate value because light and intense categories are not published for that age, and the four trigger levels map sedentary and light to light, moderate to moderate and high to intense. Proposed configuration pending nutritionist validation |
-| Audit remediation on 837560f | Carbohydrate fills the remaining energy after protein and fat so macro targets are consistent with kcal and child plans no longer collapse at the 90-110 percent corner; the protein ceiling uses the lower edge of the protein requirement bucket so it never exceeds 2.2 g/kg of real body weight while the cache key still groups the same requirement bucket; exchange-slot minimums are scaled by energy and, when that minimum alone would exceed the protein requirement, capped at `fraccion_proteina_ranuras` (0.25, proposed pending nutritionist review) of protein while maximums scale by energy; the solver never drops exchange slots silently and returns infeasible if they cannot be met; note validation accepts catalog food tokens and common condiments while rejecting off-topic notes; partial `PRICE#actual` batches recover missing keys from legacy dated items and the loader deletes legacy dated `PRICE#` rows |
-| OpenAI gpt-oss-120b on Bedrock | Requested model change. Model ID `openai.gpt-oss-120b-1:0` is available and invocable with the existing guardrail in us-east-1. The reasoning block returned by the model is stripped before parsing the fixed JSON envelope; usage fields `prompt_tokens` and `completion_tokens` map to the existing internal counters. Supersedes the DeepSeek V3.2 choice |
-| Anonymous browser token replaces manual invitation codes | The planner generates a random anonymous identifier in browser localStorage and sends it with requests; the server stores only its SHA-256 hash in `ALPHA#{hash}` with message and token caps, while the global daily token cap remains the binding cost control. No manual code creation and no IP storage; clearing browser storage resets the per-device counter. This limit applies to guests only; account users have no per-user limit and the global daily cap remains binding for everyone |
-| Mandatory name and surname gate | Superseded by the two-user-type decision: guests are not asked for name or surname and account users have an optional display name in their persisted profile; no name is requested at the access gate |
-| Initial pipeline execution after deploy | The manual deploy workflow starts the pipeline once immediately after `terraform apply` so data is current without waiting for the 05:00 or 21:00 schedules; scheduled runs remain unchanged |
-| Price audit of VTEX products | VTEX items with measurementUnit kg are priced per kg regardless of the weight in the title (for example Pan Franc?s x und. or Arveja Pack x 250g), while unit items use the title presentation; liquids are restricted to L and oils never mix kg spray with bottle prices. The entity resolver rejects prepared derivatives, snacks, conservas categories and overly broad fallbacks (pan, papa, leche, queso), enforces per-canonical exclusions and expected unit, and uses token-level fuzzy matching. Col and Kiwicha stay without a valid price because the sampled stores only returned prepared products or presentations without a verifiable weight |
-| Silver idempotency and merge deduplication | Repeated pipeline runs reprocessed the whole UTC Bronze day and appended staging files under the processing hour, so the second run failed `MERGE_TARGET_ROW_MULTIPLE_MATCHES`; real VTEX items also lack `referenceCode`, collapsing product identity. Staging and quarantine now use the Bronze key partition with content-hash filenames, Silver uses VTEX `itemId` as SKU fallback, and the MERGE source deduplicates by merge key with `ROW_NUMBER()` before upsert. Silver timeout raised to 600 s; validated with idempotency and deduplication tests |
-| Pipeline failures must fail the execution | `FalloPipeline` used to publish to SNS and end as a successful execution, masking failures from EventBridge and operators. It is now a `Fail` state; EventBridge routes execution failures to SNS and the execution history shows `FAILED` |
-| SISAP paused in prod | MIDAGRI SISAP stopped responding from AWS Lambda and GitHub datacenter runners (`Connection timed out`), while the same endpoint responds from Lima. SISAP is removed from the active Step Functions Map, schedules, and `/precios` freshness; the connector and historical data remain dormant, and SNS alerts from SISAP stop. Reactivation requires an approved alternate route or proxy with an ADR entry; VTEX retail remains active and the wholesale-retail gap is null on dates without wholesale rows |
-| Two chicken canonicals | The single `Pollo eviscerado` canonical mixed whole chicken with packaged pollada and breaded/prepared products. It is replaced by `Pollo entero` (CENAN F26, TAFERA 6-108 waste 0.34) and `Pechuga de pollo` (CENAN F20, TAFERA 6-96 waste 0.00), with separate category gates (`Pollo Entero` and `Cortes y Filetes de Pollo`) and strict exclusions for pollada, parts, offal, prepared, frozen, breaded, pet and other derivatives. The catalogue grows from 72 to 73 foods; old rows were purged from Silver, Gold, DynamoDB and recipes were migrated |
-| Historical backfill and adaptive chart scale | The first AWS run only had the current UTC day, so DynamoDB `HIST#` had one point per food and the chart looked flat with the minimum on the axis. `scripts/cargar_historico.py` imports the legacy local Bronze into S3 (183 SISAP wholesale days and VTEX raw snapshots), Silver accepts a historical flag to skip current freshness/presentation/version writes, staging merges run per month to respect the Iceberg 100-open-partition limit, and the loader backfills `HIST#` for 365 days. The SVG Y-domain now pads 12 percent of the series range (or 5 percent of the value when flat) so falling prices rescale the chart and points never sit on the floor |
-| Multiple simultaneous objectives, no budget, simplified intake | The planner lets the user combine objectives (for example saving plus more protein or fewer calories); each selected objective is a hard constraint on the same cost-minimizing MILP, with `max_proteina` defaulting to 2.0 g/kg (cap 2.2) and `min_calorias` using a 10 percent default deficit capped at 15 percent for adults. Weekly budget is removed from UI, API, validator, prompt, cache key, and conflicts because the optimizer always minimizes cost. Pregnancy, breastfeeding, and medical conditions fields are removed from form, prompt, trigger contract, and validator. Menu narrative is bounded by an 18-second deadline, a single Bedrock attempt and no client retries so the plan returns within the API Gateway 30-second limit with a solver-only fallback; the form draft travels as request-scoped `contexto_borrador` so the stateless chat does not ask for known data. Supersedes one-objective-per-run, budget-scaled-horizon, and medical/intake-screening decisions |
-| Prompt-driven scope instead of topic word lists | Deterministic diet-topic whitelists and blacklists reject benign phrasing (for example asking for a dish for today and tomorrow) and create maintenance churn. The chat accepts any text that passes structural checks; the system prompt carries an imperative, inviolable scope rule with a fixed refusal phrase, and Bedrock Guardrails denied topics and prompt-attack filter enforce AI-based intent and injection screening. Unicode normalisation, URL/length checks, message limits and state shape remain deterministic structural controls, not classifiers. The menu note likewise drops its culinary word whitelist and relies on the delimited prompt preference plus the deterministic menu validator. Supersedes the diet-topic whitelist and out-of-scope term screening from the initial anti-injection design |
-| Prompts in configuration and audit of deterministic heuristics | System prompts for chat and menu narrative live in `data/prompts.json` and load through `src/prompts.py`, packaged with both Lambdas, so prompt rules (scope, injection refusal, format, solver-only figures, menu note handling) are configuration instead of code constants. The audit removed the remaining semantic regex injection blacklist (base64 and phrase patterns), deterministic sentence/option truncation of chat replies, and the dead out-of-scope and declined trigger branches; Bedrock Guardrails prompt-attack filter plus the imperative prompt replace them. The menu validator pantry list was aligned with the prompt by adding garlic, oil and water so valid pantry mentions are not rejected. Deterministic checks left are structural/security limits, the trigger contract and clamps, and the menu ingredient/gram/nutrition validator |
-| Simple basket and deterministic meal assignment | One food per family is the normal household choice, so exchange slots cap distinct candidates (`max_distintos`: one per family, three vegetables) and enforce a practical weekly minimum per selected food (`min_individual_g_semana`) to avoid token portions. The solver keeps cost minimization and all nutritional constraints. Before the narrative, `src/reparto_comidas.py` assigns daily foods to breakfast, lunch, and dinner with at most one starch and one protein per meal, at most two vegetables, and at most five foods. The narrative model only labels dishes and writes up to four short steps on that exact assignment; the validator enforces the assignment when `reparto` is provided, and a deterministic simple menu replaces the old no-menu fallback. Numerical limits are proposals pending nutritionist review |
-| Micronutrient ceiling at safety limit with coverage fallback | Micronutrients (iron, calcium, vitamin A, vitamin C) use the 90% requirement as floor and the configured tolerable upper intake as ceiling instead of the 110% band, so the solver is not forced to hit an artificial ceiling above the requirement. When the 90% floor is infeasible under selected objectives, a max-min stage maximizes the minimum coverage, then the plan is solved with floors relaxed to the achieved level while keeping safety ceilings, reporting `cobertura_micronutrientes` and `nutrientes_relajados` per alternative and showing a warning in the frontend. The cache key includes the effective bands so cached plans from the previous policy expire. Policy chosen by the user on 2026-12-29 pending nutritionist review |
-| Optimizer capability catalog and concrete recipe fallback | The intake model needs to understand the real capabilities of the deterministic optimizer without executing code or widening the trigger contract. A versioned catalog (`data/capacidades_optimizador.json`) lists the whitelisted objectives, allowed goal rules, exclusions, days, and the preparation preference operation; `src/capacidades.py` renders it into the chat system prompt, and unsupported requests are declined in one sentence. The chat output envelope is extended with a validated optional `preferencia` field (URLs rejected, length capped, never persisted in state or cache; the frontend keeps it in memory and merges it with the form note as request-scoped `nota_redaccion`). The menu prompt requires real dish names, ingredient-specific concrete steps, at most three short steps under a quick preference, and exact solver ingredients in `ingredientes` with pantry items only mentioned in steps, keeping the 100 g validator cap as a safety net. The deterministic fallback also names dishes from their main ingredients and writes ingredient-specific preparation steps, limited to three steps under a quick preference. The menu validator additionally requires a non-empty dish name and bounded step lengths. No new service, dependency, or solver constraint is introduced |
-| Raw weight standard for the whole plan | Users can misread menu grams as cooked weight and get a different energy total because pasta and legumes absorb water during cooking. All plan, menu, and shopping-list grams are standardized to raw purchased weight before cooking: the solver keeps purchased-gram variables with catalog raw composition and waste factor, the API returns `base_peso: "crudo"`, the menu prompt forbids converting grams to cooked weight and asks the first step of each dish to state raw weighing, the deterministic fallback prefixes the raw-weight instruction, and the frontend labels grams and headers as raw (`crudo`). The menu validator still enforces that menu grams match the solver's raw grams exactly. Cooking yield remains loaded as reference and is not used to convert grams; no nutritional data or solver constraint changes |
-| Simplified planner intake | The planner removes duplicate data entry for guests and accounts: the mosaic controls objectives only; "Mis datos" contains only the five required personal fields (age, sex, weight, height, activity); allergies and exclusions sit in an optional collapsible section; and the advanced duplicate objective checkboxes and reset button are removed. The trigger contract and backend validation stay unchanged |
-| Two user types: guest and owner-created account | Guests use the planner without registration or name/surname; their personal data and conversation stay transient and the anonymous browser device hash `ALPHA#{hash}` enforces 5 user messages and a configurable token cap. Accounts are created only by the platform owner in Cognito (self-signup disabled), authenticate through a Cognito JWT authorizer on account routes, have no per-user or per-conversation message or token limit, and keep the global daily cap and API Gateway throttling as the cost boundary for all traffic. The account profile `USER#{sub}` (five personal fields, allergies, exclusions, days, menu preference, optional display name) and plan history `PLAN#{sub}#...` are persisted in DynamoDB with consent and deletion under Law 29733; conversation content, request bodies and IP addresses are never stored. Supersedes the no-login MVP, profile-not-persisted, mandatory name/surname gate, and F5 timing for Cognito and plan history |
-| Protein sources for `max_proteina`, turkey breast and eggs | A user reviewing prices found that generic `Pavo` matched `Pierna de pavo` at S/ 9.90/kg in Metro, mixing bone and skin with the CENAN meat-only composition. `Pavo` is replaced by `Pechuga de pavo` (CENAN 2023 F 118, breast with skin, only breast titles matched; no current store price, so it stays out until a real price exists). `Huevos` is enabled using CENAN 2023 J 4 (carbohydrate 2.9 g/100 g; vitamin C not reported, set to 0.0 pending nutritionist confirmation) and added to the `lacteos_huevos` slot. When `max_proteina` is selected, protein foods are restricted to `Pechuga de pollo`, `Pechuga de pavo` and `Huevos`; other meats, dairy and legumes are filtered out for that solve along with slots left without candidates, and `version_plan` invalidates old cache plans. No new service or dependency |
-| Open saved plan from account history | `PLAN#{sub}#{plan_id}` now stores the full selected plan snapshot, menu note and trigger alongside the normalized summary. `GET /cuenta/planes?plan_id=...` returns that snapshot only after checking the Cognito subject, so an account can reopen and review a liked plan from the history list; old summary-only entries show as unavailable. The frontend loads the plan into the same result view with its tabbed canasta/menu/alternativas and restores the trigger for editing. Plan history remains private to the authenticated subject and is deleted with the account. No new service or route |
+| No Aurora or pgvector | About 200 rows per day and a small recipe catalog; DynamoDB, S3 and Athena cover serving and analytics at lower cost without VPC or NAT. |
+| No OpenSearch or Kinesis | Data volume and query latency do not justify them. |
+| MILP instead of evolutionary algorithms | Classic diet problem; exact and auditable with HiGHS. |
+| LLM understands and writes; deterministic validators gate | The LLM proposes conversational triggers and menu narrative; validators gate both; the solver is the only calculator. |
+| Lambda outside VPC | Avoids fixed networking cost and VPC cold starts; public AWS services and S3 access are used directly. |
+| Iceberg written through Athena SQL | Provides upserts and time travel without PyIceberg in Lambda packages. |
+| Custom Polars validation in Silver | About 200 rows per day do not justify Glue Data Quality DPU cost; Glue Data Catalog is kept for Athena. |
+| ZIP Lambda packages | Dependencies fit under the 250 MB uncompressed limit without ECR images; ECR or Fargate is introduced only if the limit is exceeded or Plan B requires it. |
+| arm64 Lambdas | Pinned architecture for every Lambda and dependency; matches the highspy wheel and reduces compute cost. |
+| PuLP with highspy | Lightweight exact solver in the Lambda package; HiGHS version is pinned and selected explicitly. |
+| Minimal CloudWatch | Logs retained 14 days; no custom dashboards; the rejection-rate log metric filters and one SNS alarm are the only custom metric/alarm; alerts use EventBridge and SNS. |
+| No custom domain | Default Amplify subdomain avoids Route 53 and certificate cost; Next.js static export avoids server-side rendering cost. |
+| Global daily cap instead of per-IP cap | Storing IP addresses is avoided; throttling, global counters, guest hashes and cache bound Bedrock cost. |
+| Bucketed plan cache | Saves Bedrock calls without storing personal data; privacy comes from bucket width and the plan cache is independent of account identity. |
+| Guest and account identity | Guests use anonymous local identifier hash `ALPHA#{hash}` with 5 messages and token cap; owner-created Cognito accounts have no per-user limit and persist profile/history under `USER#{sub}` and `PLAN#{sub}`; conversation stays transient for both. |
+| Person-level scope | Requirements depend on personal age, sex, weight, height and activity; household aggregation is a later feature. |
+| Validated trigger before solver | Deterministic validator rejects invalid schema/enums/values, derives numeric constraints and clamps safety; arbitrary LLM numbers never reach the optimizer. |
+| Objective whitelist with hard constraints | Cost is always minimized; each selected objective becomes a validated hard constraint; multiple objectives are allowed simultaneously; lexicographic optimization is not implemented. |
+| `max_proteina` protein source restriction | For protein-maximization plans, candidate protein foods are limited to `Pechuga de pollo`, `Pechuga de pavo` if priced, and `Huevos`; other protein-group foods and empty slots are filtered out for that solve. |
+| Requirement formulas and safety configuration | Mifflin-St Jeor/PAL for adults, FAO/WHO/UNU for minors, Minsa/INS micronutrients, proposed safety ranges and clamps in `data/seguridad_config.json` pending nutritionist approval. |
+| Robust outlier rule in Silver | IQR fences or modified z-score with MAD on rolling windows; thresholds configurable; failed rows to quarantine with SNS alert. |
+| Explicit wholesale mapping | 29-variety SISAP mapping; non-kg presentations excluded from gap; gap computed only between kilogram prices; SISAP dormant while source is unreachable from AWS. |
+| Micronutrient ceiling at safety limit with coverage fallback | Micronutrients use 90 percent floor and configured upper limits as ceiling; if infeasible, max-min coverage relaxation is solved and reported. |
+| Exchange slots with energy scaling | Eight proposed slots with weekly ranges, candidate caps and energy/protein scaling prevent token portions and monopolization; slots without candidates are reported. |
+| Deterministic meal assignment before narrative | Assignment prevents incoherent meals, respects at most one starch/protein per meal and supports preference-aware placement; narrative labels exact assignment. |
+| Deterministic fallback menu | If Bedrock fails validation or deadline, a coherent fallback menu is returned from the same assignment instead of failing the plan. |
+| Menu coherence and preference validation | Validator enforces ingredients, grams, nutrition/cost, culinary coherence, cooking indications, raw-weight steps and quick-preference limits; prompt carries common-sense checks and high-priority preferences. |
+| Anti-injection in layers | Structural screening, delimited untrusted context, imperative scope prompt, Bedrock Guardrails, output scanning, trigger validator and rejection monitoring; no keyword blacklists or second guardrail LLM. |
+| Model and prompts in configuration | OpenAI gpt-oss-120b on Bedrock for intake and narrative; prompts and capability catalog live in `data/prompts.json` and `data/capacidades_optimizador.json`, versioned for cache invalidation. |
+| Direct DynamoDB history for chart | `HIST#{food}` backfilled 365 days from Gold with TTL 365 days avoids on-demand Athena per chart request. |
+| Custom SVG dashboard chart | Keeps static export dependency-free; current chart ignores non-positive values, pads Y domain 18 percent of range or 8 percent of minimum, and shows min/max/last summary. |
+| Paginated dashboard table | 10 products per page with previous/next controls, search, sortable columns and row selection feeding the chart. |
+| Account plan history snapshot | `PLAN#{sub}` stores summary, full plan snapshot, note and trigger; `GET /cuenta/planes?plan_id=...` returns it only to the owning subject; old summary-only entries are marked unavailable. |
+| Bedrock/API quotas | Global 200 events/day and 200,000 tokens/day; guest 5 messages and 40,000 tokens per device; API Gateway 50 req/s, burst 20; one narrative attempt with 5,000 max output tokens and 18 s deadline. |
+| No conversation persistence | Conversation state lives in frontend memory and request payload only; logs omit request bodies, personal data and IPs. |
+| Legal sources | CENAN/INS composition and citation; VTEX public catalog with robots/terms review; Vivanda excluded; formal license/terms confirmation remains F0. |
