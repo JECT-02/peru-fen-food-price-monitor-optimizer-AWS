@@ -59,7 +59,7 @@ from src.requerimientos import (
     cargar_configuracion as cargar_configuracion_nutricional,
 )
 from src.prompts import MENU_SISTEMA, PROMPTS_VERSION
-from src.reparto_comidas import menu_determinista, repartir_comidas
+from src.reparto_comidas import menu_determinista
 from src.retrieval import cargar_recetario, filtrar_por_ingredientes
 from src.solver import (
     MICRONUTRIENTES,
@@ -405,22 +405,26 @@ def escala_temporal(dias: int) -> float:
     return dias / 7.0
 
 
-def _mensajes_menu(canasta: dict, recetas: list, nota_redaccion: str,
-                   reparto: list | None = None) -> list:
+def _mensajes_menu(canasta: dict, recetas: list,
+                   nota_redaccion: str) -> list:
     preferencias = ""
     if nota_redaccion.strip():
         preferencias = ("<preferencia_usuario>"
                         + nota_redaccion.strip()
                         + "</preferencia_usuario>")
     dias = int(canasta.get("dias") or 7)
-    if reparto is None:
-        reparto = repartir_comidas(canasta, nota_redaccion=nota_redaccion)
+    alimentos_canasta = [
+        {"nombre": alimento.get("nombre"),
+         "gramos": alimento.get("gramos")}
+        for alimento in canasta.get("alimentos", [])
+        if isinstance(alimento, dict)
+    ]
     return [
         {"role": "system", "content": INSTRUCCIONES_MENU.format(dias=dias)},
         {"role": "user", "content": json.dumps({
             "prioridad_preferencia": "alta",
             "preferencia": preferencias,
-            "reparto_comidas": reparto,
+            "alimentos_canasta": alimentos_canasta,
             "dias_plan": dias,
             "recetas": recetas[:10]})},
     ]
@@ -461,12 +465,11 @@ def redactar_menu(config: dict, canasta: dict, recetas: list,
                   on_uso=None, limite_segundos: float = LIMITE_SEGUNDOS_MENU
                   ) -> dict | None:
     inicio = time.monotonic()
-    reparto = repartir_comidas(canasta, nota_redaccion=nota_redaccion)
     for intento in range(1, INTENTOS_BEDROCK + 1):
         restante = limite_segundos - (time.monotonic() - inicio)
         if restante <= 2.0:
             break
-        mensajes = _mensajes_menu(canasta, recetas, nota_redaccion, reparto)
+        mensajes = _mensajes_menu(canasta, recetas, nota_redaccion)
         inicio_intento = time.monotonic()
         try:
             if on_uso is None:
@@ -499,33 +502,16 @@ def redactar_menu(config: dict, canasta: dict, recetas: list,
                               "duracion_s": duracion}))
             continue
         menu = _normalizar_menu(menu, canasta)
-        dias_plan = max(1, int(canasta.get("dias") or 7))
-        plantilla = menu.get("dias") if isinstance(menu, dict) else None
-        candidatos = []
-        if isinstance(plantilla, list) and plantilla:
-            if len(plantilla) == dias_plan:
-                candidatos.append(menu)
-            repetido = dict(menu)
-            repetido["dias"] = [
-                json.loads(json.dumps(plantilla[0]))
-                for _ in range(dias_plan)
-            ]
-            if not candidatos or repetido != menu:
-                candidatos.append(repetido)
-        else:
-            candidatos.append(menu)
         validacion = None
-        for candidato in candidatos:
-            validacion = validar_menu(
-                candidato, canasta, recetas[:10], reparto=reparto,
-                nota_redaccion=nota_redaccion)
+        if isinstance(menu, dict):
+            validacion = validar_menu(menu, canasta, recetas[:10])
             if validacion["valido"]:
                 print(json.dumps({"evento": "narrativa_intento",
                                   "intento": intento,
                                   "duracion_s": duracion,
                                   "valido": True,
                                   "problemas": []}))
-                return candidato
+                return menu
         print(json.dumps({"evento": "narrativa_intento",
                           "intento": intento,
                           "duracion_s": duracion,
@@ -1210,8 +1196,7 @@ def _plan(evento, contexto) -> dict:
         revertir(reserva_menu)
         raise
     if menu is None:
-        canasta["menu"] = menu_determinista(
-            canasta, nota_redaccion=nota_redaccion)
+        canasta["menu"] = menu_determinista(canasta)
     else:
         canasta["menu"] = menu
 
@@ -1282,8 +1267,7 @@ def renarrar_alternativa(config: dict, tabla, clave: str, cacheada: dict,
                 dynamodb, config["DYNAMODB_TABLE"], fecha, alpha_hash,
                 reserva_menu)
             raise
-    elegida["menu"] = menu or menu_determinista(
-        elegida, nota_redaccion=nota_redaccion)
+    elegida["menu"] = menu or menu_determinista(elegida)
     todas[narrar_alternativa] = elegida
     plan_cacheado["todas"] = todas
     plan_cacheado["base_peso"] = "crudo"

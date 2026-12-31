@@ -53,7 +53,8 @@ class PruebasProducto(unittest.TestCase):
     def test_prompt_de_menu_exige_pasos_concretos_y_margen(self):
         from src.prompts import MENU_SISTEMA
         self.assertIn("nombre real del plato", MENU_SISTEMA)
-        self.assertIn("No agregues sal, ajo, aceite", MENU_SISTEMA)
+        self.assertIn("No agregues alimentos fuera de 'alimentos_canasta'",
+                      MENU_SISTEMA)
         self.assertIn("sin anadirlos a 'ingredientes'", MENU_SISTEMA)
         self.assertIn("maximo 3 pasos por comida", MENU_SISTEMA)
         self.assertIn("peso en crudo", MENU_SISTEMA)
@@ -72,15 +73,11 @@ class PruebasProducto(unittest.TestCase):
         self.assertIn("nunca mezcles legumbres con fruta", MENU_SISTEMA)
         self.assertIn("nunca mezclada en un bol", MENU_SISTEMA)
         self.assertIn("nunca se mezcla dentro de un guiso", MENU_SISTEMA)
-        self.assertIn("carbohidratos ligeros, de bajo aporte calorico",
-                      MENU_SISTEMA)
-        self.assertIn("proteinas con carbohidratos saciantes o de rapida "
-                      "preparacion", MENU_SISTEMA)
-        self.assertIn("si el reparto asigna fruta junto a carnes o pescados",
-                      MENU_SISTEMA)
-        self.assertIn("evitar queso con sandia", MENU_SISTEMA)
-        self.assertIn("exactamente los mismos ingredientes", MENU_SISTEMA)
-        self.assertIn("mismo nombre de plato y los mismos pasos",
+        self.assertIn("No hay un reparto fijo de comidas", MENU_SISTEMA)
+        self.assertIn("la estructura del plan es tu decision", MENU_SISTEMA)
+        self.assertIn("exactamente {dias} objetos", MENU_SISTEMA)
+        self.assertIn("la suma de gramos de cada alimento", MENU_SISTEMA)
+        self.assertIn("si pide comer lo mismo en varias comidas",
                       MENU_SISTEMA)
         self.assertIn("Cocina siempre carnes", MENU_SISTEMA)
 

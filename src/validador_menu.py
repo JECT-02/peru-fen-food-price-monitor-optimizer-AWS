@@ -69,64 +69,6 @@ def _ingredientes_de_canasta(ingredientes: dict) -> dict:
     return resultado
 
 
-def _validar_reparto(menu: dict, reparto: list) -> list:
-    problemas = []
-    esperadas = []
-    for comida in reparto:
-        if not isinstance(comida, dict):
-            continue
-        esperadas.append({
-            "nombre": normalizar_nombre(comida.get("nombre")),
-            "ingredientes": {
-                normalizar_nombre(nombre): float(gramos)
-                for nombre, gramos in (comida.get("ingredientes") or {}).items()
-                if isinstance(nombre, str)
-            },
-        })
-    if not esperadas:
-        return problemas
-    for numero_dia, dia in enumerate(menu.get("dias", []), start=1):
-        if not isinstance(dia, dict):
-            continue
-        comidas = dia.get("comidas")
-        if not isinstance(comidas, list):
-            continue
-        if len(comidas) != len(esperadas):
-            problemas.append(
-                f"dia {numero_dia}: el menu tiene {len(comidas)} comidas y "
-                f"el reparto pide {len(esperadas)}")
-        usadas = set()
-        for comida in comidas:
-            if not isinstance(comida, dict):
-                continue
-            actuales = _ingredientes_de_canasta(comida.get("ingredientes"))
-            indice_correcto = None
-            for indice, esperada in enumerate(esperadas):
-                if indice in usadas:
-                    continue
-                if (set(actuales) == set(esperada["ingredientes"])
-                        and all(
-                            abs(actuales[nombre] - gramos)
-                            <= max(1.0, gramos * MARGEN_TOLERANCIA)
-                            for nombre, gramos in esperada[
-                                "ingredientes"].items())):
-                    indice_correcto = indice
-                    break
-            if indice_correcto is None:
-                problemas.append(
-                    f"dia {numero_dia}: la comida "
-                    f"{comida.get('nombre')} no coincide con el reparto "
-                    f"asignado")
-                continue
-            usadas.add(indice_correcto)
-        for indice, esperada in enumerate(esperadas):
-            if indice not in usadas:
-                problemas.append(
-                    f"dia {numero_dia}: falta la comida asignada "
-                    f"{esperada['nombre']}")
-    return problemas
-
-
 FRUTAS_DULCES = (
     "sandia", "melon", "platano", "manzana", "naranja", "mango", "papaya",
     "pina", "mandarina", "guayaba",
@@ -233,79 +175,8 @@ def _problemas_coherencia(menu: dict) -> list:
     return problemas
 
 
-def _problemas_mismo_plato(menu: dict, nota_redaccion: str) -> list:
-    from src.reparto_comidas import es_preferencia_mismo_desayuno_almuerzo
-    if not es_preferencia_mismo_desayuno_almuerzo(nota_redaccion):
-        return []
-    problemas = []
-    for numero_dia, dia in enumerate(menu.get("dias", []), start=1):
-        if not isinstance(dia, dict):
-            continue
-        comidas = [
-            comida for comida in (dia.get("comidas") or [])
-            if isinstance(comida, dict)
-        ]
-        if len(comidas) < 2:
-            continue
-        primera, segunda = comidas[0], comidas[1]
-        nombre_primera = normalizar_nombre(primera.get("nombre"))
-        nombre_segunda = normalizar_nombre(segunda.get("nombre"))
-        if not nombre_primera or nombre_primera != nombre_segunda:
-            problemas.append(
-                f"dia {numero_dia}: la preferencia pide el mismo plato en "
-                "desayuno y almuerzo")
-        pasos_primera = [
-            normalizar_nombre(paso) for paso in (primera.get("pasos") or [])
-            if isinstance(paso, str)
-        ]
-        pasos_segunda = [
-            normalizar_nombre(paso) for paso in (segunda.get("pasos") or [])
-            if isinstance(paso, str)
-        ]
-        if pasos_primera != pasos_segunda:
-            problemas.append(
-                f"dia {numero_dia}: el mismo plato debe repetir los mismos "
-                "pasos en desayuno y almuerzo")
-    return problemas
-
-
-def _problemas_preferencia_rapida(menu: dict, nota_redaccion: str) -> list:
-    from src.reparto_comidas import es_preferencia_rapida
-    if not es_preferencia_rapida(nota_redaccion):
-        return []
-    problemas = []
-    terminos = (
-        "hornear", "horno", "guisar", "guiso", "remojar", "remojo",
-        "licuar", "freir profundo",
-    )
-    for numero_dia, dia in enumerate(menu.get("dias", []), start=1):
-        if not isinstance(dia, dict):
-            continue
-        for comida in dia.get("comidas", []) or []:
-            if not isinstance(comida, dict):
-                continue
-            pasos = comida.get("pasos")
-            if not isinstance(pasos, list):
-                continue
-            if len(pasos) > 3:
-                problemas.append(
-                    f"dia {numero_dia}: la preferencia rapida pide maximo 3 "
-                    f"pasos y {comida.get('nombre')} tiene {len(pasos)}")
-            texto = normalizar_nombre(" ".join(
-                paso for paso in pasos if isinstance(paso, str)))
-            for termino in terminos:
-                if re.search(
-                        r"(?<![a-z0-9])" + re.escape(termino)
-                        + r"(?![a-z0-9])", texto):
-                    problemas.append(
-                        f"dia {numero_dia}: la preferencia rapida no admite "
-                        f"{termino}")
-    return problemas
-
-
 def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
-                 dias: int | None = None, reparto: list | None = None,
-                 nota_redaccion: str = "") -> dict:
+                 dias: int | None = None) -> dict:
     problemas = []
     if not isinstance(menu, dict) or not isinstance(menu.get("dias"), list):
         return {"valido": False, "problemas": ["menu sin dias"]}
@@ -333,6 +204,9 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
         for comida in dia.get("comidas", []):
             if not isinstance(comida, dict) or not isinstance(
                     comida.get("ingredientes"), dict):
+                problemas.append(f"dia {numero_dia}: comida sin ingredientes")
+                continue
+            if not comida["ingredientes"]:
                 problemas.append(f"dia {numero_dia}: comida sin ingredientes")
                 continue
             if isinstance(comida.get("nombre"), str):
@@ -404,8 +278,6 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
             problemas.append(
                 f"{alimento['nombre']}: el menu usa {usado} g y excede "
                 f"{objetivo} g de la canasta")
-    if reparto:
-        problemas.extend(_validar_reparto(menu, reparto))
     for receta in recetas_usadas:
         if not receta_usada(receta, nombres_comidas):
             continue
@@ -439,8 +311,6 @@ def validar_menu(menu: dict, canasta: dict, recetas_usadas: list,
                 f"{nutriente}: el menu declara {valor_menu} y no cubre "
                 f"{valor_canasta} de la canasta")
     problemas.extend(_problemas_coherencia(menu))
-    problemas.extend(_problemas_mismo_plato(menu, nota_redaccion))
-    problemas.extend(_problemas_preferencia_rapida(menu, nota_redaccion))
     if not problemas:
         return {
             "valido": True,

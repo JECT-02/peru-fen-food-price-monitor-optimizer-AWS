@@ -497,7 +497,7 @@ class PruebasPlanCompleto(unittest.TestCase):
                 llamada.kwargs["bandas_seguras"][micro][1],
                 llamada.kwargs["techos"][micro])
 
-    def test_respaldo_determinista_recibe_preferencia(self):
+    def test_respaldo_determinista_no_depende_de_preferencia(self):
         dynamo = DynamoFalsoPlan()
         alternativa = {
             "estado": "optimo", "objetivo": "min_costo",
@@ -528,11 +528,9 @@ class PruebasPlanCompleto(unittest.TestCase):
             respuesta = api.plan(evento, None)
         self.assertEqual(respuesta["statusCode"], 200)
         determinista.assert_called_once()
-        self.assertEqual(
-            determinista.call_args.kwargs["nota_redaccion"],
-            "muy rapido y simple")
+        self.assertNotIn("nota_redaccion", determinista.call_args.kwargs)
 
-    def test_redactar_menu_repite_plantilla_de_un_dia(self):
+    def test_redactar_menu_acepta_plan_libre_completo(self):
         canasta = {
             "dias": 7,
             "alimentos": [{
@@ -544,16 +542,37 @@ class PruebasPlanCompleto(unittest.TestCase):
             "nutrientes": {"kcal": 2506.0},
         }
         dia = {"comidas": [{
-            "nombre": "Arroz", "ingredientes": {
-                "Arroz grano blanco": 100.0}, "pasos": ["Cocinar"]}]}
-        texto = json.dumps({"dias": [dia]})
+            "nombre": "Arroz",
+            "ingredientes": {"Arroz grano blanco": 100.0},
+            "pasos": ["Pesar en crudo el arroz y cocinarlo."]}]}
+        texto = json.dumps({"dias": [dia for _ in range(7)]})
         with mock.patch("src.api_planes.llamar_bedrock", return_value=texto):
             menu = api.redactar_menu(
                 {"BEDROCK_MODEL_ID": "x"}, canasta, [], "")
         self.assertIsNotNone(menu)
         self.assertEqual(len(menu["dias"]), 7)
-        self.assertEqual(menu["dias"][0], menu["dias"][6])
         self.assertTrue(api.validar_menu(menu, canasta, [])["valido"])
+
+    def test_redactar_menu_rechaza_plan_incompleto(self):
+        canasta = {
+            "dias": 7,
+            "alimentos": [{
+                "nombre": "Arroz grano blanco", "gramos": 700.0,
+                "precio_por_gramo": 0.01,
+                "nutrientes": {"kcal": 358.0}, "desperdicio": 0.0,
+            }],
+            "costo_alimentos": 7.0,
+            "nutrientes": {"kcal": 2506.0},
+        }
+        dia = {"comidas": [{
+            "nombre": "Arroz",
+            "ingredientes": {"Arroz grano blanco": 100.0},
+            "pasos": ["Pesar en crudo el arroz y cocinarlo."]}]}
+        texto = json.dumps({"dias": [dia]})
+        with mock.patch("src.api_planes.llamar_bedrock", return_value=texto):
+            menu = api.redactar_menu(
+                {"BEDROCK_MODEL_ID": "x"}, canasta, [], "")
+        self.assertIsNone(menu)
 
     def test_mensajes_menu_no_incluye_todas_las_alternativas(self):
         canasta = {
@@ -569,6 +588,9 @@ class PruebasPlanCompleto(unittest.TestCase):
         self.assertNotIn("alternativas", contenido)
         self.assertIn("Arroz grano blanco", contenido)
         self.assertIn('"prioridad_preferencia": "alta"', contenido)
+        self.assertIn('"alimentos_canasta"', contenido)
+        self.assertIn('"dias_plan"', contenido)
+        self.assertNotIn("reparto_comidas", contenido)
         self.assertIn("sin picante", contenido)
         self.assertLess(
             api.estimar_tokens(mensajes, 2000) * 2, 16000)
@@ -751,8 +773,7 @@ class PruebasPlanCompleto(unittest.TestCase):
         self.assertEqual(len(cuerpo["menu"]["dias"]), 7)
         self.assertTrue(cuerpo["menu"]["dias"][0]["comidas"])
         self.assertTrue(api.validar_menu(
-            cuerpo["menu"], cuerpo, [],
-            reparto=api.repartir_comidas(cuerpo))["valido"])
+            cuerpo["menu"], cuerpo, [])["valido"])
 
     def test_cargar_catalogo_alimentos_lee_nutri_por_lote_y_completo(self):
         base = api.cargar_catalogo_alimentos()

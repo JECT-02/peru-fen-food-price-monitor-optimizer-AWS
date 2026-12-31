@@ -2,9 +2,6 @@ import unittest
 
 from src.reparto_comidas import (
     cargar_familias,
-    es_preferencia_ligera,
-    es_preferencia_mismo_desayuno_almuerzo,
-    es_preferencia_rapida,
     menu_determinista,
     normalizar,
     repartir_comidas,
@@ -66,34 +63,124 @@ class PruebasRepartoComidas(unittest.TestCase):
         self.assertEqual(familias.get(normalizar("Azucar rubia")),
                          "grasas_azucares")
 
-    def test_menu_determinista_pasa_validacion_con_reparto(self):
+    def test_menu_determinista_pasa_validacion(self):
         reparto = repartir_comidas(CANASTA)
         menu = menu_determinista(CANASTA, reparto)
         self.assertEqual(len(menu["dias"]), 7)
-        revision = validar_menu(
-            menu, CANASTA, [], reparto=reparto)
+        revision = validar_menu(menu, CANASTA, [])
         self.assertTrue(revision["valido"], revision["problemas"])
 
-    def test_validador_rechaza_comida_fuera_del_reparto(self):
-        reparto = repartir_comidas(CANASTA)
-        menu = menu_determinista(CANASTA, reparto)
-        for dia in menu["dias"]:
-            comidas = dia["comidas"]
-            nombre = next(iter(comidas[0]["ingredientes"]))
-            gramos = comidas[0]["ingredientes"].pop(nombre)
-            comidas[1]["ingredientes"][nombre] = gramos
-        revision = validar_menu(menu, CANASTA, [], reparto=reparto)
-        self.assertFalse(revision["valido"])
-        self.assertTrue(any("reparto" in p for p in revision["problemas"]))
+    def test_validador_acepta_estructura_libre_sin_reparto_fijo(self):
+        canasta = {
+            "dias": 2,
+            "alimentos": [
+                {
+                    "nombre": "Arroz grano blanco", "gramos": 200.0,
+                    "precio_por_gramo": 0.004,
+                    "nutrientes": {"kcal": 365.0}, "desperdicio": 0.0,
+                },
+                {
+                    "nombre": "Pechuga de pollo", "gramos": 200.0,
+                    "precio_por_gramo": 0.01,
+                    "nutrientes": {"kcal": 165.0}, "desperdicio": 0.0,
+                },
+            ],
+            "costo_alimentos": 2.8,
+            "nutrientes": {"kcal": 1060.0},
+        }
+        menu = {
+            "dias": [
+                {"comidas": [{
+                    "nombre": "Arroz con pollo",
+                    "ingredientes": {
+                        "Arroz grano blanco": 100.0,
+                        "Pechuga de pollo": 100.0,
+                    },
+                    "pasos": [
+                        "Pesar en crudo el arroz y el pollo.",
+                        "Cocer el arroz y cocinar el pollo a la plancha.",
+                    ],
+                }]},
+                {"comidas": [
+                    {
+                        "nombre": "Arroz con pollo",
+                        "ingredientes": {
+                            "Arroz grano blanco": 60.0,
+                            "Pechuga de pollo": 60.0,
+                        },
+                        "pasos": [
+                            "Pesar en crudo el arroz y el pollo.",
+                            "Cocer el arroz y cocinar el pollo a la plancha.",
+                        ],
+                    },
+                    {
+                        "nombre": "Arroz con pollo",
+                        "ingredientes": {
+                            "Arroz grano blanco": 40.0,
+                            "Pechuga de pollo": 40.0,
+                        },
+                        "pasos": [
+                            "Pesar en crudo el arroz y el pollo.",
+                            "Cocer el arroz y cocinar el pollo a la plancha.",
+                        ],
+                    },
+                ]},
+            ],
+        }
+        revision = validar_menu(menu, canasta, [])
+        self.assertTrue(revision["valido"], revision["problemas"])
 
-    def test_validador_rechaza_gramos_por_comida_distintos(self):
+    def test_validador_acepta_mismo_plato_repetido_en_el_dia(self):
+        canasta = {
+            "dias": 1,
+            "alimentos": [
+                {
+                    "nombre": "Arroz grano blanco", "gramos": 200.0,
+                    "precio_por_gramo": 0.004,
+                    "nutrientes": {}, "desperdicio": 0.0,
+                },
+                {
+                    "nombre": "Pechuga de pollo", "gramos": 200.0,
+                    "precio_por_gramo": 0.01,
+                    "nutrientes": {}, "desperdicio": 0.0,
+                },
+            ],
+            "costo_alimentos": 2.8,
+            "nutrientes": {},
+        }
+        pasos = [
+            "Pesar en crudo el arroz y el pollo.",
+            "Cocer el arroz y cocinar el pollo a la plancha.",
+        ]
+        menu = {"dias": [{"comidas": [
+            {
+                "nombre": "Arroz con pollo",
+                "ingredientes": {
+                    "Arroz grano blanco": 100.0,
+                    "Pechuga de pollo": 100.0,
+                },
+                "pasos": pasos,
+            },
+            {
+                "nombre": "Arroz con pollo",
+                "ingredientes": {
+                    "Arroz grano blanco": 100.0,
+                    "Pechuga de pollo": 100.0,
+                },
+                "pasos": pasos,
+            },
+        ]}]}
+        revision = validar_menu(menu, canasta, [])
+        self.assertTrue(revision["valido"], revision["problemas"])
+
+    def test_validador_rechaza_gramos_totales_distintos(self):
         reparto = repartir_comidas(CANASTA)
         menu = menu_determinista(CANASTA, reparto)
         for dia in menu["dias"]:
             ingredientes = dia["comidas"][0]["ingredientes"]
             nombre = next(iter(ingredientes))
             ingredientes[nombre] = round(ingredientes[nombre] + 20.0, 1)
-        revision = validar_menu(menu, CANASTA, [], reparto=reparto)
+        revision = validar_menu(menu, CANASTA, [])
         self.assertFalse(revision["valido"])
 
     def test_validador_rechaza_mas_de_cuatro_pasos(self):
@@ -104,7 +191,7 @@ class PruebasRepartoComidas(unittest.TestCase):
                 "Paso uno", "Paso dos", "Paso tres", "Paso cuatro",
                 "Paso cinco",
             ]
-        revision = validar_menu(menu, CANASTA, [], reparto=reparto)
+        revision = validar_menu(menu, CANASTA, [])
         self.assertFalse(revision["valido"])
 
     def test_menu_determinista_usa_platos_y_pasos_concretos(self):
@@ -136,7 +223,7 @@ class PruebasRepartoComidas(unittest.TestCase):
     def test_validador_acepta_pasos_del_respaldo_con_peso_crudo(self):
         reparto = repartir_comidas(CANASTA)
         menu = menu_determinista(CANASTA, reparto)
-        revision = validar_menu(menu, CANASTA, [], reparto=reparto)
+        revision = validar_menu(menu, CANASTA, [])
         self.assertTrue(revision["valido"], revision["problemas"])
         for comida in menu["dias"][0]["comidas"]:
             for paso in comida["pasos"]:
@@ -182,7 +269,7 @@ class PruebasRepartoComidas(unittest.TestCase):
         pasos_desayuno = " ".join(desayuno["pasos"]).lower()
         self.assertNotIn(" sal ", pasos_desayuno)
         self.assertNotIn("ensalada", desayuno["nombre"].lower())
-        revision = validar_menu(menu, canasta, [], reparto=reparto)
+        revision = validar_menu(menu, canasta, [])
         self.assertTrue(revision["valido"], revision["problemas"])
 
     def test_validador_rechaza_ensalada_con_fruta_queso_y_sal(self):
@@ -195,173 +282,24 @@ class PruebasRepartoComidas(unittest.TestCase):
             "Mezclar la sandia con el azucar y el queso fresco.",
             "Agregar una pizca de sal.",
         ]
-        revision = validar_menu(menu, CANASTA, [], reparto=reparto)
+        revision = validar_menu(menu, CANASTA, [])
         self.assertFalse(revision["valido"])
         self.assertTrue(any("ensalada" in p for p in revision["problemas"]))
         self.assertTrue(any("por separado" in p for p in revision["problemas"]))
         self.assertTrue(any("sal" in p for p in revision["problemas"]))
 
-    def test_validador_rechaza_cuatro_pasos_si_preferencia_es_rapida(self):
+    def test_validador_rechaza_dia_o_comida_vacia(self):
         reparto = repartir_comidas(CANASTA)
         menu = menu_determinista(CANASTA, reparto)
-        menu["dias"][0]["comidas"][0]["pasos"] = [
-            "Pesar los ingredientes en crudo antes de cocinar.",
-            "Tostar el pan.",
-            "Cortar la sandia.",
-            "Agregar el azucar.",
-        ]
-        self.assertTrue(validar_menu(
-            menu, CANASTA, [], reparto=reparto)["valido"])
-        revision = validar_menu(
-            menu, CANASTA, [], reparto=reparto,
-            nota_redaccion="muy rapido y simple")
+        menu["dias"][0]["comidas"] = []
+        revision = validar_menu(menu, CANASTA, [])
         self.assertFalse(revision["valido"])
-        self.assertTrue(any("maximo 3 pasos" in p
+        menu = menu_determinista(CANASTA, reparto)
+        menu["dias"][0]["comidas"][0]["ingredientes"] = {}
+        revision = validar_menu(menu, CANASTA, [])
+        self.assertFalse(revision["valido"])
+        self.assertTrue(any("sin ingredientes" in p
                             for p in revision["problemas"]))
-        menu["dias"][0]["comidas"][0]["pasos"] = [
-            "Pesar los ingredientes en crudo antes de cocinar.",
-            "Hornear el pan.",
-            "Servir.",
-        ]
-        revision = validar_menu(
-            menu, CANASTA, [], reparto=reparto,
-            nota_redaccion="muy rapido y simple")
-        self.assertFalse(revision["valido"])
-        self.assertTrue(any("hornear" in p for p in revision["problemas"]))
-
-    def test_preferencia_proteina_carbos_evita_queso_con_sandia(self):
-        canasta = {
-            "dias": 7,
-            "alimentos": [
-                {"nombre": "Queso fresco", "gramos": 546.4},
-                {"nombre": "Azucar comercial", "gramos": 108.2},
-                {"nombre": "Palta fuerte", "gramos": 1216.4},
-                {"nombre": "Pechuga de pavo", "gramos": 2020.4},
-                {"nombre": "Fideos tallarin", "gramos": 1500.0},
-                {"nombre": "Lechuga", "gramos": 50.0},
-                {"nombre": "Tomate", "gramos": 213.1},
-                {"nombre": "Sandia", "gramos": 1000.0},
-                {"nombre": "Lenteja", "gramos": 770.1},
-                {"nombre": "Papa blanca", "gramos": 3069.8},
-                {"nombre": "Zanahoria", "gramos": 286.9},
-            ],
-        }
-        nota = (
-            "quiero algo breve de hacer, muy rapido y con la menor cantidad "
-            "de herramientas de cocina. proteinas con carbohidratos "
-            "saciantes y rapidos, evitar queso con sandia"
-        )
-        reparto = repartir_comidas(canasta, nota_redaccion=nota)
-        por_nombre = {c["nombre"]: set(c["ingredientes"]) for c in reparto}
-        for ingredientes in por_nombre.values():
-            self.assertFalse(
-                {"Queso fresco", "Sandia"} <= ingredientes,
-                "queso y sandia no deben ir en la misma comida")
-        self.assertIn("Papa blanca", por_nombre["Desayuno"])
-        self.assertIn("Queso fresco", por_nombre["Desayuno"])
-        self.assertIn("Pechuga de pavo", por_nombre["Almuerzo"])
-        self.assertIn("Fideos tallarin", por_nombre["Almuerzo"])
-        self.assertIn("Sandia", por_nombre["Almuerzo"])
-        menu = menu_determinista(canasta, reparto, nota_redaccion=nota)
-        nombres = " ".join(
-            comida["nombre"].lower()
-            for comida in menu["dias"][0]["comidas"])
-        self.assertNotIn("queso con sandia", nombres)
-        self.assertIn("de postre", nombres)
-        revision = validar_menu(
-            menu, canasta, [], reparto=reparto, nota_redaccion=nota)
-        self.assertTrue(revision["valido"], revision["problemas"])
-
-    def test_preferencia_ligera_cambia_presentacion_del_respaldo(self):
-        self.assertTrue(
-            es_preferencia_ligera("mezclar proteina con carbos ligeros"))
-        self.assertTrue(es_preferencia_ligera(
-            "acompanamientos de bajo aporte calorico"))
-        reparto = repartir_comidas(CANASTA)
-        normal = menu_determinista(CANASTA, reparto)
-        ligero = menu_determinista(
-            CANASTA, reparto,
-            nota_redaccion="mezclar la proteina con carbos ligeros")
-        nombres_normales = [
-            comida["nombre"] for comida in normal["dias"][0]["comidas"]]
-        nombres_ligeros = [
-            comida["nombre"] for comida in ligero["dias"][0]["comidas"]]
-        self.assertNotEqual(nombres_normales, nombres_ligeros)
-        self.assertTrue(any(
-            nombre.lower().startswith(("pechuga", "pavo", "pollo",
-                                       "lentejas", "frejoles"))
-            for nombre in nombres_ligeros))
-        revision = validar_menu(
-            ligero, CANASTA, [], reparto=reparto,
-            nota_redaccion="mezclar la proteina con carbos ligeros")
-        self.assertTrue(revision["valido"], revision["problemas"])
-
-    def test_mismo_plato_desayuno_y_almuerzo_repite_nombre_pasos_y_suma(self):
-        self.assertTrue(es_preferencia_mismo_desayuno_almuerzo(
-            "usar mismo plato en desayuno y almuerzo, una sola coccion"))
-        self.assertTrue(es_preferencia_mismo_desayuno_almuerzo(
-            "no me molesta comer lo mismo desayuno y almuerzo"))
-        self.assertFalse(es_preferencia_mismo_desayuno_almuerzo(
-            "comidas rapidas"))
-        canasta = {
-            "dias": 7,
-            "alimentos": [
-                {"nombre": "Avena", "gramos": 2588.0},
-                {"nombre": "Huevos", "gramos": 2500.0},
-                {"nombre": "Pechuga de pollo", "gramos": 617.0},
-                {"nombre": "Camote", "gramos": 3349.0},
-                {"nombre": "Sandia", "gramos": 1000.0},
-                {"nombre": "Azucar comercial", "gramos": 100.0},
-                {"nombre": "Lechuga", "gramos": 2074.0},
-                {"nombre": "Brocoli", "gramos": 2000.0},
-                {"nombre": "Acelga", "gramos": 150.0},
-            ],
-        }
-        nota = (
-            "quiero algo breve de hacer, muy rapido y con la menor cantidad "
-            "de herramientas de cocina. proteinas con carbohidratos "
-            "saciantes y rapidos; evitar queso con sandia. usar mismo plato "
-            "en desayuno y almuerzo, preparacion rapida, una sola coccion"
-        )
-        reparto = repartir_comidas(canasta, nota_redaccion=nota)
-        desayuno, almuerzo = reparto[0], reparto[1]
-        self.assertEqual(set(desayuno["ingredientes"]),
-                         set(almuerzo["ingredientes"]))
-        for nombre in desayuno["ingredientes"]:
-            diario = round(
-                next(a["gramos"] for a in canasta["alimentos"]
-                     if a["nombre"] == nombre) / 7, 1)
-            self.assertAlmostEqual(
-                desayuno["ingredientes"][nombre]
-                + almuerzo["ingredientes"][nombre],
-                diario, places=1)
-        menu = menu_determinista(canasta, reparto, nota_redaccion=nota)
-        comidas = menu["dias"][0]["comidas"]
-        self.assertEqual(comidas[0]["nombre"], comidas[1]["nombre"])
-        self.assertEqual(comidas[0]["pasos"], comidas[1]["pasos"])
-        self.assertIn("pechuga", comidas[0]["nombre"].lower())
-        revision = validar_menu(
-            menu, canasta, [], reparto=reparto, nota_redaccion=nota)
-        self.assertTrue(revision["valido"], revision["problemas"])
-        comidas[1]["nombre"] = "Otro plato distinto"
-        revision = validar_menu(
-            menu, canasta, [], reparto=reparto, nota_redaccion=nota)
-        self.assertFalse(revision["valido"])
-        self.assertTrue(any("mismo plato" in p
-                            for p in revision["problemas"]))
-
-    def test_preferencia_rapida_limita_pasos_en_respaldo(self):
-        self.assertTrue(es_preferencia_rapida("comidas muy rapidas"))
-        self.assertTrue(es_preferencia_rapida("lo mas simple posible"))
-        self.assertFalse(es_preferencia_rapida("sin picante"))
-        reparto = repartir_comidas(CANASTA)
-        menu = menu_determinista(
-            CANASTA, reparto, nota_redaccion="muy rapido y simple")
-        for comida in menu["dias"][0]["comidas"]:
-            self.assertLessEqual(len(comida["pasos"]), 3)
-            self.assertIn("en crudo", comida["pasos"][0].lower())
-        revision = validar_menu(menu, CANASTA, [], reparto=reparto)
-        self.assertTrue(revision["valido"], revision["problemas"])
 
 
 if __name__ == "__main__":

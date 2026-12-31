@@ -2,6 +2,12 @@
 
 Registro de corridas y decisiones de la rama `ingesta-local`.
 
+## 2026-12-31. Menu libre disenado por el LLM y validacion de invariantes
+
+- El rol narrativo recibe `alimentos_canasta` con los gramos totales, `dias_plan`, recetas y la preferencia del usuario; ya no recibe un reparto deterministico de comidas ni se le exige copiarlo. El modelo decide el numero de comidas por dia, sus nombres, la distribucion de cada alimento entre dias y comidas, la repeticion de platos y la preparacion segun cualquier preferencia expresada.
+- Se eliminaron los casos de preferencia codificados en `reparto_comidas.py` y en `validador_menu.py` (proteinas con carbohidratos, preferencia ligera, mismo plato en desayuno y almuerzo, limite de pasos por nota rapida y reglas de preferencia). `validar_menu` ya no recibe `reparto` ni `nota_redaccion`; valida horizonte exacto, dias y comidas no vacios, alimentos de la canasta, suma total de gramos por alimento con tolerancia, costo y nutrientes recalculados, coherencia culinaria y coccion.
+- `reparto_comidas.py` y `menu_determinista` quedan solo como respaldo generico cuando Bedrock falla, expira o devuelve un menu invalido; el respaldo no depende de la preferencia. El prompt del menu (`version 2026-12-31-v2`) describe el esquema por dias, el invariante de gramos totales, la libertad de estructura y la interpretacion de la preferencia; al cambiar `PROMPTS_VERSION`, el cache re-narra la canasta sin re-resolver. Pruebas: 427 en verde.
+
 ## 2026-12-31. Mismo plato en desayuno y almuerzo
 
 - `reparto_comidas.py` reconoce la preferencia de comer el mismo plato en desayuno y almuerzo (`mismo plato`, `lo mismo`, `una sola coccion`, `meal prep`). Construye una preparacion compartida con una proteina, un almidon y hasta dos verduras, divide los gramos diarios en dos porciones para Desayuno y Almuerzo con los mismos ingredientes y deja el resto para Cena; el respaldo determinista usa el mismo nombre y los mismos pasos en ambas comidas.

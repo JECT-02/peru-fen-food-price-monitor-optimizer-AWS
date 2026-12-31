@@ -7,7 +7,6 @@ COMIDAS = ("Desayuno", "Almuerzo", "Cena")
 MAX_ALIMENTOS_COMIDA = 5
 MAX_VERDURAS_COMIDA = 2
 MAX_PASOS_COMIDA = 4
-MAX_PASOS_RAPIDA = 3
 MAX_ACCION = 180
 
 ALMIDONES = {"tuberculo", "cereal", "cereal_desayuno"}
@@ -218,252 +217,7 @@ def _elegir_comida(item: dict, comidas: dict, roles_por_comida: dict) -> str:
     )
 
 
-def es_preferencia_proteina_carbohidrato(nota) -> bool:
-    texto = normalizar(nota)
-    if not texto:
-        return False
-    terminos = (
-        "proteinas con carbohidratos", "proteina con carbohidratos",
-        "proteinas con carbos", "proteina con carbos",
-        "carbohidratos saciantes", "carbohidrato saciante",
-        "carbos saciantes", "carbohidratos rapidos", "carbos rapidos",
-        "acompanamiento saciante", "acompanamientos saciantes",
-        "acompanamiento llenador", "acompanamientos llenadores",
-    )
-    return any(termino in texto for termino in terminos)
-
-
-def es_preferencia_mismo_desayuno_almuerzo(nota) -> bool:
-    texto = normalizar(nota)
-    if not texto:
-        return False
-    ambos = ("desayuno" in texto and "almuerzo" in texto)
-    if ambos and any(
-            termino in texto for termino in (
-                "mismo plato", "misma preparacion", "lo mismo", "igual",
-                "repetir", "repite", "una sola", "una vez", "compartir",
-                "compartido", "compartida",
-            )):
-        return True
-    return any(termino in texto for termino in (
-        "una sola coccion", "una sola preparacion", "cocinar una vez",
-        "cocino una vez", "preparar una vez", "preparo una vez",
-        "comida para llevar", "meal prep",
-    ))
-
-
-def _repartir_mismo_desayuno_almuerzo(items: list) -> list | None:
-    por_rol = {}
-    for item in items:
-        por_rol.setdefault(item["rol"], []).append(item)
-
-    def primero(roles):
-        for rol in roles:
-            candidatos = por_rol.get(rol, [])
-            if candidatos:
-                return candidatos[0]
-        return None
-
-    proteina = primero(("proteina_animal", "legumbre", "lacteo"))
-    almidon = primero(("tuberculo", "cereal", "cereal_desayuno"))
-    seleccionados = []
-    if proteina:
-        seleccionados.append(proteina)
-    if almidon:
-        seleccionados.append(almidon)
-    verduras = por_rol.get("verdura", []) + por_rol.get("palta", [])
-    for verdura in verduras[:MAX_VERDURAS_COMIDA]:
-        if len(seleccionados) >= MAX_ALIMENTOS_COMIDA:
-            break
-        seleccionados.append(verdura)
-    if not seleccionados:
-        return None
-    for item in seleccionados:
-        if item["gramos"] < 0.2:
-            return None
-    nombres = [item["nombre"] for item in seleccionados]
-    desayuno = {}
-    almuerzo = {}
-    for item in seleccionados:
-        primera = round(item["gramos"] / 2.0, 1)
-        segunda = round(item["gramos"] - primera, 1)
-        if primera <= 0 or segunda <= 0:
-            return None
-        desayuno[item["nombre"]] = primera
-        almuerzo[item["nombre"]] = segunda
-    seleccionado_set = set(nombres)
-    cena = {
-        item["nombre"]: item["gramos"]
-        for item in items
-        if item["nombre"] not in seleccionado_set
-    }
-    resultado = [
-        {"nombre": "Desayuno", "ingredientes": desayuno},
-        {"nombre": "Almuerzo", "ingredientes": almuerzo},
-    ]
-    if cena:
-        resultado.append({"nombre": "Cena", "ingredientes": cena})
-    return resultado
-
-
-def _evita_lacteo_fruta(nota) -> bool:
-    texto = normalizar(nota)
-    if not texto:
-        return False
-    rechazos = (
-        "queso con sandia", "sandia con queso", "queso con fruta",
-        "fruta con queso", "lacteo con fruta", "fruta con lacteo",
-    )
-    return any(rechazo in texto for rechazo in rechazos)
-
-
-def _repartir_proteina_carbohidrato(items: list) -> list | None:
-    comidas = {
-        nombre: {"nombre": nombre, "ingredientes": {}}
-        for nombre in COMIDAS
-    }
-    roles_por_comida = {nombre: [] for nombre in COMIDAS}
-
-    def por_rol(rol):
-        return [item for item in items if item["rol"] == rol]
-
-    def tiene(meal, rol):
-        return rol in roles_por_comida[meal]
-
-    def capacidad(meal):
-        return len(comidas[meal]["ingredientes"]) < MAX_ALIMENTOS_COMIDA
-
-    def cabe(meal, item):
-        if not capacidad(meal):
-            return False
-        rol = item["rol"]
-        roles = roles_por_comida[meal]
-        if rol in ALMIDONES and any(r in ALMIDONES for r in roles):
-            return False
-        if rol in PROTEINAS and any(r in PROTEINAS for r in roles):
-            return False
-        if (rol in VERDURAS_ROL
-                and sum(1 for r in roles if r in VERDURAS_ROL)
-                >= MAX_VERDURAS_COMIDA):
-            return False
-        if rol == "lacteo" and "fruta" in roles:
-            return False
-        if rol == "fruta" and ("lacteo" in roles or "legumbre" in roles):
-            return False
-        if rol == "legumbre" and "fruta" in roles:
-            return False
-        if (rol == "azucar" and any(r in SALADOS_AZUCAR for r in roles)
-                and "fruta" not in roles):
-            return False
-        if (rol in SALADOS_AZUCAR and "azucar" in roles
-                and "fruta" not in roles):
-            return False
-        return True
-
-    def colocar(item, destinos):
-        for meal in destinos:
-            if cabe(meal, item):
-                comidas[meal]["ingredientes"][item["nombre"]] = item["gramos"]
-                roles_por_comida[meal].append(item["rol"])
-                return True
-        return False
-
-    restantes = list(items)
-    colocados = []
-
-    def tomar(predicado):
-        elegidos = [item for item in restantes if predicado(item)]
-        for item in elegidos:
-            restantes.remove(item)
-        return elegidos
-
-    for item in tomar(lambda i: i["rol"] in ("cafe", "cereal_desayuno")):
-        if not colocar(item, ["Desayuno"]):
-            return None
-        colocados.append(item)
-    for item in tomar(lambda i: i["rol"] == "lacteo"):
-        if not colocar(item, ["Desayuno", "Almuerzo", "Cena"]):
-            return None
-        colocados.append(item)
-    if tiene("Desayuno", "lacteo") or tiene("Desayuno",
-                                            "cereal_desayuno"):
-        if not any(r in ALMIDONES for r in roles_por_comida["Desayuno"]):
-            for item in tomar(lambda i: i["rol"] == "tuberculo"):
-                if colocar(item, ["Desayuno"]):
-                    colocados.append(item)
-                else:
-                    restantes.append(item)
-                break
-    for item in tomar(lambda i: i["rol"] == "proteina_animal"):
-        if not colocar(item, ["Almuerzo", "Cena"]):
-            return None
-        colocados.append(item)
-    for item in tomar(lambda i: i["rol"] == "legumbre"):
-        destinos = ["Cena", "Almuerzo"]
-        if tiene("Almuerzo", "proteina_animal"):
-            destinos = ["Cena", "Almuerzo"]
-        elif tiene("Cena", "proteina_animal"):
-            destinos = ["Almuerzo", "Cena"]
-        if not colocar(item, destinos):
-            return None
-        colocados.append(item)
-    for item in tomar(lambda i: i["rol"] in ("cereal", "tuberculo")):
-        destinos = []
-        if tiene("Almuerzo", "proteina_animal"):
-            destinos.append("Almuerzo")
-        if tiene("Cena", "legumbre") or tiene("Cena", "proteina_animal"):
-            destinos.append("Cena")
-        destinos.extend(["Almuerzo", "Cena", "Desayuno"])
-        if not colocar(item, destinos):
-            return None
-        colocados.append(item)
-    frutas = tomar(lambda i: i["rol"] == "fruta")
-    for item in frutas:
-        destinos = []
-        if tiene("Almuerzo", "proteina_animal"):
-            destinos.append("Almuerzo")
-        if tiene("Cena", "proteina_animal"):
-            destinos.append("Cena")
-        destinos.extend([
-            meal for meal in ("Almuerzo", "Cena", "Desayuno")
-            if not tiene(meal, "lacteo") and not tiene(meal, "legumbre")
-        ])
-        if not colocar(item, destinos):
-            return None
-        colocados.append(item)
-    for item in tomar(lambda i: i["rol"] == "azucar"):
-        destinos = [
-            meal for meal in ("Almuerzo", "Cena", "Desayuno")
-            if tiene(meal, "fruta")
-        ]
-        destinos.extend(["Desayuno", "Almuerzo", "Cena"])
-        if not colocar(item, destinos):
-            return None
-        colocados.append(item)
-    for item in tomar(lambda i: i["rol"] in VERDURAS_ROL):
-        destinos = ["Almuerzo", "Cena", "Desayuno"]
-        if not colocar(item, destinos):
-            return None
-        colocados.append(item)
-    for item in tomar(lambda i: i["rol"] in ("aceite", "grasa")):
-        destinos = ["Almuerzo", "Cena", "Desayuno"]
-        if not colocar(item, destinos):
-            return None
-        colocados.append(item)
-    for item in list(restantes):
-        destinos = ["Almuerzo", "Cena", "Desayuno"]
-        if not colocar(item, destinos):
-            return None
-        restantes.remove(item)
-        colocados.append(item)
-    if len(colocados) != len(items):
-        return None
-    return [comidas[nombre] for nombre in COMIDAS
-            if comidas[nombre]["ingredientes"]]
-
-
-def repartir_comidas(canasta: dict, familias: dict | None = None,
-                     nota_redaccion: str = "") -> list:
+def repartir_comidas(canasta: dict, familias: dict | None = None) -> list:
     if familias is None:
         familias = cargar_familias()
     dias = max(1, int(canasta.get("dias") or 1))
@@ -491,27 +245,17 @@ def repartir_comidas(canasta: dict, familias: dict | None = None,
         })
     alimentos.sort(key=lambda item: (
         ORDEN_ROLES.get(item["rol"], 99), item["indice"]))
-    base = None
-    if (es_preferencia_proteina_carbohidrato(nota_redaccion)
-            or _evita_lacteo_fruta(nota_redaccion)):
-        base = _repartir_proteina_carbohidrato(alimentos)
-    if base is None:
-        comidas = {
-            nombre: {"nombre": nombre, "ingredientes": {}}
-            for nombre in COMIDAS
-        }
-        roles_por_comida = {nombre: [] for nombre in COMIDAS}
-        for item in alimentos:
-            destino = _elegir_comida(item, comidas, roles_por_comida)
-            comidas[destino]["ingredientes"][item["nombre"]] = item["gramos"]
-            roles_por_comida[destino].append(item["rol"])
-        base = [comidas[nombre] for nombre in COMIDAS
-                if comidas[nombre]["ingredientes"]]
-    if es_preferencia_mismo_desayuno_almuerzo(nota_redaccion):
-        compartido = _repartir_mismo_desayuno_almuerzo(alimentos)
-        if compartido is not None:
-            return compartido
-    return base
+    comidas = {
+        nombre: {"nombre": nombre, "ingredientes": {}}
+        for nombre in COMIDAS
+    }
+    roles_por_comida = {nombre: [] for nombre in COMIDAS}
+    for item in alimentos:
+        destino = _elegir_comida(item, comidas, roles_por_comida)
+        comidas[destino]["ingredientes"][item["nombre"]] = item["gramos"]
+        roles_por_comida[destino].append(item["rol"])
+    return [comidas[nombre] for nombre in COMIDAS
+            if comidas[nombre]["ingredientes"]]
 
 
 FRUTAS_FRASE = (
@@ -529,33 +273,6 @@ VERDURAS_COCIDAS = (
     "choclo", "col", "acelga", "espinaca",
 )
 AROMATICOS = ("cebolla", "ajo", "aji")
-
-
-def es_preferencia_rapida(nota) -> bool:
-    texto = normalizar(nota)
-    if not texto:
-        return False
-    terminos = (
-        "rapid", "express", "poco tiempo", "minutos", "sin cocinar",
-        "muy simple", "lo mas simple", "sencill", "breve", "facil",
-        "practic", "sin complic",
-    )
-    return any(termino in texto for termino in terminos)
-
-
-def es_preferencia_ligera(nota) -> bool:
-    texto = normalizar(nota)
-    if not texto:
-        return False
-    terminos = (
-        "carbohidrato ligero", "carbohidratos ligeros", "carbos ligeros",
-        "poco contenido calorico", "bajo aporte calorico",
-        "bajo contenido calorico", "acompanamiento ligero",
-        "acompanamientos ligeros", "comida ligera", "comidas ligeras",
-        "plato ligero", "platos ligeros", "opcion ligera",
-        "opciones ligeras",
-    )
-    return any(termino in texto for termino in terminos)
 
 
 def _minuscula_inicial(nombre: str) -> str:
@@ -650,8 +367,7 @@ def _con_ensalada(base: str, verduras: list, tiene_almidon: bool) -> str:
         verduras[0])
 
 
-def _nombre_plato(comida: dict, roles: dict | None = None,
-                  ligera: bool = False) -> str:
+def _nombre_plato(comida: dict, roles: dict | None = None) -> str:
     grupos = _por_rol(comida, roles)
     frutas = grupos.get("fruta", [])
     cereales_desayuno = grupos.get("cereal_desayuno", [])
@@ -699,18 +415,6 @@ def _nombre_plato(comida: dict, roles: dict | None = None,
         return _capitalizar(f"{fruta} picada")
     if legumbres:
         legumbre = _minuscula_inicial(_plural_legumbre(legumbres[0]))
-        if ligera and verduras:
-            if tuberculos:
-                return _capitalizar(
-                    f"{legumbre} con {_minuscula_inicial(tuberculos[0])} y "
-                    "ensalada")
-            if cereales:
-                return _capitalizar(
-                    f"{legumbre} con {_minuscula_inicial(cereales[0])} y "
-                    "ensalada")
-            nombres_verdura = " y ".join(
-                _minuscula_inicial(nombre) for nombre in verduras[:2])
-            return _capitalizar(f"{legumbre} con {nombres_verdura}")
         if tuberculos:
             base = f"Guiso de {legumbre} con {_minuscula_inicial(tuberculos[0])}"
             base = _con_ensalada(base, verduras, True)
@@ -731,18 +435,6 @@ def _nombre_plato(comida: dict, roles: dict | None = None,
         return _capitalizar(base)
     if proteinas:
         proteina = _minuscula_inicial(proteinas[0])
-        if ligera and verduras:
-            if cereales:
-                return completo(
-                    f"{proteina} con {_minuscula_inicial(cereales[0])} y "
-                    "ensalada")
-            if tuberculos:
-                return completo(
-                    f"{proteina} con {_minuscula_inicial(tuberculos[0])} y "
-                    "ensalada")
-            return completo(
-                f"{proteina} con ensalada de "
-                f"{_minuscula_inicial(verduras[0])}")
         if cereales:
             cereal = normalizar(cereales[0])
             if "arroz" in cereal:
@@ -943,11 +635,9 @@ def _limitar_pasos(acciones: list, max_pasos: int) -> list:
     return pasos
 
 
-def _pasos_deterministas(comida: dict, roles: dict | None = None,
-                         rapida: bool = False) -> list:
+def _pasos_deterministas(comida: dict, roles: dict | None = None) -> list:
     acciones = _acciones_preparacion(comida, roles)
-    max_pasos = MAX_PASOS_RAPIDA if rapida else MAX_PASOS_COMIDA
-    pasos = _limitar_pasos(acciones, max_pasos)
+    pasos = _limitar_pasos(acciones, MAX_PASOS_COMIDA)
     prefijo = "Pesar los ingredientes en crudo antes de cocinar. "
     pasos[0] = _recortar(prefijo + pasos[0], 235)
     if not pasos[0].startswith("Pesar los ingredientes en crudo"):
@@ -956,18 +646,11 @@ def _pasos_deterministas(comida: dict, roles: dict | None = None,
 
 
 def menu_determinista(canasta: dict, reparto: list | None = None,
-                      familias: dict | None = None,
-                      nota_redaccion: str = "") -> dict:
+                      familias: dict | None = None) -> dict:
     if familias is None:
         familias = cargar_familias()
     if reparto is None:
-        reparto = repartir_comidas(canasta, familias, nota_redaccion)
-    rapida = es_preferencia_rapida(nota_redaccion)
-    ligera = (
-        es_preferencia_ligera(nota_redaccion)
-        or es_preferencia_proteina_carbohidrato(nota_redaccion)
-        or _evita_lacteo_fruta(nota_redaccion)
-    )
+        reparto = repartir_comidas(canasta, familias)
     comidas = []
     for comida in reparto:
         roles = {
@@ -975,9 +658,9 @@ def menu_determinista(canasta: dict, reparto: list | None = None,
             for nombre in comida["ingredientes"]
         }
         comidas.append({
-            "nombre": _nombre_plato(comida, roles, ligera),
+            "nombre": _nombre_plato(comida, roles),
             "ingredientes": dict(comida["ingredientes"]),
-            "pasos": _pasos_deterministas(comida, roles, rapida),
+            "pasos": _pasos_deterministas(comida, roles),
         })
     dia = {"comidas": comidas}
     dias_plan = max(1, int(canasta.get("dias") or 7))
